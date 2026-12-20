@@ -26,6 +26,13 @@ Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cl
   (alle bekommen dieselbe Rechnung).
 Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
 
+## KI-Erkennung (optional)
+Ist in Home Assistant eine KI mit „AI Task“ eingerichtet (z. B. Google Gemini oder OpenAI),
+liest die App Rechnungen damit – viel genauer, auch Artikelnamen. Ohne KI wird lokal gelesen.
+- `ki_erkennung`: an/aus (Standard: an)
+- `ki_entity`: leer = erste gefundene `ai_task.*`-Entität, oder z. B. `ai_task.google_ai_task`
+Achtung: Mit KI geht das Rechnungsfoto an den jeweiligen Anbieter.
+
 ## Archiv
 - `archiv_monate` (Standard 6): so viele Monate nach Garantie-Ende wandert ein Gerät automatisch ins Archiv.
 - Im Dashboard unter dem Filter **ARCHIV** bleibt alles samt Rechnung abrufbar.

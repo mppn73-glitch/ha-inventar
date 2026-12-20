@@ -88,7 +88,7 @@ def opts():
         "hauskennung": "INV", "drucker": "keiner", "brother_ip": "", "brother_modell": "QL-820NWB",
         "brother_etikett": "62", "niimbot_device_id": "", "niimbot_breite": 400,
         "niimbot_hoehe": 240, "qr_basis_url": "", "lan_lesezugriff": True,
-        "warnung_tage": 30, "archiv_monate": 6,
+        "warnung_tage": 30, "archiv_monate": 6, "ki_erkennung": True, "ki_entity": "",
     }
     try:
         with open(OPTIONS_PATH) as f:
@@ -681,6 +681,94 @@ def drucken(item_id):
     return redirect(f"{g.base}/item/{item_id}")
 
 
+KI_ANWEISUNG = (
+    "Das Bild zeigt eine Rechnung oder einen Kassenbon (meist aus Österreich). "
+    "Lies daraus: den Händler bzw. die Firma (kurzer Markenname, z. B. 'Eisenstark', 'MediaMarkt'), "
+    "das Kaufdatum, die Gesamtsumme in Euro und alle gekauften Artikel mit Endpreis. "
+    "Artikelnamen vollständig und sauber schreiben, ohne Menge, Einheit oder Werbetext wie ***AKTION***. "
+    "Antworte NUR mit JSON in genau dieser Form: "
+    '{"haendler": "...", "kaufdatum": "JJJJ-MM-TT", "summe": 0.00, '
+    '"artikel": [{"name": "...", "preis": 0.00}]} '
+    "Unbekannte Werte als null."
+)
+
+
+def ki_entity():
+    if not opts().get("ki_erkennung", True) or not _token():
+        return None
+    wunsch = (opts().get("ki_entity") or "").strip()
+    if wunsch:
+        return wunsch
+    try:
+        r = requests.get(f"{HA_API}/states", timeout=10,
+                         headers={"Authorization": f"Bearer {_token()}"})
+        ids = [x["entity_id"] for x in r.json() if x["entity_id"].startswith("ai_task.")
+               and x.get("state") != "unavailable"]
+        return ids[0] if ids else None
+    except Exception:
+        return None
+
+
+def ki_lesen(pfad):
+    """Liest den Beleg mit der KI von Home Assistant (AI Task). Liefert dict oder None."""
+    ent = ki_entity()
+    media = os.environ.get("INVENTAR_MEDIA", "/media")
+    if not ent or not os.path.isdir(media):
+        return None
+    os.makedirs(os.path.join(media, "inventar"), exist_ok=True)
+    name = f"scan_{uuid.uuid4().hex[:10]}.jpg"
+    ziel = os.path.join(media, "inventar", name)
+    try:
+        img = ImageOps.exif_transpose(Image.open(pfad)).convert("RGB")
+        img.thumbnail((2000, 2000))
+        img.save(ziel, "JPEG", quality=88)
+        r = requests.post(
+            f"{HA_API}/services/ai_task/generate_data?return_response", timeout=90,
+            headers={"Authorization": f"Bearer {_token()}"},
+            json={"entity_id": ent, "task_name": "Rechnung lesen", "instructions": KI_ANWEISUNG,
+                  "attachments": [{"media_content_id": f"media-source://media_source/local/inventar/{name}",
+                                   "media_content_type": "image/jpeg"}]})
+        if r.status_code >= 300:
+            print(f"[Inventar] KI meldet {r.status_code}: {r.text[:200]}", flush=True)
+            return None
+        antwort = r.json()
+        daten = (antwort.get("service_response") or antwort).get("data")
+        if isinstance(daten, str):
+            import re as _re
+            m = _re.search(r"\{.*\}", daten, _re.S)
+            daten = json.loads(m.group(0)) if m else None
+        if not isinstance(daten, dict):
+            return None
+        art = []
+        for a in daten.get("artikel") or []:
+            try:
+                if a.get("name"):
+                    art.append({"name": str(a["name"])[:80],
+                                "preis": round(float(str(a.get("preis") or 0).replace(",", ".")), 2)})
+            except (TypeError, ValueError):
+                continue
+        summe = daten.get("summe")
+        try:
+            summe = round(float(str(summe).replace(",", ".")), 2) if summe not in (None, "") else None
+        except ValueError:
+            summe = None
+        datum = str(daten.get("kaufdatum") or "")[:10]
+        try:
+            date.fromisoformat(datum)
+        except ValueError:
+            datum = ""
+        return {"haendler": str(daten.get("haendler") or "")[:40], "kaufdatum": datum,
+                "summe": summe, "artikel": art, "quelle_ki": ent}
+    except Exception as e:
+        print(f"[Inventar] KI-Fehler: {e}", flush=True)
+        return None
+    finally:
+        try:
+            os.remove(ziel)
+        except OSError:
+            pass
+
+
 @app.route("/scan", methods=["POST"])
 @admin_only
 def scan():
@@ -691,16 +779,25 @@ def scan():
     pfad = os.path.join(UPLOAD_DIR, datei)
     if datei.endswith(".pdf"):
         return {"beleg_datei": datei, "fehler": "PDF kann nicht gelesen werden – bitte Foto verwenden"}
-    try:
-        r = belegleser.lies_beleg(pfad)
-    except Exception as e:
-        print(f"[Inventar] Belegleser-Fehler: {e}", flush=True)
-        return {"beleg_datei": datei, "fehler": "Beleg konnte nicht gelesen werden"}
+    r = ki_lesen(pfad)
+    if r:
+        qr = belegleser.lies_qr(pfad)  # Kassen-QR ist immer exakt
+        if qr.get("kaufdatum"):
+            r["kaufdatum"] = qr["kaufdatum"]
+        if qr.get("summe"):
+            r["summe"] = qr["summe"]
+        r["quelle_qr"] = bool(qr)
+    else:
+        try:
+            r = belegleser.lies_beleg(pfad)
+        except Exception as e:
+            print(f"[Inventar] Belegleser-Fehler: {e}", flush=True)
+            return {"beleg_datei": datei, "fehler": "Beleg konnte nicht gelesen werden"}
     r.pop("text", None)
     r["beleg_datei"] = datei
     r["artikel"] = sorted(r["artikel"], key=lambda a: -a["preis"])[:15]
-    print(f"[Inventar] Beleg gelesen: {r['haendler'] or '?'}, {len(r['artikel'])} Artikel, "
-          f"QR={'ja' if r.get('quelle_qr') else 'nein'}", flush=True)
+    print(f"[Inventar] Beleg gelesen ({'KI ' + r['quelle_ki'] if r.get('quelle_ki') else 'lokal'}): "
+          f"{r['haendler'] or '?'}, {len(r['artikel'])} Artikel, QR={'ja' if r.get('quelle_qr') else 'nein'}", flush=True)
     return r
 
 

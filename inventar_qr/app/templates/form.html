@@ -109,7 +109,7 @@ function liste(){
 async function lesen(inp){
   const f=inp.files&&inp.files[0]; if(!f||!f.type.startsWith('image/')) return;
   const st=document.getElementById('scanStatus'); st.className='scanst'; st.style.display='block';
-  st.innerHTML='<span class="spin"></span>Rechnung wird gelesen … (ca. 10–30 Sek.)';
+  st.innerHTML='<span class="spin"></span>Rechnung wird gelesen … (ca. 10–40 Sek.)';
   const fd=new FormData(); fd.append('beleg',f);
   try{
     const r=await fetch(BASE+'/scan',{method:'POST',body:fd}); const j=await r.json();
@@ -122,7 +122,7 @@ async function lesen(inp){
     else if(j.summe&&!document.getElementById('fPreis').value){document.getElementById('fPreis').value=euroTxt(j.summe);}
     const teile=[]; if(j.haendler) teile.push(j.haendler); if(j.kaufdatum) teile.push(j.kaufdatum.split('-').reverse().join('.'));
     if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel');
-    st.className='scanst ok'; st.textContent='✔ Erkannt: '+teile.join(' · ')+(j.quelle_qr?' (Kassen-QR)':'')+' – bitte kurz prüfen.';
+    st.className='scanst ok'; st.textContent='✔ Erkannt: '+teile.join(' · ')+(j.quelle_ki?' · KI':' · lokal')+(j.quelle_qr?' · Kassen-QR':'')+' – bitte kurz prüfen.';
   }catch(e){st.className='scanst warn'; st.textContent='⚠ Lesen fehlgeschlagen – bitte Daten selbst eintragen.';}
 }
 function extrasAnhaengen(){
