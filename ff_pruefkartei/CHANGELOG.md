@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.1.1
+- Fernseher-Ansicht passt immer komplett auf einen Bildschirm, auch beim Spiegeln vom Tablet oder Handy
+- Knopf „⛶ Vollbild“ blendet die Browserleisten aus
+
 ## 1.1.0
 - Neu: Kalender für Übungen, Sitzungen, Kurse, Feste. Prüftermine erscheinen automatisch. Optional ein Google-Kalender (iCal-Adresse)
 - Neu: „Einsatz & Lage“: Wetter, 7-Tage-Vorschau, amtliche Unwetterwarnungen (GeoSphere Austria), geschätzte Waldbrandgefahr, Schalter für Waldbrandverordnung
