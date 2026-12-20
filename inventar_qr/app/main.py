@@ -24,7 +24,19 @@ UPLOAD_DIR = os.path.join(DATA_DIR, "belege")
 DB_PATH = os.path.join(DATA_DIR, "inventar.db")
 OPTIONS_PATH = os.path.join(DATA_DIR, "options.json")
 INGRESS_IP = "172.30.32.2"
-SUPERVISOR_TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
+def _token():
+    t = os.environ.get("SUPERVISOR_TOKEN") or os.environ.get("HASSIO_TOKEN") or ""
+    if not t:
+        for p in ("/run/s6/container_environment/SUPERVISOR_TOKEN",
+                  "/var/run/s6/container_environment/SUPERVISOR_TOKEN"):
+            try:
+                with open(p) as f:
+                    t = f.read().strip()
+                if t:
+                    break
+            except OSError:
+                pass
+    return t
 HA_API = "http://supervisor/core/api"
 
 def _fontpfad(name):
@@ -403,7 +415,7 @@ def drucke(it):
             payload.append({"type": "text", "value": f"Gar. {de_datum(it['garantie_ende'])}",
                             "font": "ppb.ttf", "x": tx, "y": pad + 3 * fs + 32, "size": fs - 2})
         r = requests.post(f"{HA_API}/services/niimbot/print",
-                          headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}"},
+                          headers={"Authorization": f"Bearer {_token()}"},
                           json={"device_id": o["niimbot_device_id"], "payload": payload,
                                 "width": w, "height": h}, timeout=60)
         if r.status_code >= 400:
@@ -414,7 +426,8 @@ def drucke(it):
 
 # ---------------------------------------------------------------- HA-Sensoren
 def sensoren_senden():
-    if not SUPERVISOR_TOKEN:
+    if not _token():
+        print("[Inventar] Kein Supervisor-Token gefunden - Sensoren werden nicht gesendet", flush=True)
         return
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -432,13 +445,19 @@ def sensoren_senden():
             "unit_of_measurement": "Stk", "friendly_name": "Garantie läuft bald ab",
             "icon": "mdi:shield-alert", "gegenstaende": [f"{i['nr']} {i['name']} ({de_datum(i['garantie_ende'])})" for i in bald]}),
     }
+    ok = 0
     for eid, (state, attrs) in states.items():
         try:
-            requests.post(f"{HA_API}/states/{eid}", timeout=5,
-                          headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}"},
-                          json={"state": state, "attributes": attrs})
-        except requests.RequestException:
-            pass
+            r = requests.post(f"{HA_API}/states/{eid}", timeout=10,
+                              headers={"Authorization": f"Bearer {_token()}"},
+                              json={"state": state, "attributes": attrs})
+            if r.status_code < 300:
+                ok += 1
+            else:
+                print(f"[Inventar] Sensor {eid}: HA meldet {r.status_code} {r.text[:150]}", flush=True)
+        except requests.RequestException as e:
+            print(f"[Inventar] Sensor {eid}: keine Verbindung zu HA ({e})", flush=True)
+    print(f"[Inventar] {ok}/{len(states)} Sensoren an Home Assistant gesendet", flush=True)
 
 
 def sensoren_async():
@@ -656,7 +675,10 @@ if __name__ == "__main__":
         import time
         time.sleep(5)
         while True:  # stuendlich auffrischen (z.B. nach HA-Neustart)
-            sensoren_senden()
+            try:
+                sensoren_senden()
+            except Exception as e:  # nie die Schleife sterben lassen
+                print(f"[Inventar] Fehler beim Senden der Sensoren: {e}", flush=True)
             time.sleep(3600)
 
     threading.Thread(target=_sensor_schleife, daemon=True).start()
