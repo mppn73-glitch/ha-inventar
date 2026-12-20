@@ -562,7 +562,7 @@ def neu():
         if not w["name"]:
             flash("Bitte eine Bezeichnung eingeben.", "fehler")
             return render_template("form.html", it=w, neu=True)
-        beleg = save_upload(request.files.get("beleg"), "beleg")
+        beleg = save_upload(request.files.get("beleg"), "beleg") or save_upload(request.files.get("beleg2"), "beleg")
         vorab = os.path.basename(request.form.get("beleg_datei", ""))
         if not beleg and vorab and os.path.exists(os.path.join(UPLOAD_DIR, vorab)):
             beleg = vorab
@@ -631,7 +631,7 @@ def bearbeiten(item_id):
             flash("Bitte eine Bezeichnung eingeben.", "fehler")
             return render_template("form.html", it={**it, **w}, neu=False)
         beleg, foto = it["beleg"], it["foto"]
-        neu_beleg = save_upload(request.files.get("beleg"), "beleg")
+        neu_beleg = save_upload(request.files.get("beleg"), "beleg") or save_upload(request.files.get("beleg2"), "beleg")
         if neu_beleg:
             delete_file(beleg)
             beleg = neu_beleg

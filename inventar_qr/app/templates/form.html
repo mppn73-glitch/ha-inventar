@@ -41,6 +41,10 @@
       {% if it.beleg and not neu %}<img src="{{ base }}/datei/{{ it.beleg }}" onerror="this.remove()"><span class="s">Tippen zum Ersetzen</span>
       {% else %}<span class="ic">📷</span><span class="t">Rechnung aufnehmen</span><span class="s">Kamera öffnet sich · Foto oder PDF</span>{% endif %}
     </label>
+    <label class="btn" style="margin-top:10px;width:100%;justify-content:center;position:relative;overflow:hidden">🖼 Foto aus der Galerie wählen
+      <input type="file" name="beleg2" accept="image/*,application/pdf" style="position:absolute;inset:0;opacity:0" onchange="vorschau(this,'camBeleg');{% if neu %}lesen(this){% endif %}">
+    </label>
+    <div class="sub" style="color:var(--dim);font-size:12px;margin-top:6px">Tipp fürs Wandtablet: zuerst mit der normalen Kamera-App fotografieren, dann hier aus der Galerie wählen.</div>
     <input type="hidden" name="beleg_datei" id="belegDatei">
     <div id="scanStatus" class="scanst" style="display:none"></div>
     <div id="artikelBox" style="display:none">
