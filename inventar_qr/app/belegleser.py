@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 from datetime import date
 
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 HAENDLER = [
     "Eisenstark", "MediaMarkt", "Media Markt", "Saturn", "Hornbach", "OBI", "Bauhaus",
@@ -76,10 +76,36 @@ def lies_qr(pfad):
 
 
 # ------------------------------------------------------------ OCR
+def _zuschneiden(img):
+    """Schneidet den hellen, farblosen Beleg aus dem Hintergrund (Holztisch usw.)."""
+    k = img.convert("RGB")
+    k.thumbnail((400, 400))
+    w, h = k.size
+    px = k.convert("HSV").load()
+    maske = [[1 if px[x, y][1] < 50 and px[x, y][2] > 140 else 0 for x in range(w)] for y in range(h)]
+    spalten = [sum(maske[y][x] for y in range(h)) / h for x in range(w)]
+    xs = [x for x in range(w) if spalten[x] > 0.25]
+    if not xs:
+        return img
+    x0, x1 = min(xs), max(xs)
+    zeilen = [sum(maske[y][x] for x in range(x0, x1 + 1)) / (x1 - x0 + 1) for y in range(h)]
+    ys = [y for y in range(h) if zeilen[y] > 0.4]
+    if not ys:
+        return img
+    y0, y1 = min(ys), max(ys)
+    if (x1 - x0) * (y1 - y0) > 0.85 * w * h:  # Beleg fuellt das Bild ohnehin
+        return img
+    f = img.width / w
+    pad_x, pad_y = (x1 - x0) * 0.03, (y1 - y0) * 0.02
+    box = (max(0, int((x0 - pad_x) * f)), max(0, int((y0 - pad_y) * f)),
+           min(img.width, int((x1 + pad_x) * f)), min(img.height, int((y1 + pad_y) * f)))
+    return img.crop(box)
+
+
 def _vorbereiten(img):
-    img = ImageOps.exif_transpose(img).convert("L")
-    if max(img.size) < 1600:
-        f = 1600 / max(img.size)
+    img = _zuschneiden(ImageOps.exif_transpose(img)).convert("L")
+    if max(img.size) < 2600:
+        f = 2600 / max(img.size)
         img = img.resize((int(img.width * f), int(img.height * f)), Image.LANCZOS)
     img = ImageOps.autocontrast(img, cutoff=2)
     return img.filter(ImageFilter.SHARPEN)
@@ -113,10 +139,16 @@ def _tesseract(img, psm="6"):
     return text, gute
 
 
-def ocr(pfad):
-    """Probiert 0/90/270/180 Grad und nimmt die lesbarste Ausrichtung."""
+def _binaer(img):
+    """Hintergrund abziehen und schwarz/weiss machen - hilft bei blassem Thermopapier."""
+    bg = img.filter(ImageFilter.GaussianBlur(max(10, img.width // 60)))
+    return ImageChops.subtract(bg, img).point(lambda p: 0 if p > 18 else 255)
+
+
+def ocr_varianten(pfad):
+    """Probiert 0/90/270/180 Grad, dann zwei Bildaufbereitungen. Liefert Liste von Texten."""
     if not shutil.which("tesseract"):
-        return ""
+        return []
     img = _vorbereiten(Image.open(pfad))
     klein = img.copy()
     klein.thumbnail((1200, 1200))
@@ -125,21 +157,59 @@ def ocr(pfad):
         _, p = _tesseract(klein.rotate(winkel, expand=True))
         if p > punkte:
             beste, punkte = winkel, p
-    text, _ = _tesseract(img.rotate(beste, expand=True))
-    return text
+    img = img.rotate(beste, expand=True)
+    return [_tesseract(img)[0], _tesseract(_binaer(img))[0]]
+
+
+def ocr(pfad):
+    v = ocr_varianten(pfad)
+    return v[0] if v else ""
+
+
+def _guete(artikel):
+    """Wie 'echt' sehen die erkannten Artikelnamen aus? (Woerter mit Vokalen, wenig Muell)"""
+    p = 0
+    for a in artikel:
+        for w in a["name"].split():
+            buchst = re.sub(r"[^A-Za-zÄÖÜäöüß]", "", w)
+            if len(buchst) >= 3 and re.search(r"[aeiouäöüAEIOUÄÖÜ]", buchst) and buchst[1:].islower() | buchst.isupper():
+                p += 2
+            elif re.search(r"[^\w\-.,/]", w):
+                p -= 2
+    return p
 
 
 # ------------------------------------------------------------ Auswerten
 def _haendler(zeilen):
-    gesamt = " ".join(zeilen[:15]).lower()
+    gesamt = " ".join(zeilen).lower()
+    kompakt = re.sub(r"[^a-zäöüß0-9&]", "", gesamt)
     for h in HAENDLER:
-        if re.search(r"(?<![a-zäöü])" + re.escape(h.lower()) + r"(?![a-zäöü])", gesamt):
+        hk = re.sub(r"[^a-zäöüß0-9&]", "", h.lower())
+        if len(hk) >= 6 and hk in kompakt:
             return h
-    for z in zeilen[:6]:  # sonst: erste "richtige" Zeile oben am Beleg
-        z2 = re.sub(r"[^A-Za-zÄÖÜäöüß&\-\s]", "", z).strip()
+        if re.search(r"(?<![a-zäöü])" + re.escape(h.lower()) + r"(?![a-zäöü])", " ".join(zeilen[:15]).lower()):
+            return h
+    for z in zeilen:  # Firmenname mit GmbH/KG/AG am Belegende
+        m = re.search(r"([A-ZÄÖÜ][\wÄÖÜäöü&.\- ]{2,40}?)\s+(GmbH|Ges\.?m\.?b\.?H|KG|AG|OG|e\.U\.)", z)
+        if m:
+            return _saeubern(m.group(1)).title()[:40]
+    for z in zeilen[:6]:
+        z2 = _saeubern(re.sub(r"[^A-Za-zÄÖÜäöüß&\-\s]", "", z))
         if len(z2) >= 4 and not UNWICHTIG.search(z2):
             return z2.title()[:40]
     return ""
+
+
+def _saeubern(t):
+    """Entfernt OCR-Muell (kurze Fetzen, Sonderzeichen) am Anfang und Ende."""
+    w = t.split()
+    def muell(x):
+        return not re.search(r"\d", x) and (len(re.sub(r"[^A-Za-zÄÖÜäöüß]", "", x)) <= 2)
+    while w and muell(w[0]):
+        w.pop(0)
+    while w and muell(w[-1]):
+        w.pop()
+    return " ".join(w).strip(" .:-*=|")
 
 
 def _datum(text):
@@ -156,47 +226,85 @@ def _datum(text):
     return ""
 
 
+PREISE = re.compile(r"(?<![\d,.])(\d{1,5}(?:\.\d{3})*,\d{2})(?![\d])")
+KOPF = re.compile(r"menge|preis|betrag|artikel|ware|bezeichnung", re.I)
+ENDE = re.compile(r"summe|gesamt|total|zwischensumme|zu zahlen", re.I)
+
+
 def _artikel(zeilen):
-    gefunden = []
-    for z in zeilen:
+    # Bereich zwischen Spaltenkopf (Menge/Preis/Betrag) und "Summe" bevorzugen
+    start, ende = 0, len(zeilen)
+    for i, z in enumerate(zeilen):
+        if len(KOPF.findall(z)) >= 2:
+            start = i + 1
+            break
+    for i in range(start, len(zeilen)):
+        if ENDE.search(zeilen[i]):
+            ende = i
+            break
+    bereich = zeilen[start:ende] if ende > start else zeilen
+    gefunden, puffer = [], []
+    for z in bereich:
         z = z.strip()
-        m = PREIS.search(z)
-        if not m:
+        if re.fullmatch(r"[-=_*~. ]{3,}", z) or len(re.sub(r"[-=_*~. ]", "", z)) < 2:
             continue
-        name = z[:m.start()].strip(" .:-*x")
-        name = re.sub(r"^\d+\s*[xX*]\s*", "", name)          # "1 x " vorne weg
-        name = re.sub(r"\s+\d+[,.]\d{2}\s*$", "", name)       # Einzelpreis hinten weg
-        name = re.sub(r"\s{2,}", " ", name)
-        preis = _zahl(m.group(1))
-        buchst = sum(c.isalpha() for c in name)
-        if not preis or preis <= 0 or buchst < 3 or UNWICHTIG.search(name):
+        preise = [_zahl(p) for p in PREISE.findall(z)]
+        preise = [p for p in preise if p]
+        text = PREISE.sub(" ", z)
+        text = re.sub(r"^\s*\d+(?:[,.]\d+)?\s*(?:x|stk\.?|st\.?|pkg\.?|pck\.?|m|kg|l)?\s+", "", text, flags=re.I)
+        text = re.sub(r"\*+\s*aktion\s*\*+|\baktion\b", "", text, flags=re.I)
+        text = _saeubern(re.sub(r"\s{2,}", " ", text))
+        if not preise:
+            if sum(c.isalpha() for c in text) >= 3 and not UNWICHTIG.search(text):
+                puffer.append(text)
             continue
-        gefunden.append({"name": name[:80], "preis": preis})
+        name = text if sum(c.isalpha() for c in text) >= 3 else ""
+        if puffer:
+            name = " ".join(puffer + ([name] if name else []))
+        puffer = []
+        name = re.sub(r"\s{2,}", " ", name).strip(" .:-*")
+        if sum(c.isalpha() for c in name) < 3 or UNWICHTIG.search(name):
+            continue
+        gefunden.append({"name": name[:80], "preis": max(preise)})
     return gefunden
+
+
+def _summe(zeilen):
+    kandidaten = []
+    for i, z in enumerate(zeilen):
+        if re.search(r"summe|gesamt|total|zu zahlen|bankomat|karte|bar\b|zahlung|betrag", z, re.I):
+            for zz in zeilen[i:i + 2]:  # Betrag steht oft in der naechsten Zeile
+                for p in PREISE.findall(zz):
+                    if _zahl(p):
+                        kandidaten.append(_zahl(p))
+    return kandidaten
 
 
 def lies_beleg(pfad):
     ergebnis = {"haendler": "", "kaufdatum": "", "summe": None, "artikel": [], "text": ""}
     qr = lies_qr(pfad)
-    text = ocr(pfad)
-    zeilen = [z for z in text.splitlines() if z.strip()]
-    ergebnis["text"] = text
-    ergebnis["haendler"] = _haendler(zeilen)
-    ergebnis["kaufdatum"] = qr.get("kaufdatum") or _datum(text)
-    ergebnis["artikel"] = _artikel(zeilen)
+    texte = ocr_varianten(pfad)
+    alle = [[z for z in t.splitlines() if z.strip()] for t in texte]
+    gesamt = "\n".join(texte)
+    ergebnis["text"] = texte[0] if texte else ""
+    for zeilen in alle:
+        if not ergebnis["haendler"]:
+            ergebnis["haendler"] = _haendler(zeilen)
+    ergebnis["kaufdatum"] = qr.get("kaufdatum") or _datum(gesamt)
+    varianten = [_artikel(z) for z in alle]
+    if varianten:
+        ergebnis["artikel"] = max(varianten, key=_guete)
     if qr.get("summe"):
         ergebnis["summe"] = qr["summe"]
     else:
-        kandidaten = []
-        for i, z in enumerate(zeilen):
-            if re.search(r"summe|gesamt|total|zu zahlen|bankomat|karte|bar\b|zahlung", z, re.I):
-                for zz in zeilen[i:i + 2]:  # Betrag steht oft in der naechsten Zeile
-                    m = PREIS.search(zz)
-                    if m and _zahl(m.group(1)):
-                        kandidaten.append(_zahl(m.group(1)))
-        if kandidaten:
-            ergebnis["summe"] = max(kandidaten)
+        kand = [k for z in alle for k in _summe(z)]
+        if kand:
+            # der Betrag, der am oeftesten vorkommt (Summe/Karte/Betrag), sonst der groesste
+            ergebnis["summe"] = max(set(kand), key=lambda k: (kand.count(k), k))
         elif ergebnis["artikel"]:
             ergebnis["summe"] = round(sum(a["preis"] for a in ergebnis["artikel"]), 2)
+    # Artikelpreis plausibel machen: einzelner Artikel = Summe
+    if len(ergebnis["artikel"]) == 1 and ergebnis["summe"]:
+        ergebnis["artikel"][0]["preis"] = ergebnis["summe"]
     ergebnis["quelle_qr"] = bool(qr)
     return ergebnis
