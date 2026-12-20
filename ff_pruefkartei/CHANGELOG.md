@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.0.3
+- Neue Fernseher-Ansicht im Leitstellen-Stil: Feuerwehrfoto im Hintergrund, große Kennzahlen, Prüfstand in Prozent, Symbole je Gerät, Datum und Uhr, „zuletzt geprüft“
+
 ## 1.0.2
 - Fernseher-Ansicht kompakter, Schrift passt sich der Bildschirmgröße an
 - Was nicht auf eine Seite passt, blättert alle 10 Sekunden automatisch weiter („Seite 1 von 2“)

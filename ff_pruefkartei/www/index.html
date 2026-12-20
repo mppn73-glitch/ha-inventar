@@ -107,19 +107,61 @@ table.inv-table tr.click:hover td{background:rgba(255,255,255,.04)}
 .preview-pages{transform-origin:top left}
 .preview-pages .pk-page{margin:0 auto 18px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 #print-root{display:none}
-body.tv{overflow:hidden}
-body.tv .topbar{min-height:110px}
-#tv-screen{padding:1.2vw 1.6vw;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.2vw;height:calc(100vh - 120px);box-sizing:border-box}
-.tv-col{background:rgba(17,25,39,.92);border:1px solid var(--border);border-radius:1vw;padding:.9vw 1.1vw;overflow:hidden;display:flex;flex-direction:column;min-height:0}
-.tv-col h2{margin:0 0 .5vw;font-size:1.9vw;display:flex;justify-content:space-between;align-items:center;gap:.6vw}
-.tv-col h2 .n{font-size:2.2vw;font-weight:800;padding:.05vw .8vw;border-radius:.7vw;background:#334155}
-.tv-col.err h2 .n{background:var(--red)} .tv-col.warn h2 .n{background:var(--amber)} .tv-col.ok h2 .n{background:var(--green)}
-.tv-list{flex:1;min-height:0;overflow:hidden;position:relative}
-.tv-row{padding:.45vw 0;border-bottom:1px solid var(--border);font-size:1.15vw;line-height:1.25}
-.tv-row small{display:block;color:var(--muted);font-size:.9vw}
-.tv-row b{color:#fca5a5;font-size:.9vw} .tv-col.warn .tv-row b{color:#fcd34d}
-.tv-page{color:var(--muted);font-size:.95vw;padding-top:.4vw;text-align:right;min-height:1.3vw}
-.tv-clock{font-size:34px;font-weight:800;text-shadow:0 2px 8px #000}
+body.tv{overflow:hidden;background:#05080f}
+body.tv .topbar{display:none!important}
+#tv-screen{position:fixed;inset:0;display:flex;flex-direction:column;gap:1.1vw;padding:1.3vw 1.6vw;box-sizing:border-box;color:#f8fafc;
+  background:radial-gradient(ellipse at 85% 0%,rgba(220,38,38,.35),transparent 55%),radial-gradient(ellipse at 0% 100%,rgba(234,88,12,.18),transparent 50%),#05080f}
+#tv-screen .tv-bg{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.28;filter:saturate(1.15) blur(2px);z-index:0}
+#tv-screen .tv-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,8,15,.35) 0%,rgba(5,8,15,.85) 45%,rgba(5,8,15,.95) 100%)}
+#tv-screen>*:not(.tv-bg){position:relative;z-index:1}
+.tv-head{display:flex;align-items:center;justify-content:space-between;gap:1.5vw}
+.tv-brand{display:flex;align-items:center;gap:1.1vw}
+.tv-brand img{height:4.6vw;filter:drop-shadow(0 .3vw .8vw rgba(0,0,0,.7))}
+.tv-brand .t1{font-size:2.3vw;font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 .2vw .8vw rgba(0,0,0,.8)}
+.tv-brand .t2{font-size:1.05vw;letter-spacing:.32em;text-transform:uppercase;color:#fca5a5;font-weight:700;margin-top:.2vw}
+.tv-time{text-align:right}
+.tv-time .clk{font-size:3.6vw;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 .2vw 1vw rgba(0,0,0,.8)}
+.tv-time .dat{font-size:1.05vw;color:#cbd5e1;margin-top:.3vw}
+.tv-stripe{height:.35vw;border-radius:1vw;background:repeating-linear-gradient(135deg,#dc2626 0 1.4vw,#fff 1.4vw 2.8vw);opacity:.9;box-shadow:0 0 1.2vw rgba(220,38,38,.6)}
+.tv-kpis{display:grid;grid-template-columns:repeat(4,1fr) 1.5fr;gap:1vw}
+.tv-kpi{border-radius:1vw;padding:.9vw 1.2vw;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.22);backdrop-filter:blur(6px);display:flex;align-items:center;gap:1vw;box-shadow:0 .6vw 1.6vw rgba(0,0,0,.35)}
+.tv-kpi .ic{font-size:2.4vw;width:3.6vw;height:3.6vw;border-radius:.9vw;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07)}
+.tv-kpi .num{font-size:3.2vw;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.tv-kpi .lab{font-size:.95vw;color:#cbd5e1;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin-top:.25vw}
+.tv-kpi.red{border-color:rgba(248,113,113,.55);background:linear-gradient(135deg,rgba(127,29,29,.75),rgba(15,23,42,.75))}
+.tv-kpi.red .num{color:#fecaca}
+.tv-kpi.amber{border-color:rgba(251,191,36,.5);background:linear-gradient(135deg,rgba(120,53,15,.7),rgba(15,23,42,.75))}
+.tv-kpi.amber .num{color:#fde68a}
+.tv-kpi.green{border-color:rgba(74,222,128,.45);background:linear-gradient(135deg,rgba(20,83,45,.7),rgba(15,23,42,.75))}
+.tv-kpi.green .num{color:#bbf7d0}
+.tv-kpi.pulse .ic{animation:tvpulse 1.6s ease-in-out infinite}
+@keyframes tvpulse{0%,100%{box-shadow:0 0 0 0 rgba(248,113,113,.7)}50%{box-shadow:0 0 0 .6vw rgba(248,113,113,0)}}
+.tv-gauge{flex-direction:column;align-items:stretch;justify-content:center;gap:.5vw}
+.tv-gauge .row1{display:flex;justify-content:space-between;align-items:baseline}
+.tv-gauge .pct{font-size:2.6vw;font-weight:900}
+.tv-gauge .bar{height:1vw;border-radius:1vw;background:rgba(255,255,255,.1);overflow:hidden}
+.tv-gauge .bar i{display:block;height:100%;border-radius:1vw;background:linear-gradient(90deg,#16a34a,#84cc16)}
+.tv-cols{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:1vw}
+.tv-col{border-radius:1vw;overflow:hidden;display:flex;flex-direction:column;min-height:0;background:rgba(15,23,42,.72);border:1px solid rgba(148,163,184,.22);backdrop-filter:blur(6px);box-shadow:0 .6vw 1.6vw rgba(0,0,0,.35)}
+.tv-col h2{margin:0;padding:.7vw 1.1vw;font-size:1.55vw;font-weight:900;letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.tv-col.c-red h2{background:linear-gradient(90deg,#b91c1c,#7f1d1d)}
+.tv-col.c-amber h2{background:linear-gradient(90deg,#d97706,#92400e)}
+.tv-col.c-green h2{background:linear-gradient(90deg,#15803d,#14532d)}
+.tv-col h2 .n{font-size:1.6vw;background:rgba(0,0,0,.28);padding:.05vw .8vw;border-radius:2vw}
+.tv-list{flex:1;min-height:0;overflow:hidden;padding:.5vw .9vw}
+.tv-row{display:flex;align-items:center;gap:.8vw;padding:.55vw .7vw;margin:.4vw 0;border-radius:.7vw;background:rgba(255,255,255,.045);border-left:.35vw solid #64748b}
+.c-red .tv-row{border-left-color:#ef4444} .c-amber .tv-row{border-left-color:#f59e0b} .c-green .tv-row{border-left-color:#22c55e}
+.tv-row .ico{font-size:1.7vw;width:2.4vw;text-align:center;flex-shrink:0}
+.tv-row .txt{flex:1;min-width:0}
+.tv-row .nm{font-size:1.15vw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-row small{display:block;color:#94a3b8;font-size:.85vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-row .pill{flex-shrink:0;font-size:.95vw;font-weight:800;padding:.25vw .7vw;border-radius:2vw;white-space:nowrap}
+.c-red .pill{background:rgba(239,68,68,.22);color:#fecaca} .c-amber .pill{background:rgba(245,158,11,.22);color:#fde68a} .c-green .pill{background:rgba(34,197,94,.2);color:#bbf7d0}
+.tv-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#bbf7d0;font-size:1.4vw;font-weight:700;gap:.6vw;opacity:.9}
+.tv-empty span{font-size:4vw}
+.tv-page{color:#94a3b8;font-size:.85vw;padding:0 1.1vw .5vw;text-align:right;min-height:1.2vw}
+.tv-foot{display:flex;justify-content:space-between;color:#94a3b8;font-size:.9vw}
+.tv-foot b{color:#e2e8f0}
 .qr-box select{color:#0f172a;background:#fff;border-color:#cbd5e1}
 .ki-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;text-align:left;margin-top:10px}
 .ki-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#334155;font-weight:600}
@@ -2598,29 +2640,56 @@ function openManual(sheet,title){
 }
 
 /* ---------- Fernseher-Ansicht (?tv=1) ---------- */
+function tvIcon(cat){
+  var c=cat.toLowerCase();
+  if(/feuerlöscher/.test(c)) return '🧯'; if(/lampe|akku|batterie/.test(c)) return '🔦'; if(/leiter/.test(c)) return '🪜';
+  if(/säge/.test(c)) return '🪚'; if(/gurt|verbindungsmittel|abseil|karabiner|bandschlinge/.test(c)) return '🦺'; if(/leine|seil|strick|kette|schäkel|anschlag|zurr/.test(c)) return '🪢';
+  if(/strom|lüfter|elektr/.test(c)) return '⚡'; if(/säge/.test(c)) return '🪚'; if(/pumpe|spritze|schlauch|druck/.test(c)) return '🚒';
+  if(/hebekissen|spreizer|schere|zylinder|hydr/.test(c)) return '🛠️'; if(/tuch|weste/.test(c)) return '🛟'; return '🔧';
+}
 function renderTV(){
   document.body.classList.add('tv');
   $('login-screen').classList.add('hidden'); $('app-screen').classList.add('hidden');
   var box=$('tv-screen'); box.classList.remove('hidden');
   var all=dueList(null), over=all.filter(function(x){return x.due.days<0;}), soon=all.filter(function(x){return x.due.days>=0&&x.due.days<=60;}), def=defectList();
-  function rows(list, fn){ return '<div class="tv-list">'+(list.map(fn).join('')||'<div class="tv-row" style="color:var(--muted)">Nichts offen ✓</div>')+'</div><div class="tv-page"></div>'; }
-  function nm(x){ var sp=getSpec(x.cat); return esc(sp.freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat)+(sheetIdent(x.sheet)&&!sp.freeTitle?' · '+esc(sheetIdent(x.sheet)):'')+' <small>Blatt '+esc(x.sheet.sheetNo)+(x.sheet.meta.lager?' · '+esc(x.sheet.meta.lager):'')+'</small>'; }
-  box.innerHTML=
-    '<div class="tv-col '+(over.length?'err':'ok')+'"><h2>Überfällig <span class="n">'+over.length+'</span></h2>'+rows(over,function(x){ return '<div class="tv-row">'+nm(x)+'<small><b>'+esc(x.due.what)+' – '+esc(dueText(x.due))+'</b></small></div>'; })+'</div>'+
-    '<div class="tv-col '+(soon.length?'warn':'ok')+'"><h2>Bald fällig <span class="n">'+soon.length+'</span></h2>'+rows(soon,function(x){ return '<div class="tv-row">'+nm(x)+'<small><b>'+esc(x.due.what)+' – '+esc(dueText(x.due))+(x.due.date?' ('+esc(fmtDObj(x.due.date))+')':'')+'</b></small></div>'; })+'</div>'+
-    '<div class="tv-col '+(def.length?'err':'ok')+'"><h2>Mängel / gesperrt <span class="n">'+def.length+'</span></h2>'+rows(def,function(x){ var k=lastRunIndex(x.sheet), d=runDefects(x.cat,x.sheet,k), st=sheetStatus(x.cat,x.sheet); return '<div class="tv-row">'+nm(x)+'<small><b>'+esc(st.code)+'</b>'+(d.length?' – '+esc(d.slice(0,2).join('; ')):'')+(k>=0&&x.sheet.findings[k]?' – '+esc(x.sheet.findings[k]):'')+'</small></div>'; })+'</div>';
+  var used=allSheets().filter(function(x){return sheetHasData(x.sheet);});
+  var bad={}; over.concat(def).forEach(function(x){ bad[x.sheet.id]=1; });
+  var okCount=used.filter(function(x){ return !bad[x.sheet.id]; }).length;
+  var pct=used.length?Math.round(okCount/used.length*100):100;
+  function title(x){ var sp=getSpec(x.cat); return esc(sp.freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,'')); }
+  function sub(x){ return 'Blatt '+esc(x.sheet.sheetNo)+(x.sheet.meta.lager?' · '+esc(x.sheet.meta.lager):'')+(sheetIdent(x.sheet)&&!getSpec(x.cat).freeTitle?' · '+esc(sheetIdent(x.sheet)):''); }
+  function pill(d){ if(!d.date) return 'nie geprüft'; if(d.days<0) return (-d.days)+' Tage drüber'; if(d.days===0) return 'heute'; return 'in '+d.days+' Tagen'; }
+  function rows(list, fn, empty){ return '<div class="tv-list">'+(list.map(fn).join('')||'<div class="tv-empty"><span>✅</span>'+empty+'</div>')+'</div><div class="tv-page"></div>'; }
+  var now=new Date();
+  var days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'], mon=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  var last=null; used.forEach(function(x){ var k=lastRunIndex(x.sheet); if(k>=0){ var d=parseDate(x.sheet.dates[k]); if(!last||d>last.d) last={d:d,x:x,n:x.sheet.names[k]}; } });
+  var bg=state.settings.bgImage?'<div class="tv-bg" style="background-image:url(\''+state.settings.bgImage+'\')"></div>':'';
+  box.innerHTML=bg+
+    '<div class="tv-head"><div class="tv-brand"><img src="'+LOGO+'" alt=""><div><div class="t1">'+esc(ffName())+'</div><div class="t2">Geräteprüfung · Prüfkartei</div></div></div>'+
+      '<div class="tv-time"><div class="clk">'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'</div><div class="dat">'+days[now.getDay()]+', '+now.getDate()+'. '+mon[now.getMonth()]+' '+now.getFullYear()+'</div></div></div>'+
+    '<div class="tv-stripe"></div>'+
+    '<div class="tv-kpis">'+
+      '<div class="tv-kpi red'+(over.length?' pulse':'')+'"><div class="ic">⏰</div><div><div class="num">'+over.length+'</div><div class="lab">Überfällig</div></div></div>'+
+      '<div class="tv-kpi amber"><div class="ic">📅</div><div><div class="num">'+soon.length+'</div><div class="lab">Fällig in 60 Tagen</div></div></div>'+
+      '<div class="tv-kpi '+(def.length?'red pulse':'green')+'"><div class="ic">🛠️</div><div><div class="num">'+def.length+'</div><div class="lab">Mängel / gesperrt</div></div></div>'+
+      '<div class="tv-kpi green"><div class="ic">✅</div><div><div class="num">'+okCount+'</div><div class="lab">Geräte in Ordnung</div></div></div>'+
+      '<div class="tv-kpi tv-gauge"><div class="row1"><div class="lab">Prüfstand aktuell</div><div class="pct">'+pct+' %</div></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="lab" style="letter-spacing:.04em;text-transform:none">'+used.length+' Geräte erfasst</div></div>'+
+    '</div>'+
+    '<div class="tv-cols">'+
+      '<div class="tv-col c-red"><h2>⏰ Überfällig <span class="n">'+over.length+'</span></h2>'+rows(over,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+title(x)+'</div><small>'+sub(x)+' · '+esc(x.due.what.replace(' (noch nie geprüft)',''))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'Nichts überfällig')+'</div>'+
+      '<div class="tv-col c-amber"><h2>📅 Bald fällig <span class="n">'+soon.length+'</span></h2>'+rows(soon,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+title(x)+'</div><small>'+sub(x)+' · '+esc(fmtDObj(x.due.date))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'In den nächsten 60 Tagen nichts fällig')+'</div>'+
+      '<div class="tv-col '+(def.length?'c-red':'c-green')+'"><h2>🛠️ Mängel / gesperrt <span class="n">'+def.length+'</span></h2>'+rows(def,function(x){ var k=lastRunIndex(x.sheet), d=runDefects(x.cat,x.sheet,k), st=sheetStatus(x.cat,x.sheet); return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+title(x)+'</div><small>'+sub(x)+(d.length?' · '+esc(d.slice(0,2).join('; ')):'')+(k>=0&&x.sheet.findings[k]?' · '+esc(x.sheet.findings[k]):'')+'</small></div><div class="pill">'+esc(st.code)+'</div></div>'; },'Keine offenen Mängel')+'</div>'+
+    '</div>'+
+    '<div class="tv-foot"><div>'+(last?'Zuletzt geprüft: <b>'+title(last.x)+'</b> am <b>'+esc(fmtDObj(last.d))+'</b>'+(last.n?' von <b>'+esc(last.n)+'</b>':''):'')+'</div><div>'+(SRV.on?(SRV.online?'● Server verbunden':'○ Keine Verbindung'):'Offline-Datei')+' · aktualisiert '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'</div></div>';
   tvPaginate();
-  var info=$('storage-info'); var now=new Date();
-  $('brand-title').innerHTML=esc(ffName().toUpperCase())+' • PRÜFKARTEI';
-  info.innerHTML='<span class="tv-clock">'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'</span>';
 }
 var TVPAGE=0;
 function tvPaginate(){
   document.querySelectorAll('#tv-screen .tv-col').forEach(function(col){
     var list=col.querySelector('.tv-list'), ind=col.querySelector('.tv-page'); if(!list) return;
     var rowsEl=[].slice.call(list.children); rowsEl.forEach(function(r){ r.style.display=''; });
-    var H=list.clientHeight, pages=[[]], used=0;
-    rowsEl.forEach(function(r){ var h=r.offsetHeight; if(used+h>H && pages[pages.length-1].length){ pages.push([]); used=0; } pages[pages.length-1].push(r); used+=h; });
+    var H=list.clientHeight-parseFloat(getComputedStyle(list).paddingTop||0)-parseFloat(getComputedStyle(list).paddingBottom||0), pages=[[]], used=0;
+    rowsEl.forEach(function(r){ var cs=getComputedStyle(r), h=r.offsetHeight+parseFloat(cs.marginTop||0)+parseFloat(cs.marginBottom||0); if(used+h>H && pages[pages.length-1].length){ pages.push([]); used=0; } pages[pages.length-1].push(r); used+=h; });
     var pg=TVPAGE % pages.length;
     rowsEl.forEach(function(r){ r.style.display='none'; }); pages[pg].forEach(function(r){ r.style.display=''; });
     ind.textContent = pages.length>1 ? ('Seite '+(pg+1)+' von '+pages.length) : '';
@@ -2629,6 +2698,7 @@ function tvPaginate(){
 function startTV(){
   renderTV(); setInterval(function(){ if(SRV.on) srvPoll(); renderTV(); }, 30000);
   setInterval(function(){ TVPAGE++; tvPaginate(); }, 10000);
+  setInterval(function(){ var c=document.querySelector('.tv-time .clk'); if(c){ var n=new Date(); c.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); } }, 15000);
   window.addEventListener('resize', tvPaginate);
   setInterval(function(){ location.reload(); }, 6*3600*1000);   /* alle 6 Stunden frisch laden */
 }
