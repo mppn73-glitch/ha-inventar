@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.1.0
+- Neu: Kalender für Übungen, Sitzungen, Kurse, Feste. Prüftermine erscheinen automatisch. Optional ein Google-Kalender (iCal-Adresse)
+- Neu: „Einsatz & Lage“: Wetter, 7-Tage-Vorschau, amtliche Unwetterwarnungen (GeoSphere Austria), geschätzte Waldbrandgefahr, Schalter für Waldbrandverordnung
+- Neu: Einsatz am Fernseher anzeigen, mit Karte (OpenStreetMap), Wind und Einsatzinfo
+- Neu: blaulichtSMS-Anbindung (optional): Alarm, Einsatzort und Rückmeldungen „kommt / kommt nicht“ live am Fernseher
+- Fernseher wechselt zwischen den Seiten Lage, Prüfungen und Kalender; bei einem Einsatz sofort Einsatzanzeige
+
 ## 1.0.3
 - Neue Fernseher-Ansicht im Leitstellen-Stil: Feuerwehrfoto im Hintergrund, große Kennzahlen, Prüfstand in Prozent, Symbole je Gerät, Datum und Uhr, „zuletzt geprüft“
 

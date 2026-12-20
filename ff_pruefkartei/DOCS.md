@@ -33,7 +33,24 @@ Im anderen Haus: die Tailscale-Adresse (100.…). Den Zugangscode einmal eingebe
 
 Zeigt dauerhaft: überfällig, bald fällig, Mängel. Aktualisiert sich alle 30 Sekunden.
 
-## 4. Bestehende Daten übernehmen
+## 4. Kalender, Lage und Einsatz
+
+- **Kalender**: Termine in der App unter „🗓 Kalender“ eintragen. Prüftermine kommen automatisch dazu.
+  Einen Google-Kalender verbinden: in Google Kalender → Einstellungen des Kalenders → „Geheime Adresse im iCal-Format“
+  kopieren und hier bei **Kalender-Adresse** eintragen.
+- **Wetter und Warnungen**: kommen automatisch (Open-Meteo, GeoSphere Austria). Standort in der App unter
+  „🚨 Einsatz & Lage“ → Einstellungen → Standort suchen.
+- **Waldbrandgefahr**: eigene Schätzung aus Wetterdaten (Trockenheit, Hitze, Feuchte, Wind), kein amtlicher Wert.
+  Ob eine Waldbrandverordnung gilt, schaltet man in der App von Hand ein.
+- **Einsatz von Hand**: in der App „🚨 Einsatz & Lage“ → Stichwort, Adresse, „🔎 Karte“, dann
+  „Einsatz am Fernseher anzeigen“. Beenden über „Einsatz beenden“ (spätestens nach 12 Stunden aus).
+- **blaulichtSMS** (nur wenn die Feuerwehr es nutzt): Ein Admin legt auf start.blaulichtsms.net ein **Dashboard** an.
+  Kundennummer, Dashboard-Benutzer und Passwort hier eintragen. Dann erscheinen Alarm, Einsatzort und die
+  Rückmeldungen „kommt / kommt nicht“ automatisch am Fernseher. Telefonnummern werden nie angezeigt.
+  Bitte mit dem Kommandanten klären, ob Namen am Fernseher stehen dürfen (Einstellung „Namen bei Rückmeldungen“).
+- LEA und WASTL haben keine offene Schnittstelle, sie können hier nicht angebunden werden.
+
+## 5. Bestehende Daten übernehmen
 
 In der bisherigen Datei `FF_neu.html` auf „💾 Backup speichern“ tippen,
 dann hier in der Prüfkartei „📂 Backup laden“ (als Kommandant) und die Datei wählen.

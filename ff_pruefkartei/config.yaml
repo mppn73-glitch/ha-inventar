@@ -1,5 +1,5 @@
 name: "FF Prüfkartei"
-version: "1.0.3"
+version: "1.1.0"
 slug: ff_pruefkartei
 description: "Prüfkartei der Feuerwehr Neukirchen an der Wild – zentral für Handy, Tablet, PC und Fernseher"
 url: "https://github.com/mppn73-glitch/ha-inventar"
@@ -30,6 +30,12 @@ options:
   gemini_api_key: ""
   gemini_model: "gemini-2.5-flash"
   backup_tage: 30
+  kalender_ics_url: ""
+  blaulichtsms_kundennummer: ""
+  blaulichtsms_benutzer: ""
+  blaulichtsms_passwort: ""
+  einsatz_namen: kurz
+  einsatz_stunden: 3
 schema:
   zugangscode: password?
   ki_erkennung: bool

@@ -17,7 +17,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSION = "1.0.3"
+import lage
+
+VERSION = "1.1.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -48,6 +50,12 @@ def load_options():
         "backup_tage": int(o.get("backup_tage") or 30),
         "ki_erkennung": bool(o.get("ki_erkennung", True)),
         "ki_entity": str(o.get("ki_entity") or "").strip(),
+        "kalender_url": str(o.get("kalender_ics_url") or "").strip(),
+        "bl_kunde": str(o.get("blaulichtsms_kundennummer") or "").strip(),
+        "bl_user": str(o.get("blaulichtsms_benutzer") or "").strip(),
+        "bl_pass": str(o.get("blaulichtsms_passwort") or "").strip(),
+        "einsatz_namen": str(o.get("einsatz_namen") or "kurz").strip(),
+        "einsatz_stunden": float(o.get("einsatz_stunden") or 3),
     }
 
 
@@ -382,7 +390,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path, q = self._route()
         if path == "/api/info":
-            return self._send(200, {"server": True, "version": VERSION, "ai": ki_available(),
+            return self._send(200, {"server": True, "version": VERSION, "ai": ki_available(), "lage": True,
+                                    "blaulicht": bool(OPT["bl_kunde"]), "kalender": bool(OPT["kalender_url"]),
                                     "keyRequired": bool(OPT["zugangscode"]) and self.client_address[0] != INGRESS_IP})
         if path.startswith("/api/"):
             if not self._authorized(q):
@@ -392,6 +401,18 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"rev": DB["rev"]})
                 if path == "/api/state":
                     return self._send(200, {"rev": DB["rev"], "state": DB["state"]})
+                st = json.loads(json.dumps(DB["state"] or {}))  # Kopie, Netzabfragen ohne Sperre
+            if path == "/api/lage":
+                return self._send(200, lage.lage(st, OPT))
+            if path == "/api/geocode":
+                qq = (q.get("q") or [""])[0].strip()
+                if not qq:
+                    return self._send(400, {"error": "Suchbegriff fehlt"})
+                try:
+                    s = st.get("settings") or {}
+                    return self._send(200, {"ok": True, "treffer": lage.geocode(qq, s.get("lat"), s.get("lon"))})
+                except Exception as e:
+                    return self._send(200, {"ok": False, "error": str(e)})
             return self._send(404, {"error": "unbekannt"})
         # statische Dateien
         name = path.rsplit("/", 1)[-1] or "index.html"
@@ -446,6 +467,7 @@ def main():
     log(f"FF Prüfkartei {VERSION} läuft auf Port {PORT}")
     if not OPT["zugangscode"]:
         log("ACHTUNG: Kein Zugangscode gesetzt – jeder im Netzwerk kann die Daten sehen.")
+    log("blaulichtSMS: " + ("eingerichtet" if OPT["bl_kunde"] else "nicht eingerichtet") + " · Kalender: " + ("ja" if OPT["kalender_url"] else "nein"))
     log("KI-Erkennung: " + ("Gemini-Schlüssel (" + OPT["gemini_model"] + ")" if OPT["gemini_api_key"] else ("Home-Assistant-KI: " + str(ki_entity()) if ki_entity() else "aus – keine KI gefunden")))
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 

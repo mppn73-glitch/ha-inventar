@@ -17,5 +17,23 @@ configuration:
   backup_tage:
     name: Backups aufheben (Tage)
     description: Tägliche Sicherungen liegen im Ordner share/ff_pruefkartei.
+  kalender_ics_url:
+    name: Kalender-Adresse (iCal, optional)
+    description: Z. B. die „geheime Adresse im iCal-Format“ eines Google-Kalenders. Termine erscheinen in der App und am Fernseher.
+  blaulichtsms_kundennummer:
+    name: blaulichtSMS Kundennummer (optional)
+    description: Nur wenn eure Feuerwehr blaulichtSMS nutzt. Zugang über ein Dashboard, das ein Admin auf start.blaulichtsms.net anlegt.
+  blaulichtsms_benutzer:
+    name: blaulichtSMS Dashboard-Benutzer
+    description: Benutzername des Dashboards
+  blaulichtsms_passwort:
+    name: blaulichtSMS Dashboard-Passwort
+    description: Passwort des Dashboards
+  einsatz_namen:
+    name: Namen bei Rückmeldungen
+    description: kurz = Vorname und Anfangsbuchstabe, voll = ganzer Name, keine = nur Anzahl
+  einsatz_stunden:
+    name: Einsatz anzeigen (Stunden)
+    description: So lange nach der Alarmierung bleibt der Einsatz groß am Fernseher.
 network:
   8099/tcp: Prüfkartei für Handys, Tablets und Fernseher

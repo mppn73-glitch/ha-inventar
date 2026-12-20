@@ -256,6 +256,159 @@ body.tv .topbar{display:none!important}
   #print-root .pk-page{break-after:page;page-break-after:always}
   #print-root .pk-page:last-child{break-after:auto;page-break-after:auto}
 }
+/* ---------- App: Kalender ---------- */
+#tv-screen .tv-brand{min-width:0}
+#tv-screen .tv-brand .t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.tv:not(.tv-alarm) #tv-screen .tv-brand .t1{font-size:1.95vw}
+.tvl-desc{white-space:nowrap}
+
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-hd{font-size:12px;font-weight:800;color:var(--muted);text-align:center;padding:4px 0;text-transform:uppercase}
+.cal-cell{min-height:92px;display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:4px;border-radius:8px;background:rgba(148,163,184,.08);border:1px solid var(--border);text-align:left;cursor:pointer;overflow:hidden;color:inherit;font:inherit}
+.cal-cell.other{opacity:.45}
+.cal-cell.today{border:2px solid #dc2626;background:rgba(220,38,38,.08)}
+.cal-dn{font-weight:800;font-size:13px}
+.cal-ev{display:block;font-size:11px;line-height:1.25;padding:2px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#64748b;color:#fff}
+.cal-more{font-size:11px;color:var(--muted)}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cal-legend .cal-ev{display:inline-block}
+.a-uebung{background:#dc2626!important}.a-einsatz{background:#b91c1c!important}.a-sitzung{background:#2563eb!important}.a-kurs{background:#059669!important}
+.a-bewerb{background:#ca8a04!important}.a-fest{background:#7c3aed!important}.a-pruef{background:#d97706!important}.a-sonst{background:#475569!important}
+.cal-ev.ueber,.tvk-e.ueber{outline:2px solid #fecaca}
+@media(max-width:700px){.cal-cell{min-height:58px;padding:3px}.cal-ev{font-size:0;padding:0;height:6px;border-radius:3px}.cal-src{display:none}.cal-legend .cal-ev{font-size:11px;height:auto;padding:2px 5px}.lage-card input{min-width:0}}
+/* ---------- App: Lage ---------- */
+.lage-card .ki-grid label{color:var(--text);font-size:13px}
+.lage-card .btn-blue,.lage-card .btn-red,.lage-card .btn-green{white-space:nowrap}
+
+.lage-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:rgba(148,163,184,.06)}
+.lage-card h3{margin:0 0 8px}
+.lage-card.alarm{border:2px solid #dc2626;background:rgba(220,38,38,.1)}
+.lage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px}
+.lage-grid .lage-card{margin:0}
+.lw-now{display:flex;align-items:center;gap:12px}.lw-ic{font-size:44px}.lw-t{font-size:40px;font-weight:900}
+.lw-days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;font-size:12px;text-align:center}
+.lw-days div{display:flex;flex-direction:column;background:rgba(148,163,184,.1);border-radius:8px;padding:4px 2px}
+.lw-days span{font-size:22px}
+.lw-warn{border-left:5px solid #facc15;padding:6px 10px;margin:6px 0;border-radius:6px;background:rgba(250,204,21,.12)}
+.lw-warn.s2{border-color:#f97316;background:rgba(249,115,22,.12)}.lw-warn.s3{border-color:#dc2626;background:rgba(220,38,38,.14)}
+.lw-fire{font-size:20px;font-weight:800;padding:8px 12px;border-radius:8px;margin-bottom:6px;color:#fff;background:#16a34a}
+.lw-fire b{font-size:26px;margin-right:6px}
+.lw-fire.s2{background:#65a30d}.lw-fire.s3{background:#ca8a04}.lw-fire.s4{background:#ea580c}.lw-fire.s5{background:#b91c1c}
+.lw-vo{margin-top:8px;font-weight:800;color:#fff;background:#b91c1c;border-radius:8px;padding:6px 10px}
+.geo-hit{display:block;width:100%;text-align:left;margin:3px 0;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.geo-hit.sel{border-color:#16a34a;background:rgba(22,163,74,.15);font-weight:700}
+.bl-row{font-size:14px;padding:5px 8px;border-radius:6px;margin:3px 0;background:rgba(148,163,184,.1)}
+.bl-row.on{background:rgba(220,38,38,.15);border-left:4px solid #dc2626}
+
+/* ---------- Fernseher: Rahmen ---------- */
+.tv-stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:1vw}
+.tv-dots{display:flex;gap:.6vw;flex-shrink:0}
+.tv-dots span{white-space:nowrap;font-size:1vw;font-weight:800;padding:.35vw 1vw;border-radius:2vw;background:rgba(255,255,255,.07);color:#94a3b8;border:1px solid rgba(148,163,184,.25);letter-spacing:.04em}
+.tv-dots span.on{background:#dc2626;color:#fff;border-color:#fca5a5;box-shadow:0 0 1vw rgba(220,38,38,.6)}
+.tvl-card{border-radius:1vw;background:rgba(15,23,42,.74);border:1px solid rgba(148,163,184,.22);backdrop-filter:blur(6px);box-shadow:0 .6vw 1.6vw rgba(0,0,0,.35);padding:.9vw 1.2vw;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.tvl-card h3{margin:0 0 .6vw;font-size:1.25vw;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:#e2e8f0;display:flex;justify-content:space-between;align-items:baseline}
+.tvl-card h3 small{font-size:.75vw;color:#94a3b8;letter-spacing:.02em;text-transform:none;font-weight:600}
+/* Lage */
+.tvl{flex:1;min-height:0;display:grid;grid-template-columns:1.35fr 1fr .95fr;grid-template-rows:1.15fr 1fr;gap:1vw;grid-template-areas:"now warn side" "week week cal"}
+.tvl-now{grid-area:now}.tvl-warn{grid-area:warn}.tvl-side{grid-area:side;display:flex;flex-direction:column;gap:1vw;min-height:0}.tvl-week{grid-area:week}.tvl-cal{grid-area:cal}
+.tvl-side .tvl-fire{flex:1.3}.tvl-side .tvl-pruef{flex:1}
+.tvl-nowrow{display:flex;align-items:center;gap:1.4vw}
+.tvl-ic{font-size:6.5vw;line-height:1;filter:drop-shadow(0 .3vw .8vw rgba(0,0,0,.6))}
+.tvl-temp{font-size:6vw;font-weight:900;line-height:.9;font-variant-numeric:tabular-nums}
+.tvl-temp sup{font-size:2vw;vertical-align:top;margin-left:.2vw;color:#cbd5e1}
+.tvl-desc{font-size:1.25vw;color:#cbd5e1;margin-top:.4vw}
+.tvl-wind{margin-left:auto;display:flex;align-items:center;gap:.8vw;font-size:1.15vw;background:rgba(255,255,255,.06);border-radius:.8vw;padding:.7vw 1vw}
+.tvl-wind b{font-size:2vw}
+.tvl-wind small,.tve-wx small{color:#94a3b8;font-size:.9vw}
+.arrow{font-size:2.6vw;color:#38bdf8;display:inline-block;transition:transform .5s}
+.tvl-hours{display:grid;grid-template-columns:repeat(6,1fr);gap:.6vw;margin-top:auto;padding-top:.8vw}
+.tvl-hours div{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.05);border-radius:.7vw;padding:.4vw 0;font-size:1.1vw}
+.tvl-hours span{font-size:1.9vw}.tvl-hours small{color:#94a3b8;font-size:.85vw}
+.tvw{display:flex;gap:.9vw;align-items:flex-start;border-radius:.8vw;padding:.7vw .9vw;margin-bottom:.6vw;background:linear-gradient(90deg,rgba(202,138,4,.45),rgba(15,23,42,.4));border-left:.45vw solid #facc15}
+.tvw.s2{background:linear-gradient(90deg,rgba(234,88,12,.55),rgba(15,23,42,.4));border-left-color:#fb923c}
+.tvw.s3{background:linear-gradient(90deg,rgba(185,28,28,.7),rgba(15,23,42,.4));border-left-color:#f87171;animation:tvglow 1.6s ease-in-out infinite}
+.tvw-i{font-size:2.6vw;line-height:1}.tvw-t{font-size:1.3vw;font-weight:900}.tvw small{color:#e2e8f0;font-size:.9vw}
+.tvw-x{font-size:.95vw;color:#e2e8f0;margin-top:.3vw;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tvw-ok{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:1.7vw;font-weight:900;color:#bbf7d0;text-align:center}
+.tvw-ok span{font-size:4.5vw}.tvw-ok small{font-size:1vw;color:#94a3b8;font-weight:600}
+.tvf-lvl{font-size:2.3vw;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:#86efac}
+.tvf-lvl.s2{color:#bef264}.tvf-lvl.s3{color:#fde047}.tvf-lvl.s4{color:#fb923c}.tvf-lvl.s5{color:#f87171;animation:tvglow 1.6s ease-in-out infinite}
+.tvf-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:.35vw;margin:.6vw 0}
+.tvf-bar i{height:1.3vw;border-radius:.3vw;background:rgba(255,255,255,.1)}
+.tvf-bar i.on.g1{background:#22c55e}.tvf-bar i.on.g2{background:#84cc16}.tvf-bar i.on.g3{background:#eab308}.tvf-bar i.on.g4{background:#f97316}.tvf-bar i.on.g5{background:#dc2626}
+.tvl-fire small{color:#cbd5e1;font-size:.9vw}
+.tvf-note{color:#64748b;font-size:.75vw;margin-top:auto}
+.tvf-vo{margin-top:.5vw;background:#b91c1c;color:#fff;font-weight:900;font-size:1.05vw;text-align:center;border-radius:.6vw;padding:.4vw;animation:tvglow 1.6s ease-in-out infinite}
+.tvp{display:grid;grid-template-columns:repeat(4,1fr);gap:.5vw;flex:1}
+.tvp div{border-radius:.7vw;background:rgba(255,255,255,.05);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.85vw;color:#cbd5e1;text-transform:uppercase;font-weight:700;letter-spacing:.04em}
+.tvp b{font-size:2.3vw;font-weight:900;color:#fff;letter-spacing:0}
+.tvp .r{background:rgba(185,28,28,.45)}.tvp .a{background:rgba(180,83,9,.4)}.tvp .g{background:rgba(21,128,61,.35)}
+.tvd{display:grid;grid-template-columns:repeat(7,1fr);gap:.7vw;flex:1}
+.tvd>div{border-radius:.8vw;background:rgba(255,255,255,.05);display:flex;flex-direction:column;align-items:center;justify-content:space-around;padding:.5vw .3vw;text-align:center}
+.tvd>div.heute{background:rgba(220,38,38,.22);border:1px solid rgba(248,113,113,.5)}
+.tvd>div.sturm{box-shadow:inset 0 0 0 2px #fb923c}
+.tvd-n{font-size:1.3vw;font-weight:900}.tvd-n small{display:block;font-size:.8vw;color:#94a3b8;font-weight:600}
+.tvd-i{font-size:3vw;line-height:1}.tvd-t{font-size:1.15vw;color:#94a3b8}.tvd-t b{font-size:1.7vw;color:#fff}
+.tvd-r,.tvd-w{font-size:.9vw;color:#cbd5e1}
+.tvt-list{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:.5vw}
+.tvt{display:flex;gap:.8vw;align-items:center;border-radius:.7vw;background:rgba(255,255,255,.05)!important;padding:.4vw .6vw;border-left:.4vw solid #64748b}
+.tvt.heute{background:rgba(220,38,38,.2)!important}
+.tvt.a-uebung,.tvt.a-einsatz{border-left-color:#ef4444}.tvt.a-sitzung{border-left-color:#3b82f6}.tvt.a-kurs{border-left-color:#10b981}.tvt.a-bewerb{border-left-color:#eab308}.tvt.a-fest{border-left-color:#a78bfa}.tvt.a-pruef{border-left-color:#f59e0b}
+.tvt-d{width:3.2vw;flex-shrink:0;text-align:center;line-height:1}.tvt-d b{display:block;font-size:1.8vw}.tvt-d span{font-size:.8vw;color:#94a3b8;text-transform:uppercase}
+.tvt-x{min-width:0}.tvt-k{font-size:.8vw;font-weight:800;color:#fca5a5;letter-spacing:.06em}
+.tvt-n{font-size:1.1vw;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvt small{color:#94a3b8;font-size:.8vw}
+/* Kalender */
+.tvk{flex:1;min-height:0;display:grid;grid-template-columns:2.3fr 1fr;gap:1vw}
+.tvk-g{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);gap:.35vw}
+.tvk-h{font-size:.85vw;font-weight:800;color:#94a3b8;text-transform:uppercase;text-align:center;letter-spacing:.06em}
+.tvk-c{border-radius:.6vw;background:rgba(255,255,255,.05);padding:.3vw .4vw;overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:.2vw}
+.tvk-c.we{background:rgba(255,255,255,.08)}.tvk-c.o{opacity:.35}
+.tvk-c.t{background:rgba(220,38,38,.25);box-shadow:inset 0 0 0 .15vw #f87171}
+.tvk-n{font-size:1.1vw;font-weight:900}
+.tvk-e{font-size:.78vw;border-radius:.3vw;padding:.1vw .3vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.tvk-m{font-size:.75vw;color:#94a3b8}
+/* Einsatz */
+body.tv-alarm #tv-screen .tv-stripe{animation:tvglow .9s ease-in-out infinite;height:.6vw}
+body.tv-alarm #tv-screen{background:radial-gradient(circle at 50% 0%,rgba(185,28,28,.55),transparent 60%),#0b0f19}
+.tve{flex:1;min-height:0;display:flex;flex-direction:column;gap:1vw}
+.tve-head{display:flex;align-items:center;gap:1.5vw;border-radius:1vw;padding:1vw 1.5vw;background:linear-gradient(90deg,#b91c1c,#7f1d1d);box-shadow:0 0 2.5vw rgba(220,38,38,.6);animation:tvalarm 1.2s ease-in-out infinite}
+.tve-siren{font-size:5vw;line-height:1}
+.tve-h{flex:1;min-width:0}
+.tve-k{font-size:1.2vw;font-weight:900;letter-spacing:.3em;color:#fecaca}
+.tve-t{font-size:3.4vw;font-weight:900;line-height:1.05;text-transform:uppercase}
+.tve-a{font-size:1.6vw;font-weight:700;margin-top:.3vw;color:#fff}
+.tve-time{text-align:right;font-size:1.5vw;font-weight:800}
+.tve-el{font-size:2.4vw;font-weight:900;font-variant-numeric:tabular-nums}
+.tve-body{flex:1;min-height:0;display:grid;grid-template-columns:1.7fr 1fr;gap:1vw}
+.tve-map{border-radius:1vw;overflow:hidden;position:relative;border:.2vw solid rgba(248,113,113,.6);min-height:0;background:#1e293b}
+.tv-map{position:absolute;inset:0;overflow:hidden}
+.tv-map img{position:absolute;max-width:none;user-select:none}
+.tv-pin{position:absolute;transform:translate(-50%,-100%);z-index:2}
+.tv-pin span{display:flex;align-items:center;justify-content:center;width:3.6vw;height:3.6vw;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#dc2626;border:.25vw solid #fff;box-shadow:0 .4vw 1vw rgba(0,0,0,.6);font-size:1.8vw}
+.tv-pin span{animation:tvpin 1.2s ease-in-out infinite}
+.tv-pin.ff span{background:#1d4ed8;width:2.6vw;height:2.6vw;font-size:1.3vw;animation:none}
+.tv-attr{position:absolute;right:.4vw;bottom:.3vw;font-size:.75vw;background:rgba(255,255,255,.8);color:#111;padding:.1vw .4vw;border-radius:.3vw;z-index:3}
+.tve-nomap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vw;font-size:2.4vw;font-weight:900;text-align:center;padding:2vw}
+.tve-nomap span{font-size:6vw}.tve-nomap small{font-size:1vw;color:#94a3b8;font-weight:600}
+.tve-side{display:flex;flex-direction:column;gap:1vw;min-height:0}
+.tve-box{border-radius:1vw;background:rgba(15,23,42,.8);border:1px solid rgba(148,163,184,.25);padding:.9vw 1.1vw;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.tve-box:first-child{flex:1}
+.tve-box h3{margin:0 0 .6vw;font-size:1.3vw;text-transform:uppercase;letter-spacing:.06em}
+.tve-cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:.6vw}
+.tve-cnt div{border-radius:.8vw;text-align:center;padding:.5vw 0;font-size:.85vw;font-weight:800;letter-spacing:.06em}
+.tve-cnt b{display:block;font-size:3.4vw;line-height:1}
+.tve-cnt .y{background:rgba(22,163,74,.45)}.tve-cnt .n{background:rgba(185,28,28,.45)}.tve-cnt .o{background:rgba(100,116,139,.35)}
+.tve-names{margin-top:.8vw;display:flex;flex-wrap:wrap;gap:.4vw;align-content:flex-start;overflow:hidden}
+.tve-p{font-size:1.1vw;font-weight:700;padding:.25vw .7vw;border-radius:2vw;background:rgba(22,163,74,.35);border:1px solid rgba(74,222,128,.5)}
+.tve-p.n{background:rgba(127,29,29,.4);border-color:rgba(248,113,113,.4);opacity:.75;text-decoration:line-through}
+.tve-p i{font-style:normal;font-size:.75vw;margin-left:.35vw;background:rgba(0,0,0,.35);padding:0 .3vw;border-radius:.3vw}
+.tve-info{font-size:1.6vw;font-weight:700;line-height:1.3;flex:1}
+.tve-box small{color:#94a3b8;font-size:.85vw}
+.tve-wx{flex-direction:row;align-items:center;gap:1vw;font-size:1.05vw}
+.tve-wx b{font-size:1.3vw}
+@keyframes tvalarm{0%,100%{box-shadow:0 0 1.2vw rgba(220,38,38,.5)}50%{box-shadow:0 0 3.5vw rgba(248,113,113,.95)}}
+@keyframes tvglow{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes tvpin{0%,100%{transform:rotate(-45deg) translate(0,0)}50%{transform:rotate(-45deg) translate(.4vw,-.4vw)}}
 </style>
 </head>
 <body>
@@ -305,6 +458,8 @@ body.tv .topbar{display:none!important}
     <div id="active-user-box" class="card" style="padding:12px;"></div>
     <button id="nav-desktop" class="nav-btn" type="button"><span>🏠 Startseite</span></button>
     <button id="nav-due" class="nav-btn" type="button"><span>📅 Fälligkeiten</span><span id="nav-due-count" class="count-tag">0</span></button>
+    <button id="nav-kalender" class="nav-btn" type="button"><span>🗓 Kalender</span></button>
+    <button id="nav-lage" class="nav-btn" type="button"><span>🚨 Einsatz &amp; Lage</span><span id="nav-lage-tag" class="count-tag hidden">!</span></button>
     <button id="nav-overview" class="nav-btn" type="button"><span>⚠ Mängelübersicht</span><span id="nav-defect-count" class="count-tag">0</span></button>
     <button id="nav-inventory" class="nav-btn" type="button"><span>📦 Inventar &amp; Garantie</span><span id="nav-inv-count" class="count-tag">0</span></button>
     <button id="nav-categories" class="nav-btn" type="button"><span>⚙ Kategorien</span></button>
@@ -1709,9 +1864,9 @@ function fixSheet(s){
   return s;
 }
 function defaultState(){
-  return { version:2, settings:{ ffName:DEFAULT_FF, ffAddr:DEFAULT_ADDR, pinCmd:'000', pinSd:'000', bgImage:'' },
+  return { version:2, settings:{ ffName:DEFAULT_FF, ffAddr:DEFAULT_ADDR, pinCmd:'000', pinSd:'000', bgImage:'', lat:'', lon:'', ortName:'', waldbrandVO:false, tvSeiten:'lage,pruef,kal', tvSek:20 },
     categories:BUILTIN.slice(), hidden:[], custom:{}, sheets:{}, activeCategory:BUILTIN[0], activeView:'desktop', activeSheet:{},
-    inventory:[], invCounter:0, lastBackup:'', kontroll:[], lastSaved:'' };
+    inventory:[], invCounter:0, lastBackup:'', kontroll:[], lastSaved:'', termine:{}, einsatz:null };
 }
 var state = defaultState();
 
@@ -1792,6 +1947,8 @@ function normalizeState(p){
   if(!Array.isArray(s.inventory)) s.inventory=[];
   s.invCounter = Math.max(Number(s.invCounter)||0, maxInvNo(s.inventory));
   if(!Array.isArray(s.kontroll)) s.kontroll=[];
+  if(!s.termine||typeof s.termine!=='object'||Array.isArray(s.termine)) s.termine={};
+  if(s.einsatz&&typeof s.einsatz!=='object') s.einsatz=null;
   if(!s.activeSheet||typeof s.activeSheet!=='object') s.activeSheet={};
   return s;
 }
@@ -1817,7 +1974,7 @@ var useLs = false, saveTimer = null;
 /* ======================= SERVER-BETRIEB (Home-Assistant-Add-on) ======================= */
 var SRV = { on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false };
 var UI_KEYS = ['activeCategory','activeView','activeSheet','lastSaved'];
-var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion'];
+var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz'];
 var URLQ = new URLSearchParams(location.search);
 var TVMODE = URLQ.has('tv') || /\/tv\/?$/.test(location.pathname);
 function srvKey(){ if(SRV.key) return SRV.key; var k=URLQ.get('key'); if(!k){ try{ k=localStorage.getItem('ff_key')||''; }catch(_){ k=''; } } SRV.key=k||''; return SRV.key; }
@@ -2074,6 +2231,7 @@ function updateCounts(){
   $('nav-due-count').textContent=String(due); $('nav-due-count').className='count-tag'+(dueList(-1).length?' err':(due?' warn':''));
   $('nav-defect-count').textContent=String(def); $('nav-defect-count').className='count-tag'+(def?' err':'');
   $('nav-inv-count').textContent=String(state.inventory.length);
+  $('nav-lage-tag').classList.toggle('hidden', !(state.einsatz&&state.einsatz.aktiv)); $('nav-lage-tag').className='count-tag err'+((state.einsatz&&state.einsatz.aktiv)?'':' hidden');
   $('login-ff-title').textContent=ffName()+' • Prüfkartei';
   $('login-kicker').textContent = SRV.on ? 'Prüfkartei • Server-System' : 'Prüfkartei • Offline-System';
   $('brand-title').textContent=ffName().toUpperCase()+' • PRÜFKARTEI';
@@ -2132,7 +2290,7 @@ var activeBlobUrl='';
 function openModal(id,title,bodyHtml,meta){
   closeModal();
   $('qr-id').textContent=id||''; $('qr-title').textContent=title||''; $('qr-body').innerHTML=bodyHtml||''; $('qr-meta').textContent=meta||'';
-  $('qr-print').classList.toggle('hidden', id==='KI-ERKENNUNG');
+  $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN)$/.test(id||''));
   $('qr-modal').classList.remove('hidden');
 }
 function closeModal(){
@@ -2313,12 +2471,12 @@ function sigModal(title, initial, cb){
    ====================================================================== */
 function renderApp(){
   $('active-user-box').innerHTML='<strong>'+esc(userName())+'</strong><br><small style="color:var(--muted);">'+esc(ffName())+'</small>';
-  ['desktop','due','overview','inventory','categories','settings'].forEach(function(v){ $('nav-'+v).classList.toggle('active', state.activeView===v); });
+  ['desktop','due','kalender','lage','overview','inventory','categories','settings'].forEach(function(v){ $('nav-'+v).classList.toggle('active', state.activeView===v); });
   $('nav-categories').classList.toggle('hidden',!isCmd()); $('nav-settings').classList.toggle('hidden',!isCmd()); $('btn-import').classList.toggle('hidden',!isCmd());
   renderSidebarCats();
   var p=$('main-panel'); var v=state.activeView;
   if(v==='desktop') renderDesktop(p); else if(v==='inventory') renderInventory(p); else if(v==='overview') renderOverview(p);
-  else if(v==='due') renderDue(p); else if(v==='categories') renderCategoriesManager(p); else if(v==='settings') renderSettings(p);
+  else if(v==='due') renderDue(p); else if(v==='kalender') renderKalender(p); else if(v==='lage') renderLage(p); else if(v==='categories') renderCategoriesManager(p); else if(v==='settings') renderSettings(p);
   else renderCategoryPanel(p);
   updateCounts();
 }
@@ -2350,6 +2508,8 @@ function renderDesktop(panel){
     '<div class="hero-banner js-hero-bg"><div class="hero-overlay"><div><div class="hero-kicker">Prüfkartei</div><h2 style="margin:0;font-size:26px;">'+esc(ffName())+'</h2><div style="color:#cbd5e1;font-size:14px;">'+esc(state.settings.ffAddr||'')+' · '+BUILTIN.length+' Original-Prüfkarteiblätter</div></div></div></div>'+
     '<div class="tile-grid">'+
       '<button type="button" class="desktop-tile" data-view="due"><span class="tile-title">📅 Fälligkeiten</span><span class="tile-sub">'+over.length+' überfällig · '+(due.length-over.length)+' in den nächsten 60 Tagen</span></button>'+
+      '<button type="button" class="desktop-tile" data-view="kalender"><span class="tile-title">🗓 Kalender</span><span class="tile-sub">'+(function(){ var u=upcoming(1,60)[0]; return u?'Nächster Termin: '+esc(fmtTag(u.datum))+' – '+esc(u.titel):'Übungen, Sitzungen und Prüftermine'; })()+'</span></button>'+
+      '<button type="button" class="desktop-tile" data-view="lage"><span class="tile-title">🚨 Einsatz &amp; Lage</span><span class="tile-sub">'+(state.einsatz&&state.einsatz.aktiv?'EINSATZ LÄUFT: '+esc(state.einsatz.stichwort):'Wetter, Unwetter, Waldbrandgefahr · Einsatz am Fernseher')+'</span></button>'+
       '<button type="button" class="desktop-tile" data-view="overview"><span class="tile-title">⚠ Mängelübersicht</span><span class="tile-sub">'+def.length+' Geräte mit Mangel oder gesperrt</span></button>'+
       '<button type="button" class="desktop-tile" data-view="category"><span class="tile-title">📋 Prüfkarteiblätter</span><span class="tile-sub">'+visibleCats().length+' Vorlagen · Druck im Original-Layout</span></button>'+
       (SRV.ai?'<button type="button" class="desktop-tile" id="tile-ki"><span class="tile-title">🤖 Gerät per Foto anlegen</span><span class="tile-sub">Foto machen – die KI erkennt Gerät und Typenschild</span></button>':'')+
@@ -2639,49 +2799,379 @@ function openManual(sheet,title){
   } else openModal('BEDIENUNGSANLEITUNG',title,'<img class="photo-view" src="'+sheet.manualData+'">','Datei: '+(sheet.manualName||''));
 }
 
-/* ---------- Fernseher-Ansicht (?tv=1) ---------- */
+/* ======================= KALENDER · LAGE · EINSATZ · FERNSEHER ======================= */
+var LAGE=null, LAGE_T=0, LAGE_BUSY=false;
+var MONATE=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+var TAGE=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+var TAGK=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function p2(n){ return String(n).padStart(2,'0'); }
+function isoD(d){ return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+function localIso(d){ d=d||new Date(); return isoD(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())+':'+p2(d.getSeconds()); }
+function fromIso(s){ var m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d)(?::(\d\d))?)?/); return m?new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)):null; }
+function addDays(d,n){ var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()); x.setDate(x.getDate()+n); return x; }
+function fmtTag(iso){ var d=fromIso(iso); return d?TAGK[d.getDay()]+', '+d.getDate()+'. '+MONATE[d.getMonth()].slice(0,3)+'.':''; }
+function hm(d){ return p2(d.getHours())+':'+p2(d.getMinutes()); }
+
+/* ---- Wetter-Symbole (WMO-Code von Open-Meteo) ---- */
+function wmo(code, night){
+  var c=Number(code);
+  if(c===0) return [night?'🌙':'☀️','Klar'];
+  if(c===1) return [night?'🌙':'🌤️','Überwiegend klar'];
+  if(c===2) return ['⛅','Teils bewölkt'];
+  if(c===3) return ['☁️','Bedeckt'];
+  if(c===45||c===48) return ['🌫️','Nebel'];
+  if(c>=51&&c<=55) return ['🌦️','Nieselregen'];
+  if(c===56||c===57) return ['🧊','Gefrierender Niesel'];
+  if(c===61) return ['🌧️','Leichter Regen']; if(c===63) return ['🌧️','Regen']; if(c===65) return ['🌧️','Starker Regen'];
+  if(c===66||c===67) return ['🧊','Gefrierender Regen'];
+  if(c===71) return ['🌨️','Leichter Schneefall']; if(c===73) return ['🌨️','Schneefall']; if(c===75) return ['❄️','Starker Schneefall'];
+  if(c===77) return ['🌨️','Schneegriesel'];
+  if(c>=80&&c<=82) return ['🌦️',c===82?'Heftige Regenschauer':'Regenschauer'];
+  if(c===85||c===86) return ['🌨️','Schneeschauer'];
+  if(c===95) return ['⛈️','Gewitter'];
+  if(c===96||c===99) return ['⛈️','Gewitter mit Hagel'];
+  return ['🌡️',''];
+}
+function windTxt(deg){ if(deg==null) return ''; return ['N','NO','O','SO','S','SW','W','NW'][Math.round(((+deg%360)+360)%360/45)%8]; }
+var WARNICON={Sturm:'🌬️',Regen:'🌧️',Schnee:'❄️',Glatteis:'🧊',Gewitter:'⛈️',Hitze:'🌡️','Kälte':'🥶'};
+var ARTEN=[['uebung','🔥','Übung'],['einsatz','🚒','Einsatz / Bereitschaft'],['sitzung','🗣️','Sitzung / Besprechung'],['kurs','🎓','Kurs / Ausbildung'],['bewerb','🏆','Bewerb'],['fest','🎉','Fest / Veranstaltung'],['pruef','🔧','Prüfung / Wartung'],['sonst','📌','Sonstiges']];
+function artInfo(a){ for(var i=0;i<ARTEN.length;i++) if(ARTEN[i][0]===a) return ARTEN[i]; return ARTEN[ARTEN.length-1]; }
+function artAusTitel(t){ t=String(t||'').toLowerCase();
+  if(/übung|uebung/.test(t)) return 'uebung'; if(/sitzung|besprechung|versammlung|kommando/.test(t)) return 'sitzung';
+  if(/bewerb|leistungs/.test(t)) return 'bewerb'; if(/fest|heuriger|ball|feier|frühschoppen|kirtag/.test(t)) return 'fest';
+  if(/kurs|ausbildung|schulung|lehrgang|modul|seminar/.test(t)) return 'kurs'; if(/prüf|wartung|service/.test(t)) return 'pruef';
+  if(/bereitschaft|brandsicherheits/.test(t)) return 'einsatz'; return 'sonst'; }
+
+/* ---- Lagedaten vom Server ---- */
+function lageLoad(cb, force){
+  if(!SRV.on){ if(cb) cb(); return; }
+  if(LAGE_BUSY) return; if(!force && LAGE && Date.now()-LAGE_T<15000){ if(cb) cb(); return; }
+  LAGE_BUSY=true;
+  api('lage',null,40000).then(function(d){ LAGE_BUSY=false; if(d&&d.ok){ LAGE=d; LAGE_T=Date.now(); } if(cb) cb(); })
+    .catch(function(){ LAGE_BUSY=false; if(cb) cb(); });
+}
+function ortLabel(){ return state.settings.ortName || (LAGE&&LAGE.warnungen&&LAGE.warnungen.ort) || ffShort(); }
+
+/* ---- alle Termine eines Zeitraums ---- */
+function pruefTitel(x){ var sp=getSpec(x.cat); return (sp.freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,''))+' · Blatt '+x.sheet.sheetNo; }
+function calEvents(a,b){
+  var out=[];
+  Object.keys(state.termine||{}).forEach(function(id){ var t=state.termine[id]; if(!t||!t.datum) return; var e=(t.bisDatum&&t.bisDatum>t.datum)?t.bisDatum:t.datum; if(e<a||t.datum>b) return;
+    out.push({id:id,quelle:'termin',datum:t.datum,bisDatum:e,zeit:t.ganz?'':(t.zeit||''),bis:t.ganz?'':(t.bis||''),titel:t.titel||'Termin',ort:t.ort||'',art:t.art||'sonst',notiz:t.notiz||''}); });
+  ((LAGE&&LAGE.kalender)||[]).forEach(function(k){ var e=k.bisDatum||k.datum; if(e<a||k.datum>b) return; out.push({quelle:'ics',datum:k.datum,bisDatum:e,zeit:k.zeit||'',bis:k.bis||'',titel:k.titel,ort:k.ort||'',art:artAusTitel(k.titel)}); });
+  var seen={};
+  dueList(null).forEach(function(x){ if(!x.due.date) return; var d=isoD(x.due.date); if(d<a||d>b) return; var key=x.sheet.id+d; if(seen[key]) return; seen[key]=1;
+    out.push({quelle:'pruef',datum:d,bisDatum:d,zeit:'',bis:'',titel:pruefTitel(x),ort:x.sheet.meta.lager||'',art:'pruef',cat:x.cat,sid:x.sheet.id,ueber:x.due.days<0}); });
+  /* viele Prüfungen am selben Tag zu einem Eintrag zusammenfassen */
+  var pd={}; out.forEach(function(e){ if(e.quelle==='pruef') (pd[e.datum]=pd[e.datum]||[]).push(e); });
+  Object.keys(pd).forEach(function(d){ var l=pd[d]; if(l.length<3) return;
+    out=out.filter(function(e){ return l.indexOf(e)<0; });
+    out.push({quelle:'pruefgruppe',datum:d,bisDatum:d,zeit:'',bis:'',titel:l.length+' Prüfungen fällig',ort:l.slice(0,3).map(function(e){ return e.titel.split(' · ')[0]; }).join(', ')+(l.length>3?' …':''),art:'pruef',ueber:l[0].ueber}); });
+  out.sort(function(p,q){ return (p.datum+(p.zeit||'00:00')).localeCompare(q.datum+(q.zeit||'00:00')); });
+  return out;
+}
+function upcoming(n, tage){
+  var h=isoD(new Date()), bis=isoD(addDays(new Date(),tage||60));
+  return calEvents(h,bis).filter(function(e){ return !(e.quelle==='pruef'&&e.ueber); }).slice(0,n||10);
+}
+
+/* ======================= App: Kalender ======================= */
+var CALM=null;
+function renderKalender(panel){
+  if(!CALM){ var n=new Date(); CALM={y:n.getFullYear(),m:n.getMonth()}; }
+  if(SRV.on && (!LAGE || Date.now()-LAGE_T>300000)) lageLoad(function(){ if(state.activeView==='kalender') renderKalender($('main-panel')); });
+  var first=new Date(CALM.y,CALM.m,1), start=addDays(first,-((first.getDay()+6)%7)), end=addDays(start,41);
+  var ev=calEvents(isoD(start),isoD(end)), byDay={};
+  ev.forEach(function(e){ var d=fromIso(e.datum), last=fromIso(e.bisDatum||e.datum), k=0; while(d<=last&&k<31){ (byDay[isoD(d)]=byDay[isoD(d)]||[]).push(e); d=addDays(d,1); k++; } });
+  var today=isoD(new Date()), cells='';
+  for(var i=0;i<42;i++){ var d=addDays(start,i), k=isoD(d), list=byDay[k]||[];
+    cells+='<button type="button" class="cal-cell'+(d.getMonth()!==CALM.m?' other':'')+(k===today?' today':'')+'" data-day="'+k+'"><span class="cal-dn">'+d.getDate()+'</span>'+
+      list.slice(0,3).map(function(e){ return '<span class="cal-ev a-'+e.art+(e.ueber?' ueber':'')+'">'+artInfo(e.art)[1]+' '+(e.zeit?e.zeit+' ':'')+esc(e.titel)+'</span>'; }).join('')+(list.length>3?'<span class="cal-more">+'+(list.length-3)+' weitere</span>':'')+'</button>'; }
+  var next=upcoming(15,60);
+  panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;"><h2 style="margin:0;">🗓 Kalender</h2>'+
+    '<div class="row" style="gap:6px;"><button type="button" class="btn-ghost" id="cal-prev">◀</button><strong style="min-width:150px;text-align:center;font-size:17px;">'+MONATE[CALM.m]+' '+CALM.y+'</strong><button type="button" class="btn-ghost" id="cal-next">▶</button><button type="button" class="btn-ghost" id="cal-today">Heute</button><button type="button" class="btn-green" id="cal-add">+ Termin</button></div></div>'+
+    '<div class="cal-grid">'+['Mo','Di','Mi','Do','Fr','Sa','So'].map(function(t){ return '<div class="cal-hd">'+t+'</div>'; }).join('')+cells+'</div>'+
+    '<div class="cal-legend">'+ARTEN.map(function(a){ return '<span class="cal-ev a-'+a[0]+'">'+a[1]+' '+a[2]+'</span>'; }).join('')+'</div>'+
+    '<h3 style="margin:18px 0 6px;">Die nächsten 60 Tage</h3>'+
+    (next.length?'<table class="inv-table"><tbody>'+next.map(function(e){ return '<tr class="click" '+evAttr(e)+'><td style="white-space:nowrap">'+esc(fmtTag(e.datum))+(e.zeit?' · '+e.zeit+(e.bis?'–'+e.bis:''):'')+'</td><td>'+artInfo(e.art)[1]+' <strong>'+esc(e.titel)+'</strong>'+(e.ort?'<br><small style="color:var(--muted)">'+esc(e.ort)+'</small>':'')+'</td><td class="cal-src"><small style="color:var(--muted)">'+(/^pruef/.test(e.quelle)?'automatisch aus Prüfkartei':e.quelle==='ics'?'aus verbundenem Kalender':'')+'</small></td></tr>'; }).join('')+'</tbody></table>':'<p style="color:var(--muted)">Keine Termine.</p>')+
+    '<p style="color:var(--muted);font-size:13px;margin-top:12px;">Prüftermine kommen automatisch aus der Prüfkartei. '+(SRV.on?(LAGE&&LAGE.kalender?'Ein externer Kalender ist verbunden.':'Einen Google-Kalender kann man in den App-Einstellungen in Home Assistant verbinden (Kalender-Adresse).'):'')+'</p>';
+  $('cal-prev').onclick=function(){ CALM.m--; if(CALM.m<0){ CALM.m=11; CALM.y--; } renderKalender(panel); };
+  $('cal-next').onclick=function(){ CALM.m++; if(CALM.m>11){ CALM.m=0; CALM.y++; } renderKalender(panel); };
+  $('cal-today').onclick=function(){ CALM=null; renderKalender(panel); };
+  $('cal-add').onclick=function(){ terminForm(null, today); };
+  panel.querySelectorAll('[data-day]').forEach(function(b){ b.onclick=function(){ dayModal(b.dataset.day, byDay[b.dataset.day]||[]); }; });
+  bindEvRows(panel);
+}
+function evAttr(e){ if(e.quelle==='pruefgruppe') return 'data-due="1"'; return e.quelle==='termin'?'data-tid="'+esc(e.id)+'"':(e.quelle==='pruef'?'data-go-cat="'+esc(e.cat)+'" data-go-sid="'+esc(e.sid)+'"':''); }
+function bindEvRows(root){
+  root.querySelectorAll('[data-tid]').forEach(function(r){ r.onclick=function(ev){ ev.stopPropagation(); terminForm(r.dataset.tid); }; });
+  root.querySelectorAll('[data-go-cat]').forEach(function(r){ r.onclick=function(){ closeModal(); go('category',r.dataset.goCat,r.dataset.goSid); }; });
+  root.querySelectorAll('[data-due]').forEach(function(r){ r.onclick=function(){ closeModal(); go('due'); }; });
+}
+function dayModal(day, list){
+  openModal('TERMIN', fmtTag(day)+' '+fromIso(day).getFullYear(),
+    (list.length?'<table class="inv-table"><tbody>'+list.map(function(e){ return '<tr class="click" '+evAttr(e)+'><td style="white-space:nowrap">'+(e.zeit?e.zeit+(e.bis?'–'+e.bis:''):'ganztägig')+'</td><td>'+artInfo(e.art)[1]+' <strong>'+esc(e.titel)+'</strong>'+(e.ort?'<br><small>'+esc(e.ort)+'</small>':'')+(e.notiz?'<br><small>'+esc(e.notiz)+'</small>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<p>Keine Termine an diesem Tag.</p>')+
+    '<div class="row" style="justify-content:center;margin-top:12px;"><button type="button" class="btn-green" id="day-add">+ Termin an diesem Tag</button></div>','');
+  $('day-add').onclick=function(){ terminForm(null, day); };
+  bindEvRows($('qr-body'));
+}
+function terminForm(id, day){
+  var t=id?(state.termine[id]||{}):{datum:day||isoD(new Date()),zeit:'19:00',bis:'21:00',art:'uebung'};
+  openModal('TERMIN', id?'Termin bearbeiten':'Neuer Termin',
+    '<div class="ki-grid">'+
+      '<label style="grid-column:1/-1">Was?<input id="tf-titel" value="'+esc(t.titel||'')+'" placeholder="z. B. Monatsübung Atemschutz"></label>'+
+      '<label>Art<select id="tf-art">'+ARTEN.map(function(a){ return '<option value="'+a[0]+'"'+(a[0]===(t.art||'sonst')?' selected':'')+'>'+a[1]+' '+a[2]+'</option>'; }).join('')+'</select></label>'+
+      '<label>Ort<input id="tf-ort" value="'+esc(t.ort||'')+'" placeholder="z. B. Feuerwehrhaus"></label>'+
+      '<label>Datum<input id="tf-datum" type="date" value="'+esc(t.datum||'')+'"></label>'+
+      '<label>bis Datum (mehrtägig)<input id="tf-bisd" type="date" value="'+esc(t.bisDatum||'')+'"></label>'+
+      '<label>Beginn<input id="tf-zeit" type="time" value="'+esc(t.zeit||'')+'"></label>'+
+      '<label>Ende<input id="tf-bis" type="time" value="'+esc(t.bis||'')+'"></label>'+
+      '<label style="flex-direction:row;align-items:center;gap:8px"><input id="tf-ganz" type="checkbox"'+(t.ganz?' checked':'')+' style="width:auto"> ganztägig</label>'+
+      '<label style="grid-column:1/-1">Notiz<input id="tf-notiz" value="'+esc(t.notiz||'')+'" placeholder="z. B. Treffpunkt, Ausrüstung"></label>'+
+    '</div><div class="row" style="justify-content:center;margin-top:14px;gap:8px"><button type="button" class="btn-green" id="tf-ok">✓ Speichern</button>'+(id?'<button type="button" class="btn-red" id="tf-del">Löschen</button>':'')+'</div>','Der Termin erscheint in der App und am Fernseher.');
+  $('tf-ok').onclick=function(){
+    var g=function(x){ return ($(x).value||'').trim(); };
+    if(!g('tf-titel')) return toast('Bitte eintragen, was stattfindet', true);
+    if(!g('tf-datum')) return toast('Bitte ein Datum wählen', true);
+    var nid=id||uid('t_');
+    state.termine[nid]={titel:g('tf-titel'),art:$('tf-art').value,ort:g('tf-ort'),datum:g('tf-datum'),bisDatum:g('tf-bisd')>g('tf-datum')?g('tf-bisd'):'',zeit:g('tf-zeit'),bis:g('tf-bis'),ganz:$('tf-ganz').checked,notiz:g('tf-notiz'),von:userName(),geaendert:localIso()};
+    saveState('Termin gespeichert'); closeModal(); renderApp();
+  };
+  if(id) $('tf-del').onclick=function(){ if(!confirm('Termin löschen?')) return; delete state.termine[id]; saveState('Termin gelöscht'); closeModal(); renderApp(); };
+}
+
+/* ======================= App: Lage & Einsatz ======================= */
+function renderLage(panel){
+  var s=state.settings, L=LAGE;
+  if(SRV.on && (!L || Date.now()-LAGE_T>60000)) lageLoad(function(){ if(state.activeView==='lage') renderLage($('main-panel')); }, true);
+  var e=state.einsatz&&state.einsatz.aktiv?state.einsatz:null;
+  var w=L&&L.wetter, now=w&&w.jetzt, wb=L&&L.waldbrand, warns=(L&&L.warnungen&&L.warnungen.liste)||[];
+  var alarme=(L&&L.alarme)||[];
+  var h='<h2 style="margin-top:0;">🚨 Einsatz &amp; Lage</h2>';
+  /* Einsatz */
+  h+='<div class="lage-card'+(e?' alarm':'')+'"><h3>🚒 Einsatz am Fernseher anzeigen</h3>';
+  if(e){
+    h+='<p style="font-size:18px;margin:4px 0"><strong>'+esc(e.stichwort)+'</strong>'+(e.adresse?' · '+esc(e.adresse):'')+'</p><p style="margin:0 0 10px;color:var(--muted)">seit '+esc(hm(fromIso(e.start)))+' Uhr'+(e.lat?' · Ort auf der Karte gesetzt':' · kein Kartenpunkt')+'</p>'+
+       '<div class="row"><button type="button" class="btn-red" id="ei-end">⏹ Einsatz beenden</button></div>';
+  } else {
+    h+='<p style="color:var(--muted);margin:2px 0 10px;font-size:14px">Am Fernseher erscheint dann groß die Einsatzanzeige mit Karte'+(SRV.on&&L&&L.blaulicht?'. Alarme von blaulichtSMS erscheinen automatisch mit den Rückmeldungen.':'.')+'</p>'+
+      '<div class="ki-grid">'+
+      '<label>Stichwort<input id="ei-st" list="ei-stl" placeholder="z. B. B2 Brand Wohnhaus"><datalist id="ei-stl">'+['B1 Kleinbrand','B2 Mittelbrand','B3 Großbrand','B Brandmeldealarm','T1 Technischer Einsatz','T2 Verkehrsunfall','T3 Personenrettung','S Schadstoffeinsatz','Unwettereinsatz','Fahrzeugbergung','Brandsicherheitswache','Übung'].map(function(x){ return '<option value="'+x+'">'; }).join('')+'</datalist></label>'+
+      '<label>Adresse / Einsatzort<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="ei-adr" placeholder="z. B. Brunn an der Wild 12" style="flex:1"><button type="button" class="btn-blue" id="ei-find"'+(SRV.on?'':' disabled')+'>🔎 Karte</button></span></label>'+
+      '<label style="grid-column:1/-1">Zusatzinfo (optional)<input id="ei-info" placeholder="z. B. Zufahrt über Feldweg, 2 Personen vermisst"></label></div>'+
+      '<div id="ei-hits" style="margin-top:6px"></div>'+
+      '<div class="row" style="margin-top:12px"><button type="button" class="btn-red" id="ei-go" style="font-size:16px;padding:12px 18px">🚨 Einsatz am Fernseher anzeigen</button></div>';
+  }
+  if(alarme.length){ h+='<h4 style="margin:14px 0 4px">Alarme von blaulichtSMS</h4>'+alarme.slice(0,5).map(function(a){ return '<div class="bl-row'+(a.aktiv?' on':'')+'"><strong>'+esc(hm(fromIso(a.start)))+' · '+esc(fmtTag(a.start.slice(0,10)))+'</strong> – '+esc(a.text.split('\n')[0])+' <small>(✔ '+a.komme.length+' · ✖ '+a.kommeNicht.length+' · offen '+a.offen+')</small></div>'; }).join(''); }
+  if(L&&L.fehler&&L.fehler.blaulicht) h+='<p style="color:#b91c1c;font-size:13px">blaulichtSMS: '+esc(L.fehler.blaulicht)+'</p>';
+  h+='</div>';
+  /* Lage */
+  if(!SRV.on){ h+='<div class="lage-card"><p>Wetter, Unwetterwarnungen und Waldbrandgefahr gibt es nur, wenn die Prüfkartei am Server (Home Assistant) läuft.</p></div>'; }
+  else if(!L){ h+='<div class="lage-card"><p>Lagedaten werden geladen …</p></div>'; }
+  else {
+    var wi=now?wmo(now.weather_code,!now.is_day):['',''];
+    h+='<div class="lage-grid">'+
+      '<div class="lage-card"><h3>Wetter '+esc(ortLabel())+'</h3>'+(now?'<div class="lw-now"><span class="lw-ic">'+wi[0]+'</span><span class="lw-t">'+Math.round(now.temperature_2m)+'°</span><span>'+esc(wi[1])+'<br><small>Wind '+windTxt(now.wind_direction_10m)+' '+Math.round(now.wind_speed_10m)+' km/h, Böen '+Math.round(now.wind_gusts_10m)+' · Feuchte '+Math.round(now.relative_humidity_2m)+' %</small></span></div>':'<p>keine Daten</p>')+
+        (w&&w.tage?'<div class="lw-days">'+w.tage.map(function(d){ var x=wmo(d.code); return '<div><b>'+esc(TAGK[fromIso(d.tag).getDay()])+'</b><span>'+x[0]+'</span>'+Math.round(d.max)+'° / '+Math.round(d.min)+'°<small>'+(d.regenP!=null?d.regenP+' %':'')+'</small></div>'; }).join('')+'</div>':'')+'</div>'+
+      '<div class="lage-card"><h3>⚠ Unwetterwarnungen</h3>'+(warns.length?warns.map(function(x){ return '<div class="lw-warn s'+x.stufeId+'">'+(WARNICON[x.typ]||'⚠')+' <strong>'+esc(x.typ)+' – Stufe '+esc(x.stufe)+'</strong><br><small>'+esc(x.vonText)+' bis '+esc(x.bisText)+'</small><br>'+esc(x.text)+'</div>'; }).join(''):'<p style="color:#15803d;font-weight:700">✅ Keine Warnungen für '+esc((L.warnungen&&L.warnungen.ort)||ortLabel())+'</p>')+'<small style="color:var(--muted)">Quelle: GeoSphere Austria</small></div>'+
+      '<div class="lage-card"><h3>🔥 Waldbrandgefahr</h3>'+(wb?'<div class="lw-fire s'+wb.stufe+'"><b>'+wb.stufe+'</b> '+esc(wb.text)+'</div><small>'+wb.trockenTage+' Tage ohne nennenswerten Regen · Regen 7 Tage '+wb.regen7+' mm · max. '+Math.round(wb.tmax)+'° · Feuchte min. '+Math.round(wb.feuchteMin)+' %</small><p style="font-size:12px;color:var(--muted);margin:6px 0 0">Eigene Schätzung aus Wetterdaten, kein amtlicher Wert.</p>':'<p>keine Daten</p>')+
+        (s.waldbrandVO?'<div class="lw-vo">🚫 Waldbrandverordnung in Kraft</div>':'')+'</div>'+
+    '</div>';
+    if(L.fehler&&Object.keys(L.fehler).length) h+='<p style="color:#b45309;font-size:13px">Nicht erreichbar: '+esc(Object.keys(L.fehler).map(function(k){ return k+' ('+L.fehler[k]+')'; }).join(', '))+'</p>';
+  }
+  /* Einstellungen */
+  if(isCmd()){
+    var sei=String(s.tvSeiten||'lage,pruef,kal').split(',');
+    h+='<div class="lage-card"><h3>⚙ Einstellungen für Lage und Fernseher</h3>'+
+      '<div class="ki-grid"><label>Standort Feuerwehrhaus<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="lg-ort" value="'+esc(s.ortName||'')+'" placeholder="Neukirchen an der Wild" style="flex:1"><button type="button" class="btn-blue" id="lg-find"'+(SRV.on?'':' disabled')+'>🔎 Suchen</button></span><small style="color:var(--muted)">'+(s.lat?'Gesetzt: '+(+s.lat).toFixed(4)+', '+(+s.lon).toFixed(4):'Noch nicht gesetzt – verwendet wird Neukirchen an der Wild')+'</small></label>'+
+      '<label style="flex-direction:row;align-items:center;gap:8px"><input id="lg-vo" type="checkbox" style="width:auto"'+(s.waldbrandVO?' checked':'')+'> Waldbrandverordnung im Bezirk in Kraft</label></div><div id="lg-hits"></div>'+
+      '<p style="margin:12px 0 4px;font-weight:700">Seiten am Fernseher</p><div class="row" style="gap:14px">'+
+        [['lage','🌦 Wetter & Lage'],['pruef','🔧 Prüfungen'],['kal','🗓 Kalender']].map(function(x){ return '<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" class="lg-sei" value="'+x[0]+'" style="width:auto"'+(sei.indexOf(x[0])>=0?' checked':'')+'> '+x[1]+'</label>'; }).join('')+
+        '<label style="display:flex;gap:6px;align-items:center">je <input id="lg-sek" type="number" min="8" max="120" value="'+esc(s.tvSek||20)+'" style="width:70px"> Sekunden</label></div>'+
+      '<div class="row" style="margin-top:12px"><button type="button" class="btn-green" id="lg-save">Speichern</button></div></div>';
+  }
+  panel.innerHTML=h;
+  /* Ereignisse */
+  var pick=null;
+  function search(inp, box, cb){ var q=$(inp).value.trim(); if(!q) return toast('Bitte zuerst eine Adresse eingeben', true);
+    $(box).innerHTML='<small>Suche …</small>';
+    api('geocode?q='+encodeURIComponent(q),null,20000).then(function(r){
+      if(!r.ok||!r.treffer.length){ $(box).innerHTML='<small style="color:#b91c1c">'+(r.ok?'Nichts gefunden – anders schreiben, z. B. mit Ortsname.':esc(r.error))+'</small>'; return; }
+      $(box).innerHTML=r.treffer.map(function(t,i){ return '<button type="button" class="geo-hit" data-i="'+i+'">📍 '+esc(t.name)+'</button>'; }).join('');
+      $(box).querySelectorAll('.geo-hit').forEach(function(b){ b.onclick=function(){ $(box).querySelectorAll('.geo-hit').forEach(function(x){ x.classList.remove('sel'); }); b.classList.add('sel'); cb(r.treffer[+b.dataset.i]); }; });
+    }).catch(function(){ $(box).innerHTML='<small style="color:#b91c1c">Server nicht erreichbar</small>'; });
+  }
+  if($('ei-find')) $('ei-find').onclick=function(){ search('ei-adr','ei-hits',function(t){ pick=t; }); };
+  if($('ei-go')) $('ei-go').onclick=function(){
+    var st=$('ei-st').value.trim(); if(!st) return toast('Bitte ein Stichwort eingeben', true);
+    if(!confirm('Einsatz „'+st+'“ jetzt am Fernseher anzeigen?')) return;
+    state.einsatz={aktiv:true,id:uid('e_'),stichwort:st,adresse:$('ei-adr').value.trim(),info:$('ei-info').value.trim(),lat:pick?pick.lat:null,lon:pick?pick.lon:null,start:localIso(),von:userName()};
+    saveState('Einsatz wird am Fernseher angezeigt'); renderLage(panel);
+  };
+  if($('ei-end')) $('ei-end').onclick=function(){ state.einsatz=Object.assign({},state.einsatz,{aktiv:false,ende:localIso()}); saveState('Einsatz beendet'); renderLage(panel); };
+  if($('lg-find')) $('lg-find').onclick=function(){ search('lg-ort','lg-hits',function(t){ s.lat=t.lat; s.lon=t.lon; s.ortName=$('lg-ort').value.trim(); saveState('Standort gesetzt'); LAGE_T=0; }); };
+  if($('lg-save')) $('lg-save').onclick=function(){
+    var sel=[].slice.call(panel.querySelectorAll('.lg-sei')).filter(function(c){ return c.checked; }).map(function(c){ return c.value; });
+    s.tvSeiten=(sel.length?sel:['pruef']).join(','); s.tvSek=Math.max(8,Math.min(120,parseInt($('lg-sek').value,10)||20));
+    s.waldbrandVO=$('lg-vo').checked; if($('lg-ort').value.trim()) s.ortName=$('lg-ort').value.trim();
+    saveState('Gespeichert'); LAGE_T=0; renderLage(panel);
+  };
+}
+
+/* ======================= Fernseher ======================= */
 function tvIcon(cat){
   var c=cat.toLowerCase();
   if(/feuerlöscher/.test(c)) return '🧯'; if(/lampe|akku|batterie/.test(c)) return '🔦'; if(/leiter/.test(c)) return '🪜';
   if(/säge/.test(c)) return '🪚'; if(/gurt|verbindungsmittel|abseil|karabiner|bandschlinge/.test(c)) return '🦺'; if(/leine|seil|strick|kette|schäkel|anschlag|zurr/.test(c)) return '🪢';
-  if(/strom|lüfter|elektr/.test(c)) return '⚡'; if(/säge/.test(c)) return '🪚'; if(/pumpe|spritze|schlauch|druck/.test(c)) return '🚒';
+  if(/strom|lüfter|elektr/.test(c)) return '⚡'; if(/pumpe|spritze|schlauch|druck/.test(c)) return '🚒';
   if(/hebekissen|spreizer|schere|zylinder|hydr/.test(c)) return '🛠️'; if(/tuch|weste/.test(c)) return '🛟'; return '🔧';
 }
-function renderTV(){
-  document.body.classList.add('tv');
-  $('login-screen').classList.add('hidden'); $('app-screen').classList.add('hidden');
-  var box=$('tv-screen'); box.classList.remove('hidden');
+var TV={idx:0, sub:0, page:'', alarmKey:'', switched:0};
+function tvPages(){
+  var p=String(state.settings.tvSeiten||'lage,pruef,kal').split(',').filter(function(x){ return /^(lage|pruef|kal)$/.test(x); });
+  if(!SRV.on) p=p.filter(function(x){ return x!=='lage'; });
+  return p.length?p:['pruef'];
+}
+function tvEinsatz(){
+  var a=((LAGE&&LAGE.alarme)||[]).filter(function(x){ return x.aktiv; })[0]||null;
+  var m=state.einsatz&&state.einsatz.aktiv?state.einsatz:null;
+  if(m){ var st=fromIso(m.start); if(!st||Date.now()-st.getTime()>12*3600*1000) m=null; }
+  if(m) m=Object.assign({quelle:'manuell'},m);
+  if(a&&m) return a.start>m.start?a:m;
+  return a||m;
+}
+function tvStats(){
   var all=dueList(null), over=all.filter(function(x){return x.due.days<0;}), soon=all.filter(function(x){return x.due.days>=0&&x.due.days<=60;}), def=defectList();
   var used=allSheets().filter(function(x){return sheetHasData(x.sheet);});
   var bad={}; over.concat(def).forEach(function(x){ bad[x.sheet.id]=1; });
   var okCount=used.filter(function(x){ return !bad[x.sheet.id]; }).length;
-  var pct=used.length?Math.round(okCount/used.length*100):100;
-  function title(x){ var sp=getSpec(x.cat); return esc(sp.freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,'')); }
+  return {over:over,soon:soon,def:def,used:used,ok:okCount,pct:used.length?Math.round(okCount/used.length*100):100};
+}
+function tvTitle(x){ var sp=getSpec(x.cat); return esc(sp.freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,'')); }
+function renderTV(){
+  document.body.classList.add('tv');
+  $('login-screen').classList.add('hidden'); $('app-screen').classList.add('hidden');
+  var box=$('tv-screen'); box.classList.remove('hidden');
+  var pages=tvPages(), ein=tvEinsatz();
+  var page = ein ? 'einsatz' : pages[TV.idx % pages.length];
+  if(page!==TV.page){ TV.sub=0; TV.page=page; }
+  document.body.classList.toggle('tv-alarm', page==='einsatz');
+  var now=new Date();
+  var sub={lage:'Wetter · Warnungen · Termine',pruef:'Geräteprüfung · Prüfkartei',kal:'Termine · Kalender',einsatz:'Einsatz'}[page];
+  var bg=state.settings.bgImage?'<div class="tv-bg" style="background-image:url(\''+state.settings.bgImage+'\')"></div>':'';
+  var dots = page==='einsatz' ? '' : '<div class="tv-dots">'+pages.map(function(p,i){ return '<span class="'+(p===page?'on':'')+'">'+{lage:'🌦 Lage',pruef:'🔧 Prüfungen',kal:'🗓 Kalender'}[p]+'</span>'; }).join('')+'</div>';
+  var body = page==='einsatz' ? tvEinsatzHtml(ein) : page==='lage' ? tvLageHtml() : page==='kal' ? tvKalHtml() : tvPruefHtml();
+  var st=tvStats(), last=null; st.used.forEach(function(x){ var k=lastRunIndex(x.sheet); if(k>=0){ var d=parseDate(x.sheet.dates[k]); if(!last||d>last.d) last={d:d,x:x,n:x.sheet.names[k]}; } });
+  box.innerHTML=bg+
+    '<div class="tv-head"><div class="tv-brand"><img src="'+LOGO+'" alt=""><div><div class="t1">'+esc(ffName())+'</div><div class="t2">'+sub+'</div></div></div>'+dots+
+      '<div class="tv-time"><div class="clk">'+hm(now)+'</div><div class="dat">'+TAGE[now.getDay()]+', '+now.getDate()+'. '+MONATE[now.getMonth()]+' '+now.getFullYear()+'</div></div></div>'+
+    '<div class="tv-stripe"></div>'+
+    '<div class="tv-stage">'+body+'</div>'+
+    '<div class="tv-foot"><div>'+(page==='pruef'&&last?'Zuletzt geprüft: <b>'+tvTitle(last.x)+'</b> am <b>'+esc(fmtDObj(last.d))+'</b>'+(last.n?' von <b>'+esc(last.n)+'</b>':''):(page==='einsatz'?'Einsatzanzeige endet automatisch oder über „Einsatz beenden“ in der App':(LAGE?'Wetter: Open-Meteo · Warnungen: GeoSphere Austria · Karte: © OpenStreetMap':'')))+'</div>'+
+      '<div>'+(SRV.on?(SRV.online?'● Server verbunden':'○ Keine Verbindung'):'Offline-Datei')+' · aktualisiert '+hm(now)+'</div></div>';
+  if(page==='pruef') tvPaginate();
+  drawMaps(); tvFit();
+  tvTick();
+}
+function tvPruefHtml(){
+  var s=tvStats();
   function sub(x){ return 'Blatt '+esc(x.sheet.sheetNo)+(x.sheet.meta.lager?' · '+esc(x.sheet.meta.lager):'')+(sheetIdent(x.sheet)&&!getSpec(x.cat).freeTitle?' · '+esc(sheetIdent(x.sheet)):''); }
   function pill(d){ if(!d.date) return 'nie geprüft'; if(d.days<0) return (-d.days)+' Tage drüber'; if(d.days===0) return 'heute'; return 'in '+d.days+' Tagen'; }
   function rows(list, fn, empty){ return '<div class="tv-list">'+(list.map(fn).join('')||'<div class="tv-empty"><span>✅</span>'+empty+'</div>')+'</div><div class="tv-page"></div>'; }
-  var now=new Date();
-  var days=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'], mon=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-  var last=null; used.forEach(function(x){ var k=lastRunIndex(x.sheet); if(k>=0){ var d=parseDate(x.sheet.dates[k]); if(!last||d>last.d) last={d:d,x:x,n:x.sheet.names[k]}; } });
-  var bg=state.settings.bgImage?'<div class="tv-bg" style="background-image:url(\''+state.settings.bgImage+'\')"></div>':'';
-  box.innerHTML=bg+
-    '<div class="tv-head"><div class="tv-brand"><img src="'+LOGO+'" alt=""><div><div class="t1">'+esc(ffName())+'</div><div class="t2">Geräteprüfung · Prüfkartei</div></div></div>'+
-      '<div class="tv-time"><div class="clk">'+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'</div><div class="dat">'+days[now.getDay()]+', '+now.getDate()+'. '+mon[now.getMonth()]+' '+now.getFullYear()+'</div></div></div>'+
-    '<div class="tv-stripe"></div>'+
-    '<div class="tv-kpis">'+
-      '<div class="tv-kpi red'+(over.length?' pulse':'')+'"><div class="ic">⏰</div><div><div class="num">'+over.length+'</div><div class="lab">Überfällig</div></div></div>'+
-      '<div class="tv-kpi amber"><div class="ic">📅</div><div><div class="num">'+soon.length+'</div><div class="lab">Fällig in 60 Tagen</div></div></div>'+
-      '<div class="tv-kpi '+(def.length?'red pulse':'green')+'"><div class="ic">🛠️</div><div><div class="num">'+def.length+'</div><div class="lab">Mängel / gesperrt</div></div></div>'+
-      '<div class="tv-kpi green"><div class="ic">✅</div><div><div class="num">'+okCount+'</div><div class="lab">Geräte in Ordnung</div></div></div>'+
-      '<div class="tv-kpi tv-gauge"><div class="row1"><div class="lab">Prüfstand aktuell</div><div class="pct">'+pct+' %</div></div><div class="bar"><i style="width:'+pct+'%"></i></div><div class="lab" style="letter-spacing:.04em;text-transform:none">'+used.length+' Geräte erfasst</div></div>'+
+  return '<div class="tv-kpis">'+
+      '<div class="tv-kpi red'+(s.over.length?' pulse':'')+'"><div class="ic">⏰</div><div><div class="num">'+s.over.length+'</div><div class="lab">Überfällig</div></div></div>'+
+      '<div class="tv-kpi amber"><div class="ic">📅</div><div><div class="num">'+s.soon.length+'</div><div class="lab">Fällig in 60 Tagen</div></div></div>'+
+      '<div class="tv-kpi '+(s.def.length?'red pulse':'green')+'"><div class="ic">🛠️</div><div><div class="num">'+s.def.length+'</div><div class="lab">Mängel / gesperrt</div></div></div>'+
+      '<div class="tv-kpi green"><div class="ic">✅</div><div><div class="num">'+s.ok+'</div><div class="lab">Geräte in Ordnung</div></div></div>'+
+      '<div class="tv-kpi tv-gauge"><div class="row1"><div class="lab">Prüfstand aktuell</div><div class="pct">'+s.pct+' %</div></div><div class="bar"><i style="width:'+s.pct+'%"></i></div><div class="lab" style="letter-spacing:.04em;text-transform:none">'+s.used.length+' Geräte erfasst</div></div>'+
     '</div>'+
     '<div class="tv-cols">'+
-      '<div class="tv-col c-red"><h2>⏰ Überfällig <span class="n">'+over.length+'</span></h2>'+rows(over,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+title(x)+'</div><small>'+sub(x)+' · '+esc(x.due.what.replace(' (noch nie geprüft)',''))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'Nichts überfällig')+'</div>'+
-      '<div class="tv-col c-amber"><h2>📅 Bald fällig <span class="n">'+soon.length+'</span></h2>'+rows(soon,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+title(x)+'</div><small>'+sub(x)+' · '+esc(fmtDObj(x.due.date))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'In den nächsten 60 Tagen nichts fällig')+'</div>'+
-      '<div class="tv-col '+(def.length?'c-red':'c-green')+'"><h2>🛠️ Mängel / gesperrt <span class="n">'+def.length+'</span></h2>'+rows(def,function(x){ var k=lastRunIndex(x.sheet), d=runDefects(x.cat,x.sheet,k), st=sheetStatus(x.cat,x.sheet); return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+title(x)+'</div><small>'+sub(x)+(d.length?' · '+esc(d.slice(0,2).join('; ')):'')+(k>=0&&x.sheet.findings[k]?' · '+esc(x.sheet.findings[k]):'')+'</small></div><div class="pill">'+esc(st.code)+'</div></div>'; },'Keine offenen Mängel')+'</div>'+
-    '</div>'+
-    '<div class="tv-foot"><div>'+(last?'Zuletzt geprüft: <b>'+title(last.x)+'</b> am <b>'+esc(fmtDObj(last.d))+'</b>'+(last.n?' von <b>'+esc(last.n)+'</b>':''):'')+'</div><div>'+(SRV.on?(SRV.online?'● Server verbunden':'○ Keine Verbindung'):'Offline-Datei')+' · aktualisiert '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+'</div></div>';
-  tvPaginate();
+      '<div class="tv-col c-red"><h2>⏰ Überfällig <span class="n">'+s.over.length+'</span></h2>'+rows(s.over,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+' · '+esc(x.due.what.replace(' (noch nie geprüft)',''))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'Nichts überfällig')+'</div>'+
+      '<div class="tv-col c-amber"><h2>📅 Bald fällig <span class="n">'+s.soon.length+'</span></h2>'+rows(s.soon,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+' · '+esc(fmtDObj(x.due.date))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'In den nächsten 60 Tagen nichts fällig')+'</div>'+
+      '<div class="tv-col '+(s.def.length?'c-red':'c-green')+'"><h2>🛠️ Mängel / gesperrt <span class="n">'+s.def.length+'</span></h2>'+rows(s.def,function(x){ var k=lastRunIndex(x.sheet), d=runDefects(x.cat,x.sheet,k), st=sheetStatus(x.cat,x.sheet); return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+(d.length?' · '+esc(d.slice(0,2).join('; ')):'')+(k>=0&&x.sheet.findings[k]?' · '+esc(x.sheet.findings[k]):'')+'</small></div><div class="pill">'+esc(st.code)+'</div></div>'; },'Keine offenen Mängel')+'</div>'+
+    '</div>';
+}
+function tvTermine(n){
+  var list=upcoming(n,45);
+  if(!list.length) return '<div class="tv-empty" style="color:#cbd5e1"><span>🗓</span>Keine Termine in den nächsten Wochen</div>';
+  var heute=isoD(new Date()), morgen=isoD(addDays(new Date(),1));
+  return list.map(function(e){ var d=fromIso(e.datum), lab=e.datum===heute?'HEUTE':e.datum===morgen?'MORGEN':TAGK[d.getDay()].toUpperCase();
+    return '<div class="tvt a-'+e.art+(e.datum===heute?' heute':'')+'"><div class="tvt-d"><b>'+d.getDate()+'</b><span>'+MONATE[d.getMonth()].slice(0,3)+'</span></div><div class="tvt-x"><div class="tvt-k">'+lab+(e.zeit?' · '+e.zeit+(e.bis?' – '+e.bis:'')+' Uhr':'')+'</div><div class="tvt-n">'+artInfo(e.art)[1]+' '+esc(e.titel)+'</div>'+(e.ort?'<small>'+esc(e.ort)+'</small>':'')+'</div></div>'; }).join('');
+}
+function tvLageHtml(){
+  var L=LAGE||{}, w=L.wetter, now=w&&w.jetzt, warns=(L.warnungen&&L.warnungen.liste)||[], wb=L.waldbrand, s=tvStats();
+  var wi=now?wmo(now.weather_code,!now.is_day):['⏳','Wetterdaten werden geladen …'];
+  var nowHtml='<div class="tvl-card tvl-now"><h3>🌦 Wetter jetzt · '+esc(ortLabel())+'</h3>'+(now?
+    '<div class="tvl-nowrow"><div class="tvl-ic">'+wi[0]+'</div><div><div class="tvl-temp">'+Math.round(now.temperature_2m)+'<sup>°C</sup></div><div class="tvl-desc">'+esc(wi[1])+' · gefühlt '+Math.round(now.apparent_temperature)+'°</div></div>'+
+      '<div class="tvl-wind"><div class="arrow" style="transform:rotate('+((+now.wind_direction_10m||0)+90)+'deg)">➤</div><div><b>'+Math.round(now.wind_speed_10m)+'</b> km/h aus '+windTxt(now.wind_direction_10m)+'<br><small>Böen '+Math.round(now.wind_gusts_10m)+' km/h · Feuchte '+Math.round(now.relative_humidity_2m)+' %</small></div></div></div>'+
+    '<div class="tvl-hours">'+((w.stunden||[]).filter(function(_,i){ return i%2===0; }).slice(0,6).map(function(h){ var x=wmo(h.code); return '<div><small>'+h.t+'</small><span>'+x[0]+'</span><b>'+Math.round(h.temp)+'°</b><small>'+(h.regenP!=null?'💧'+h.regenP+'%':'')+'</small></div>'; }).join(''))+'</div>'
+    :'<div class="tv-empty" style="color:#cbd5e1"><span>'+wi[0]+'</span>'+esc(wi[1])+'</div>')+'</div>';
+  var warnHtml='<div class="tvl-card tvl-warn"><h3>⚠️ Unwetterwarnungen <small>GeoSphere Austria</small></h3>'+(warns.length?warns.slice(0,3).map(function(x){ return '<div class="tvw s'+x.stufeId+'"><div class="tvw-i">'+(WARNICON[x.typ]||'⚠️')+'</div><div><div class="tvw-t">'+esc(x.typ)+' · Warnstufe '+esc(x.stufe)+'</div><small>'+esc(x.vonText)+' – '+esc(x.bisText)+'</small><div class="tvw-x">'+esc(x.text)+'</div></div></div>'; }).join(''):
+    (L.warnungen?'<div class="tvw-ok"><span>✅</span>Keine Warnungen<br><small>für '+esc(L.warnungen.ort||ortLabel())+'</small></div>':'<div class="tv-empty" style="color:#cbd5e1"><span>⏳</span>wird geladen</div>'))+'</div>';
+  var segs=''; for(var i=1;i<=5;i++) segs+='<i class="g'+i+(wb&&wb.stufe>=i?' on':'')+'"></i>';
+  var fireHtml='<div class="tvl-card tvl-fire"><h3>🔥 Waldbrandgefahr</h3>'+(wb?'<div class="tvf-lvl s'+wb.stufe+'">'+esc(wb.text)+'</div><div class="tvf-bar">'+segs+'</div><small>'+wb.trockenTage+' Tage ohne nennenswerten Regen · '+wb.regen7+' mm in 7 Tagen</small><div class="tvf-note">Schätzung aus Wetterdaten · kein amtlicher Wert</div>':'<small>keine Daten</small>')+
+    (state.settings.waldbrandVO?'<div class="tvf-vo">🚫 WALDBRANDVERORDNUNG IN KRAFT</div>':'')+'</div>';
+  var pruefHtml='<div class="tvl-card tvl-pruef"><h3>🔧 Prüfstand</h3><div class="tvp"><div class="'+(s.over.length?'r':'g')+'"><b>'+s.over.length+'</b>überfällig</div><div class="a"><b>'+s.soon.length+'</b>bald fällig</div><div class="'+(s.def.length?'r':'g')+'"><b>'+s.def.length+'</b>Mängel</div><div class="g"><b>'+s.pct+'%</b>aktuell</div></div></div>';
+  var weekHtml='<div class="tvl-card tvl-week"><h3>📆 Die nächsten Tage</h3><div class="tvd">'+((w&&w.tage)||[]).map(function(d,i){ var x=wmo(d.code), dd=fromIso(d.tag);
+      return '<div class="'+(i===0?'heute':'')+((d.boeen||0)>=60?' sturm':'')+'"><div class="tvd-n">'+(i===0?'Heute':i===1?'Morgen':TAGK[dd.getDay()])+'<small>'+dd.getDate()+'.'+(dd.getMonth()+1)+'.</small></div><div class="tvd-i">'+x[0]+'</div><div class="tvd-t"><b>'+Math.round(d.max)+'°</b> '+Math.round(d.min)+'°</div><div class="tvd-r">💧 '+(d.regenP!=null?d.regenP+' %':'–')+(d.regen?'<br>'+(+d.regen).toFixed(1).replace('.',',')+' mm':'<br>&nbsp;')+'</div><div class="tvd-w">💨 '+Math.round(d.boeen||0)+' km/h</div></div>'; }).join('')+'</div></div>';
+  var calHtml='<div class="tvl-card tvl-cal"><h3>🗓 Nächste Termine</h3><div class="tvt-list">'+tvTermine(6)+'</div></div>';
+  return '<div class="tvl">'+nowHtml+warnHtml+'<div class="tvl-side">'+fireHtml+pruefHtml+'</div>'+weekHtml+calHtml+'</div>';
+}
+function tvKalHtml(){
+  var n=new Date(), first=new Date(n.getFullYear(),n.getMonth(),1), start=addDays(first,-((first.getDay()+6)%7));
+  var weeks= Math.ceil((((first.getDay()+6)%7)+new Date(n.getFullYear(),n.getMonth()+1,0).getDate())/7);
+  var ev=calEvents(isoD(start),isoD(addDays(start,weeks*7-1))), byDay={};
+  ev.forEach(function(e){ var d=fromIso(e.datum), last=fromIso(e.bisDatum||e.datum), k=0; while(d<=last&&k<31){ (byDay[isoD(d)]=byDay[isoD(d)]||[]).push(e); d=addDays(d,1); k++; } });
+  var today=isoD(n), cells='';
+  for(var i=0;i<weeks*7;i++){ var d=addDays(start,i), k=isoD(d), l=byDay[k]||[];
+    cells+='<div class="tvk-c'+(d.getMonth()!==n.getMonth()?' o':'')+(k===today?' t':'')+(d.getDay()===0||d.getDay()===6?' we':'')+'"><div class="tvk-n">'+d.getDate()+'</div>'+l.slice(0,3).map(function(e){ return '<div class="tvk-e a-'+e.art+(e.ueber?' ueber':'')+'">'+artInfo(e.art)[1]+' '+(e.zeit?e.zeit+' ':'')+esc(e.titel)+'</div>'; }).join('')+(l.length>3?'<div class="tvk-m">+'+(l.length-3)+'</div>':'')+'</div>'; }
+  return '<div class="tvk"><div class="tvl-card tvk-month"><h3>🗓 '+MONATE[n.getMonth()]+' '+n.getFullYear()+'</h3><div class="tvk-g" style="grid-template-rows:auto repeat('+weeks+',1fr)">'+['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'].map(function(t){ return '<div class="tvk-h">'+t+'</div>'; }).join('')+cells+'</div></div>'+
+    '<div class="tvl-card tvk-next"><h3>⏭ Als Nächstes</h3><div class="tvt-list">'+tvTermine(8)+'</div></div></div>';
+}
+function tvEinsatzHtml(e){
+  var bl=e.quelle==='blaulichtSMS', st=fromIso(e.start);
+  var lines=String(bl?e.text:e.stichwort).split(/\n+/), head=lines[0]||'EINSATZ', rest=bl?lines.slice(1).join(' · '):(e.info||'');
+  var f=state.settings, flat=f.lat||(LAGE&&LAGE.lat), flon=f.lon||(LAGE&&LAGE.lon);
+  var now=LAGE&&LAGE.wetter&&LAGE.wetter.jetzt;
+  var map=e.lat!=null&&e.lon!=null ? '<div class="tv-map" data-ic="'+(/^\s*b\d|brand|feuer/i.test(head)?'🔥':'🚨')+'" data-lat="'+e.lat+'" data-lon="'+e.lon+'"'+(flat?' data-flat="'+flat+'" data-flon="'+flon+'"':'')+'></div>'
+    : '<div class="tve-nomap"><span>📍</span>'+(e.adresse?esc(e.adresse):'Kein Einsatzort übermittelt')+'<small>'+(bl?'blaulichtSMS hat keinen Kartenpunkt geschickt':'In der App bei „Einsatz“ auf 🔎 Karte tippen, um den Ort zu setzen')+'</small></div>';
+  var side='';
+  if(bl){
+    function names(l,cls){ return l.map(function(r){ return '<div class="tve-p '+cls+'">'+(r.name?esc(r.name):'Kamerad/in')+r.fn.map(function(x){ return '<i>'+esc(x)+'</i>'; }).join('')+'</div>'; }).join(''); }
+    side='<div class="tve-box"><h3>📲 Rückmeldungen</h3><div class="tve-cnt"><div class="y"><b>'+e.komme.length+'</b>KOMMEN</div><div class="n"><b>'+e.kommeNicht.length+'</b>KOMMEN NICHT</div><div class="o"><b>'+e.offen+'</b>OFFEN</div></div>'+
+      '<div class="tve-names">'+names(e.komme,'y')+names(e.kommeNicht,'n')+'</div></div>';
+  } else {
+    side='<div class="tve-box"><h3>ℹ️ Einsatzinfo</h3><div class="tve-info">'+(e.info?esc(e.info):'Keine weiteren Angaben')+'</div><small>Angelegt von '+esc(e.von||'')+'</small></div>';
+  }
+  if(now) side+='<div class="tve-box tve-wx"><div class="arrow" style="transform:rotate('+((+now.wind_direction_10m||0)+90)+'deg)">➤</div><div><b>Wind aus '+windTxt(now.wind_direction_10m)+' · '+Math.round(now.wind_speed_10m)+' km/h</b><br>Böen '+Math.round(now.wind_gusts_10m)+' km/h · '+Math.round(now.temperature_2m)+' °C · '+esc(wmo(now.weather_code,!now.is_day)[1])+'</div></div>';
+  return '<div class="tve"><div class="tve-head"><div class="tve-siren">🚨</div><div class="tve-h"><div class="tve-k">EINSATZ'+(e.gruppen&&e.gruppen.length?' · '+esc(e.gruppen.join(', ')):'')+'</div><div class="tve-t">'+esc(head)+'</div>'+
+      (e.adresse||rest?'<div class="tve-a">'+(e.adresse?'📍 '+esc(e.adresse):'')+(rest?(e.adresse?' · ':'')+esc(rest):'')+'</div>':'')+'</div>'+
+      '<div class="tve-time"><div>Alarm '+(st?hm(st):'')+'</div><div class="tve-el" data-start="'+esc(e.start)+'"></div></div></div>'+
+    '<div class="tve-body"><div class="tve-map">'+map+'</div><div class="tve-side">'+side+'</div></div></div>';
+}
+/* ---- Karte aus OpenStreetMap-Kacheln (ohne Zusatzbibliothek) ---- */
+function drawMaps(){
+  document.querySelectorAll('#tv-screen .tv-map').forEach(function(el){
+    var W=el.clientWidth, H=el.clientHeight; if(!W||!H) return;
+    var lat=+el.dataset.lat, lon=+el.dataset.lon, fl=el.dataset.flat?+el.dataset.flat:null, fo=el.dataset.flon?+el.dataset.flon:null;
+    var sc=Math.max(1,Math.min(2.2,W/760)), T=256*sc;
+    function px(la,lo,z){ var n=Math.pow(2,z)*T, s=Math.sin(la*Math.PI/180); return [(lo+180)/360*n, (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*n]; }
+    var z=16;
+    if(fl!=null){ while(z>9){ var a=px(lat,lon,z), b=px(fl,fo,z); if(Math.abs(a[0]-b[0])<W*0.8 && Math.abs(a[1]-b[1])<H*0.75) break; z--; } }
+    var c=px(lat,lon,z), b2=fl!=null?px(fl,fo,z):null;
+    if(b2 && Math.abs(c[0]-b2[0])<W*0.8 && Math.abs(c[1]-b2[1])<H*0.75 && (Math.abs(c[0]-b2[0])>W*0.25||Math.abs(c[1]-b2[1])>H*0.25)) c=[(c[0]+b2[0])/2,(c[1]+b2[1])/2];
+    var x0=c[0]-W/2, y0=c[1]-H/2, n=Math.pow(2,z), h='';
+    for(var tx=Math.floor(x0/T); tx<=Math.floor((x0+W)/T); tx++) for(var ty=Math.floor(y0/T); ty<=Math.floor((y0+H)/T); ty++){
+      if(ty<0||ty>=n) continue; var wx=((tx%n)+n)%n;
+      h+='<img alt="" src="'+(window.FF_TILE||'https://tile.openstreetmap.org/{z}/{x}/{y}.png').replace('{z}',z).replace('{x}',wx).replace('{y}',ty)+'" style="left:'+(tx*T-x0)+'px;top:'+(ty*T-y0)+'px;width:'+T+'px;height:'+T+'px">'; }
+    var m=px(lat,lon,z); h+='<div class="tv-pin" style="left:'+(m[0]-x0)+'px;top:'+(m[1]-y0)+'px"><span>'+(el.dataset.ic||'🔥')+'</span></div>';
+    if(b2){ var bx=b2[0]-x0, by=b2[1]-y0; if(bx>-20&&by>-20&&bx<W+20&&by<H+20) h+='<div class="tv-pin ff" style="left:'+bx+'px;top:'+by+'px"><span>🚒</span></div>'; }
+    h+='<div class="tv-attr">© OpenStreetMap-Mitwirkende</div>';
+    el.innerHTML=h;
+  });
+}
+function tvFit(){
+  document.querySelectorAll('#tv-screen .tvt-list, #tv-screen .tve-names').forEach(function(l){ var b=l.getBoundingClientRect().bottom; [].slice.call(l.children).forEach(function(c){ c.style.visibility=''; c.style.display=''; }); [].slice.call(l.children).forEach(function(c){ if(c.getBoundingClientRect().bottom>b+1) c.style.display='none'; }); });
 }
 var TVPAGE=0;
 function tvPaginate(){
@@ -2695,11 +3185,22 @@ function tvPaginate(){
     ind.textContent = pages.length>1 ? ('Seite '+(pg+1)+' von '+pages.length) : '';
   });
 }
+function tvTick(){
+  var n=new Date(), c=document.querySelector('.tv-time .clk'); if(c) c.textContent=hm(n);
+  document.querySelectorAll('.tve-el').forEach(function(el){ var s=fromIso(el.dataset.start); if(!s) return; var m=Math.max(0,Math.floor((n-s)/60000)); el.textContent='seit '+(m<60?m+' Min.':Math.floor(m/60)+' Std. '+(m%60)+' Min.'); });
+}
 function startTV(){
-  renderTV(); setInterval(function(){ if(SRV.on) srvPoll(); renderTV(); }, 30000);
-  setInterval(function(){ TVPAGE++; tvPaginate(); }, 10000);
-  setInterval(function(){ var c=document.querySelector('.tv-time .clk'); if(c){ var n=new Date(); c.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'); } }, 15000);
-  window.addEventListener('resize', tvPaginate);
+  lageLoad(renderTV, true); renderTV();
+  var lastSwitch=Date.now();
+  setInterval(function(){
+    tvTick();
+    var sek=Math.max(8,+state.settings.tvSek||20);
+    if(TV.page!=='einsatz' && Date.now()-lastSwitch>=sek*1000){ lastSwitch=Date.now(); TV.idx++; TVPAGE=0; renderTV(); }
+  }, 1000);
+  setInterval(function(){ if(TV.page==='pruef'){ TVPAGE++; tvPaginate(); } }, 10000);
+  setInterval(function(){ var was=!!tvEinsatz(); lageLoad(function(){ if(!!tvEinsatz()!==was || TV.page!=='pruef') renderTV(); }, true); }, 20000);
+  setInterval(function(){ renderTV(); }, 60000);
+  window.addEventListener('resize', function(){ renderTV(); });
   setInterval(function(){ location.reload(); }, 6*3600*1000);   /* alle 6 Stunden frisch laden */
 }
 
@@ -2819,7 +3320,7 @@ $('pin-submit').onclick=function(){
   $('login-screen').classList.add('hidden'); $('app-screen').classList.remove('hidden'); renderApp();
 };
 document.addEventListener('keydown',function(e){ if($('login-screen').classList.contains('hidden')) return; if(/^\d$/.test(e.key)&&pinBuffer.length<8){ pinBuffer+=e.key; renderPinDots(); } else if(e.key==='Enter') $('pin-submit').click(); else if(e.key==='Backspace'){ pinBuffer=pinBuffer.slice(0,-1); renderPinDots(); } });
-['desktop','due','overview','inventory','categories','settings'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
+['desktop','due','kalender','lage','overview','inventory','categories','settings'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
 $('btn-logout').onclick=function(){ flushSave(); $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden'); applyBackground(); updateCounts(); };
 window.addEventListener('beforeunload',function(){ if(saveTimer){ clearTimeout(saveTimer); flushSave(); } });
 
@@ -2827,7 +3328,7 @@ loadState().then(function(){
   applySeed();
   applyBackground(); updateCounts(); renderPinDots(); updateStorageInfo(); flushSave();
   if(TVMODE) startTV();
-  window.__ff = { state:function(){return state;}, paginateSheet:paginateSheet, kontrollPage:kontrollPage, go:go };
+  window.__ff = { state:function(){return state;}, tv:function(i){ if(i!=null) TV.idx=i; renderTV(); return TV.page; }, lage:function(cb){ LAGE_T=0; lageLoad(function(){ renderTV(); if(cb) cb(TV.page); },true); }, renderApp:function(){ renderApp(); }, paginateSheet:paginateSheet, kontrollPage:kontrollPage, go:go };
 });
 })();
 </script>
