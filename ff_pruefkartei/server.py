@@ -1,0 +1,454 @@
+#!/usr/bin/env python3
+"""FF Prüfkartei – kleiner Server für Home Assistant (Add-on).
+
+Speichert die Daten der Prüfkartei zentral, damit Handy, Tablet, PC und
+Fernseher denselben Stand sehen. Nur Python-Standardbibliothek.
+"""
+import base64
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+VERSION = "1.0.0"
+DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
+WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
+SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
+PORT = int(os.environ.get("FF_PORT", "8099"))  # im Container; nach außen 8098
+GEMINI_URL = os.environ.get("FF_GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
+INGRESS_IP = "172.30.32.2"
+MAX_BODY = 60 * 1024 * 1024
+STATE_FILE = os.path.join(DATA_DIR, "state.json")
+
+LOCK = threading.Lock()
+DB = {"rev": 0, "state": None}
+
+
+def log(msg):
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), msg, flush=True)
+
+
+def load_options():
+    try:
+        with open(os.path.join(DATA_DIR, "options.json"), encoding="utf-8") as f:
+            o = json.load(f)
+    except Exception:
+        o = {}
+    return {
+        "zugangscode": str(o.get("zugangscode") or os.environ.get("FF_KEY", "")).strip(),
+        "gemini_api_key": str(o.get("gemini_api_key") or os.environ.get("FF_GEMINI_KEY", "")).strip(),
+        "gemini_model": str(o.get("gemini_model") or "gemini-2.5-flash").strip(),
+        "backup_tage": int(o.get("backup_tage") or 30),
+        "ki_erkennung": bool(o.get("ki_erkennung", True)),
+        "ki_entity": str(o.get("ki_entity") or "").strip(),
+    }
+
+
+OPT = load_options()
+
+
+# ---------------------------------------------------------------- Speicher
+def load_db():
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, encoding="utf-8") as f:
+                d = json.load(f)
+            DB["rev"] = int(d.get("rev", 0))
+            DB["state"] = d.get("state")
+            log(f"Daten geladen (Stand {DB['rev']})")
+            return
+        except Exception as e:  # beschädigte Datei: letzte Sicherung versuchen
+            log(f"state.json nicht lesbar: {e}")
+            for p in sorted(backup_files(), reverse=True):
+                try:
+                    with open(p, encoding="utf-8") as f:
+                        d = json.load(f)
+                    DB["rev"] = int(d.get("rev", 0))
+                    DB["state"] = d.get("state")
+                    log(f"Aus Sicherung wiederhergestellt: {p}")
+                    return
+                except Exception:
+                    continue
+    DB["rev"] = 0
+    DB["state"] = None
+
+
+def backup_dir():
+    for d in (SHARE_DIR, os.path.join(DATA_DIR, "backups")):
+        try:
+            os.makedirs(d, exist_ok=True)
+            return d
+        except Exception:
+            continue
+    return DATA_DIR
+
+
+def backup_files():
+    d = backup_dir()
+    return [os.path.join(d, f) for f in os.listdir(d) if re.match(r"pruefkartei-\d{4}-\d{2}-\d{2}\.json$", f)]
+
+
+def save_db():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tmp = STATE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"rev": DB["rev"], "state": DB["state"], "saved": dt.datetime.now().isoformat()}, f, ensure_ascii=False)
+    os.replace(tmp, STATE_FILE)
+    daily_backup()
+
+
+def daily_backup():
+    try:
+        d = backup_dir()
+        name = os.path.join(d, "pruefkartei-" + dt.date.today().isoformat() + ".json")
+        shutil.copyfile(STATE_FILE, name)  # Tagesstand: wird über den Tag laufend aktualisiert
+        cutoff = dt.date.today() - dt.timedelta(days=max(3, OPT["backup_tage"]))
+        for p in backup_files():
+            m = re.search(r"(\d{4}-\d{2}-\d{2})", p)
+            if m and dt.date.fromisoformat(m.group(1)) < cutoff:
+                os.remove(p)
+    except Exception as e:
+        log(f"Backup fehlgeschlagen: {e}")
+
+
+# ---------------------------------------------------------------- Zusammenführen
+def max_inv(inv):
+    m = 0
+    for it in inv or []:
+        x = re.search(r"(\d+)\s*$", str(it.get("id", "")))
+        if x:
+            m = max(m, int(x.group(1)))
+    return m
+
+
+_MISSING = object()
+
+
+def merge3(server, base, mine):
+    """Dreiwege-Zusammenführung: übernimmt nur, was dieses Gerät geändert hat."""
+    if mine == base:
+        return server
+    if server == base or server is _MISSING:
+        return mine
+    if isinstance(mine, dict) and isinstance(server, dict) and isinstance(base, dict):
+        out = {}
+        for k in set(server) | set(mine) | set(base):
+            v = merge3(server.get(k, _MISSING), base.get(k, _MISSING), mine.get(k, _MISSING))
+            if v is not _MISSING:
+                out[k] = v
+        return out
+    if isinstance(mine, list) and isinstance(server, list) and isinstance(base, list) and len(mine) == len(base) == len(server):
+        return [merge3(a, b, c) for a, b, c in zip(server, base, mine)]
+    return mine
+
+
+def apply_patches(state, patches):
+    """Wendet Änderungen eines Geräts auf den zentralen Stand an.
+    Gleiche Logik wie applyPatch() im Browser."""
+    renamed = {}
+    state.setdefault("sheets", {})
+    state.setdefault("inventory", [])
+    for p in patches:
+        k = p.get("k")
+        if k == "sheet":
+            cat, sid, v = p.get("cat"), p.get("id"), p.get("v")
+            for c in list(state["sheets"].keys()):
+                lst = state["sheets"][c]
+                idx = next((i for i, s in enumerate(lst) if s.get("id") == sid), -1)
+                if idx >= 0 and (c != cat or v is None):
+                    lst.pop(idx)
+            if v is not None:
+                lst = state["sheets"].setdefault(cat, [])
+                idx = next((i for i, s in enumerate(lst) if s.get("id") == sid), -1)
+                if idx >= 0:
+                    lst[idx] = merge3(lst[idx], p["b"], v) if isinstance(p.get("b"), dict) else v
+                else:
+                    lst.append(v)
+        elif k == "inv":
+            iid, v = p.get("id"), p.get("v")
+            inv = state["inventory"]
+            idx = next((i for i, it in enumerate(inv) if it.get("id") == iid), -1)
+            if v is None:
+                if idx >= 0:
+                    inv.pop(idx)
+            elif idx >= 0 and p.get("isNew"):
+                # zwei Geräte haben gleichzeitig dieselbe Nummer vergeben -> neue Nummer
+                nid = "FF-INV-" + str(max(max_inv(inv), int(state.get("invCounter") or 0)) + 1).zfill(3)
+                v = dict(v, id=nid)
+                inv.append(v)
+                renamed[iid] = nid
+            elif idx >= 0:
+                inv[idx] = merge3(inv[idx], p["b"], v) if isinstance(p.get("b"), dict) else v
+            else:
+                inv.append(v)
+        elif k == "top":
+            key = p.get("key")
+            if "b" in p and isinstance(p.get("v"), dict):
+                state[key] = merge3(state.get(key, _MISSING), p["b"], p.get("v"))
+            else:
+                state[key] = p.get("v")
+    state["invCounter"] = max(int(state.get("invCounter") or 0), max_inv(state.get("inventory")))
+    return renamed
+
+
+# ---------------------------------------------------------------- KI
+HA_API = os.environ.get("FF_HA_API", "http://supervisor/core/api")
+MEDIA_DIR = os.environ.get("FF_MEDIA_DIR", "/media")
+_KI_CACHE = {"t": 0, "ent": None}
+
+
+def ha_token():
+    t = os.environ.get("SUPERVISOR_TOKEN") or os.environ.get("HASSIO_TOKEN") or ""
+    if not t:
+        for p in ("/run/s6/container_environment/SUPERVISOR_TOKEN", "/var/run/s6/container_environment/SUPERVISOR_TOKEN"):
+            try:
+                with open(p) as f:
+                    t = f.read().strip()
+                if t:
+                    break
+            except OSError:
+                pass
+    return t
+
+
+def ha_request(method, path, body=None, timeout=20):
+    req = urllib.request.Request(HA_API + path, method=method,
+                                 data=json.dumps(body).encode("utf-8") if body is not None else None,
+                                 headers={"Authorization": "Bearer " + ha_token(), "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def ki_entity():
+    """KI von Home Assistant (AI Task, z. B. Google Gemini) – wie bei der Inventar-App."""
+    if not OPT["ki_erkennung"] or not ha_token():
+        return None
+    if OPT["ki_entity"]:
+        return OPT["ki_entity"]
+    if time.time() - _KI_CACHE["t"] < 300:
+        return _KI_CACHE["ent"]
+    ent = None
+    try:
+        ids = [x["entity_id"] for x in ha_request("GET", "/states")
+               if x["entity_id"].startswith("ai_task.") and x.get("state") != "unavailable"]
+        ent = ids[0] if ids else None
+    except Exception as e:
+        log(f"KI-Suche fehlgeschlagen: {e}")
+    _KI_CACHE.update(t=time.time(), ent=ent)
+    return ent
+
+
+def ki_available():
+    return bool(OPT["gemini_api_key"]) or bool(ki_entity())
+
+
+def ha_ai_task(mime, raw, prompt):
+    ent = ki_entity()
+    if not ent:
+        raise RuntimeError("Keine KI in Home Assistant gefunden (AI Task, z. B. Google Gemini einrichten).")
+    os.makedirs(os.path.join(MEDIA_DIR, "ff_pruefkartei"), exist_ok=True)
+    name = "scan_%d.jpg" % int(time.time() * 1000)
+    ziel = os.path.join(MEDIA_DIR, "ff_pruefkartei", name)
+    try:
+        with open(ziel, "wb") as f:
+            f.write(raw)
+        try:
+            res = ha_request("POST", "/services/ai_task/generate_data?return_response", {
+                "entity_id": ent, "task_name": "Feuerwehrgerät erkennen", "instructions": prompt,
+                "attachments": [{"media_content_id": "media-source://media_source/local/ff_pruefkartei/" + name,
+                                 "media_content_type": mime}]}, timeout=120)
+        except urllib.error.HTTPError as e:
+            raise RuntimeError(f"KI meldet Fehler {e.code}: {e.read().decode('utf-8', 'replace')[:200]}")
+        data = (res.get("service_response") or res).get("data")
+        if isinstance(data, str):
+            mm = re.search(r"\{.*\}", data, re.S)
+            data = json.loads(mm.group(0)) if mm else None
+        if not isinstance(data, dict):
+            raise RuntimeError("Antwort der KI konnte nicht gelesen werden.")
+        return data
+    finally:
+        try:
+            os.remove(ziel)
+        except OSError:
+            pass
+
+
+def gemini_recognize(image_data_url, categories):
+    key = OPT["gemini_api_key"]
+    if not key and not ki_entity():
+        raise RuntimeError("Keine KI verfügbar: in Home Assistant eine KI (AI Task, z. B. Google Gemini) einrichten oder einen Gemini-Schlüssel in den Einstellungen eintragen.")
+    m = re.match(r"data:(image/[a-z+.-]+);base64,(.*)$", image_data_url or "", re.S)
+    if not m:
+        raise RuntimeError("Kein gültiges Foto übermittelt.")
+    mime, b64 = m.group(1), m.group(2)
+    raw = base64.b64decode(b64)
+    prompt = (
+        "Du hilfst einer österreichischen Freiwilligen Feuerwehr bei der Geräteprüfung. "
+        "Auf dem Foto ist ein Feuerwehrgerät oder sein Typenschild. "
+        "1) Wähle aus dieser Liste das passende Prüfkarteiblatt (genau so geschrieben, wie es in der Liste steht), "
+        "oder lass das Feld leer, wenn keines passt:\n- " + "\n- ".join(categories) + "\n"
+        "2) Lies vom Typenschild oder Etikett nur ab, was wirklich lesbar ist: Hersteller, Bezeichnung/Typ, "
+        "Seriennummer, Herstellungsjahr bzw. Herstellungsdatum, Ablauf-/Ausscheidedatum, Inventarnummer. "
+        "Nichts erfinden oder schätzen – nicht Lesbares bleibt ein leerer Text. "
+        "Antworte nur mit JSON: {\"kategorie\":\"\",\"hersteller\":\"\",\"bezeichnung\":\"\",\"seriennummer\":\"\","
+        "\"herstellungsjahr\":\"\",\"ausscheiden\":\"\",\"inventarnummer\":\"\",\"sicherheit\":\"hoch|mittel|niedrig\",\"hinweis\":\"\"}"
+    )
+    if not key:
+        out = ha_ai_task(mime, raw, prompt)
+        if out.get("kategorie") not in categories:
+            out["kategorie"] = ""
+        return {k: str(out.get(k) or "") for k in
+                ("kategorie", "hersteller", "bezeichnung", "seriennummer", "herstellungsjahr", "ausscheiden",
+                 "inventarnummer", "sicherheit", "hinweis")}
+    body = {
+        "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime, "data": b64}}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+    }
+    req = urllib.request.Request(
+        GEMINI_URL.format(model=OPT["gemini_model"]),
+        data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "x-goog-api-key": key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            res = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:300]
+        raise RuntimeError(f"Gemini meldet Fehler {e.code}: {detail}")
+    except Exception as e:
+        raise RuntimeError(f"Gemini nicht erreichbar: {e}")
+    try:
+        text = res["candidates"][0]["content"]["parts"][0]["text"]
+        text = re.sub(r"^```(json)?|```$", "", text.strip()).strip()
+        out = json.loads(text)
+    except Exception:
+        raise RuntimeError("Antwort der KI konnte nicht gelesen werden.")
+    if out.get("kategorie") not in categories:
+        out["kategorie"] = ""
+    return {k: str(out.get(k) or "") for k in
+            ("kategorie", "hersteller", "bezeichnung", "seriennummer", "herstellungsjahr", "ausscheiden",
+             "inventarnummer", "sicherheit", "hinweis")}
+
+
+# ---------------------------------------------------------------- HTTP
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
+         ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "FFPruefkartei/" + VERSION
+
+    def log_message(self, fmt, *args):
+        if "/api/rev" not in (args[0] if args else ""):
+            log("%s %s" % (self.client_address[0], fmt % args))
+
+    def _send(self, code, obj=None, raw=None, ctype="application/json; charset=utf-8"):
+        data = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _route(self):
+        p = urlparse(self.path)
+        path = p.path
+        i = path.rfind("/api/")
+        return (path[i:] if i >= 0 else path), parse_qs(p.query)
+
+    def _authorized(self, q):
+        if not OPT["zugangscode"]:
+            return True
+        if self.client_address[0] == INGRESS_IP:  # über Home Assistant angemeldet
+            return True
+        k = self.headers.get("X-FF-Key") or (q.get("key") or [""])[0]
+        return k == OPT["zugangscode"]
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            raise ValueError("zu groß")
+        return json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+
+    def do_GET(self):
+        path, q = self._route()
+        if path == "/api/info":
+            return self._send(200, {"server": True, "version": VERSION, "ai": ki_available(),
+                                    "keyRequired": bool(OPT["zugangscode"]) and self.client_address[0] != INGRESS_IP})
+        if path.startswith("/api/"):
+            if not self._authorized(q):
+                return self._send(401, {"error": "Zugangscode falsch oder fehlt"})
+            with LOCK:
+                if path == "/api/rev":
+                    return self._send(200, {"rev": DB["rev"]})
+                if path == "/api/state":
+                    return self._send(200, {"rev": DB["rev"], "state": DB["state"]})
+            return self._send(404, {"error": "unbekannt"})
+        # statische Dateien
+        name = path.rsplit("/", 1)[-1] or "index.html"
+        if name in ("", "tv"):
+            name = "index.html"
+        fp = os.path.join(WWW_DIR, os.path.basename(name))
+        if not os.path.isfile(fp):
+            fp = os.path.join(WWW_DIR, "index.html")
+        with open(fp, "rb") as f:
+            raw = f.read()
+        return self._send(200, raw=raw, ctype=TYPES.get(os.path.splitext(fp)[1], "application/octet-stream"))
+
+    def do_POST(self):
+        path, q = self._route()
+        if not self._authorized(q):
+            return self._send(401, {"error": "Zugangscode falsch oder fehlt"})
+        try:
+            body = self._body()
+        except Exception as e:
+            return self._send(400, {"error": f"Ungültige Anfrage: {e}"})
+        if path == "/api/patch":
+            with LOCK:
+                if DB["state"] is None:
+                    if not body.get("init"):
+                        return self._send(409, {"error": "Server noch leer", "rev": DB["rev"]})
+                    DB["state"] = body["init"]
+                renamed = apply_patches(DB["state"], body.get("patches") or [])
+                DB["rev"] += 1
+                save_db()
+                return self._send(200, {"rev": DB["rev"], "state": DB["state"], "renamed": renamed})
+        if path == "/api/restore":
+            st = body.get("state")
+            if not isinstance(st, dict):
+                return self._send(400, {"error": "kein Stand übermittelt"})
+            with LOCK:
+                DB["state"] = st
+                DB["rev"] += 1
+                save_db()
+                return self._send(200, {"rev": DB["rev"], "state": DB["state"]})
+        if path == "/api/erkennen":
+            try:
+                res = gemini_recognize(body.get("image"), [str(c) for c in body.get("categories") or []])
+                return self._send(200, {"ok": True, "result": res})
+            except Exception as e:
+                return self._send(200, {"ok": False, "error": str(e)})
+        return self._send(404, {"error": "unbekannt"})
+
+
+def main():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    load_db()
+    log(f"FF Prüfkartei {VERSION} läuft auf Port {PORT}")
+    if not OPT["zugangscode"]:
+        log("ACHTUNG: Kein Zugangscode gesetzt – jeder im Netzwerk kann die Daten sehen.")
+    log("KI-Erkennung: " + ("Gemini-Schlüssel (" + OPT["gemini_model"] + ")" if OPT["gemini_api_key"] else ("Home-Assistant-KI: " + str(ki_entity()) if ki_entity() else "aus – keine KI gefunden")))
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,9 @@
+ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-python:3.12-alpine3.20
+FROM ${BUILD_FROM}
+
+COPY server.py /app/server.py
+COPY www /app/www
+WORKDIR /app
+
+EXPOSE 8099
+CMD ["python3", "-u", "/app/server.py"]

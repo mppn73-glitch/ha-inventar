@@ -1,6 +1,9 @@
 # ha-inventar
 
-Home-Assistant-App **Inventar & Garantie**: Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick.
+Home-Assistant-Apps:
+
+- **Inventar & Garantie**: Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick.
+- **FF Prüfkartei**: Prüfkarteiblätter (ÖBFV) der Feuerwehr Neukirchen an der Wild – zentral für Handy, Tablet, PC und Fernseher.
 
 ## Installation
 Einstellungen → Apps → App Store → ⋮ → Repositories → diesen Link einfügen:
@@ -9,4 +12,4 @@ Einstellungen → Apps → App Store → ⋮ → Repositories → diesen Link ei
 https://github.com/mppn73-glitch/ha-inventar
 ```
 
-Danach **Inventar & Garantie** installieren. Details: [inventar_qr/DOCS.md](inventar_qr/DOCS.md)
+Danach **Inventar & Garantie** bzw. **FF Prüfkartei** installieren. Details: [inventar_qr/DOCS.md](inventar_qr/DOCS.md), [ff_pruefkartei/DOCS.md](ff_pruefkartei/DOCS.md)

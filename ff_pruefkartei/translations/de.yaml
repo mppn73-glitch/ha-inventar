@@ -1,0 +1,21 @@
+configuration:
+  zugangscode:
+    name: Zugangscode
+    description: Code, den jedes Handy, Tablet und der Fernseher einmal eingeben muss. Bitte unbedingt setzen.
+  ki_erkennung:
+    name: KI-Erkennung
+    description: „Gerät per Foto erkennen“ mit der KI von Home Assistant (z. B. Google Gemini), wie bei der Inventar-App.
+  ki_entity:
+    name: KI-Entität (optional)
+    description: Leer lassen = automatisch die erste ai_task-Entität.
+  gemini_api_key:
+    name: Eigener Gemini-Schlüssel (optional)
+    description: Nur nötig, wenn nicht die KI von Home Assistant verwendet werden soll.
+  gemini_model:
+    name: Gemini-Modell
+    description: Nur mit eigenem Schlüssel. Standard gemini-2.5-flash
+  backup_tage:
+    name: Backups aufheben (Tage)
+    description: Tägliche Sicherungen liegen im Ordner share/ff_pruefkartei.
+network:
+  8099/tcp: Prüfkartei für Handys, Tablets und Fernseher
