@@ -1,0 +1,669 @@
+"""Inventar & Garantie - Home Assistant Add-on.
+
+Rechnung fotografieren, QR-Etikett drucken (Brother QL oder Niimbot),
+Garantien im Blick behalten. Daten liegen in /data (wird von HA gesichert).
+"""
+import csv
+import io
+import json
+import os
+import secrets
+import sqlite3
+import threading
+import uuid
+from datetime import date, datetime
+from functools import wraps
+
+import requests
+from flask import (Flask, Response, abort, flash, g, redirect, render_template,
+                   request, send_from_directory, session)
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+
+DATA_DIR = os.environ.get("INVENTAR_DATA", "/data")
+UPLOAD_DIR = os.path.join(DATA_DIR, "belege")
+DB_PATH = os.path.join(DATA_DIR, "inventar.db")
+OPTIONS_PATH = os.path.join(DATA_DIR, "options.json")
+INGRESS_IP = "172.30.32.2"
+SUPERVISOR_TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
+HA_API = "http://supervisor/core/api"
+
+def _fontpfad(name):
+    for d in ("/usr/share/fonts/dejavu", "/usr/share/fonts/truetype/dejavu",
+              "/usr/share/fonts/TTF"):
+        p = os.path.join(d, name)
+        if os.path.exists(p):
+            return p
+    return name
+
+
+FONT_BOLD = _fontpfad("DejaVuSans-Bold.ttf")
+FONT_REG = _fontpfad("DejaVuSans.ttf")
+FONT_MONO = _fontpfad("DejaVuSansMono-Bold.ttf")
+
+# Druckbare Pixel je Brother-Etikett (Breite, Hoehe; None = Endlosrolle)
+BROTHER_LABELS = {
+    "62": (696, None),
+    "29": (306, None),
+    "62x29": (696, 271),
+    "29x90": (306, 991),
+    "17x54": (165, 566),
+}
+
+KATEGORIEN = ["Elektronik", "Haushalt", "Werkzeug", "Garten", "Smart Home",
+              "PV / Energie", "Fahrzeug", "Moebel", "Sport", "Sonstiges"]
+
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 40 * 1024 * 1024
+
+
+def _secret_key():
+    path = os.path.join(DATA_DIR, "secret.key")
+    if not os.path.exists(path):
+        with open(path, "w") as f:
+            f.write(secrets.token_hex(32))
+    with open(path) as f:
+        return f.read().strip()
+
+
+app.secret_key = _secret_key()
+
+
+# ---------------------------------------------------------------- Optionen
+def opts():
+    defaults = {
+        "hauskennung": "INV", "drucker": "keiner", "brother_ip": "", "brother_modell": "QL-820NWB",
+        "brother_etikett": "62", "niimbot_device_id": "", "niimbot_breite": 400,
+        "niimbot_hoehe": 240, "qr_basis_url": "", "lan_lesezugriff": True,
+        "warnung_tage": 30,
+    }
+    try:
+        with open(OPTIONS_PATH) as f:
+            defaults.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+    return defaults
+
+
+# ---------------------------------------------------------------- Datenbank
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    kategorie TEXT,
+    standort TEXT,
+    haendler TEXT,
+    kaufdatum TEXT,
+    preis REAL,
+    garantie_monate INTEGER,
+    seriennummer TEXT,
+    notiz TEXT,
+    beleg TEXT,
+    foto TEXT,
+    gedruckt INTEGER DEFAULT 0,
+    erstellt TEXT
+);
+CREATE TABLE IF NOT EXISTS log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zeit TEXT,
+    text TEXT
+);
+"""
+
+
+def db():
+    if "db" not in g:
+        g.db = sqlite3.connect(DB_PATH)
+        g.db.row_factory = sqlite3.Row
+    return g.db
+
+
+@app.teardown_appcontext
+def _close_db(_exc):
+    conn = g.pop("db", None)
+    if conn is not None:
+        conn.close()
+
+
+def init_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.executescript(SCHEMA)
+    conn.commit()
+    conn.close()
+
+
+def log(text):
+    db().execute("INSERT INTO log (zeit, text) VALUES (?, ?)",
+                 (datetime.now().strftime("%Y-%m-%d %H:%M"), text))
+    db().commit()
+
+
+# ---------------------------------------------------------------- Helfer
+def add_months(d, months):
+    y = d.year + (d.month - 1 + months) // 12
+    m = (d.month - 1 + months) % 12 + 1
+    days = [31, 29 if y % 4 == 0 and (y % 100 != 0 or y % 400 == 0) else 28,
+            31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+    return date(y, m, min(d.day, days))
+
+
+def inv_nr(item_id):
+    kennung = (opts().get("hauskennung") or "INV").upper()
+    return f"{kennung}-{item_id:05d}"
+
+
+def enrich(row):
+    it = dict(row)
+    it["nr"] = inv_nr(it["id"])
+    it["garantie_ende"] = None
+    it["status"] = "keine"
+    it["rest_tage"] = None
+    it["fortschritt"] = 0
+    if it.get("kaufdatum") and it.get("garantie_monate"):
+        try:
+            kd = date.fromisoformat(it["kaufdatum"])
+            ende = add_months(kd, int(it["garantie_monate"]))
+            heute = date.today()
+            gesamt = max((ende - kd).days, 1)
+            rest = (ende - heute).days
+            it["garantie_ende"] = ende.isoformat()
+            it["rest_tage"] = rest
+            it["fortschritt"] = max(0, min(100, round(100 * rest / gesamt)))
+            if rest < 0:
+                it["status"] = "abgelaufen"
+            elif rest <= int(opts()["warnung_tage"]):
+                it["status"] = "bald"
+            else:
+                it["status"] = "aktiv"
+        except ValueError:
+            pass
+    return it
+
+
+def de_datum(iso):
+    if not iso:
+        return "–"
+    try:
+        return date.fromisoformat(iso).strftime("%d.%m.%Y")
+    except ValueError:
+        return iso
+
+
+def euro(v):
+    if v is None or v == "":
+        return "–"
+    s = f"{float(v):,.2f}"
+    return "€ " + s.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+app.jinja_env.filters["datum"] = de_datum
+app.jinja_env.filters["euro"] = euro
+
+
+def is_ingress():
+    return request.remote_addr == INGRESS_IP or os.environ.get("INVENTAR_DEV") == "1"
+
+
+def admin_only(fn):
+    @wraps(fn)
+    def wrapper(*a, **kw):
+        if not is_ingress():
+            abort(403)
+        return fn(*a, **kw)
+    return wrapper
+
+
+@app.before_request
+def _guard():
+    g.base = request.headers.get("X-Ingress-Path", "").rstrip("/")
+    g.admin = is_ingress()
+    if not g.admin and not opts().get("lan_lesezugriff", True):
+        abort(403)
+
+
+@app.context_processor
+def _ctx():
+    return {"base": g.get("base", ""), "admin": g.get("admin", False),
+            "o": opts(), "kategorien": KATEGORIEN,
+            "jetzt": datetime.now().strftime("%d.%m.%Y %H:%M")}
+
+
+def save_upload(fileobj, prefix):
+    if not fileobj or not fileobj.filename:
+        return None
+    ext = os.path.splitext(fileobj.filename)[1].lower() or ".jpg"
+    if ext not in (".jpg", ".jpeg", ".png", ".webp", ".pdf", ".heic"):
+        ext = ".jpg"
+    name = f"{prefix}_{uuid.uuid4().hex[:12]}"
+    raw = fileobj.read()
+    if ext != ".pdf":
+        try:
+            img = Image.open(io.BytesIO(raw))
+            img = ImageOps.exif_transpose(img).convert("RGB")
+            img.thumbnail((2200, 2200))
+            path = os.path.join(UPLOAD_DIR, name + ".jpg")
+            img.save(path, "JPEG", quality=85)
+            return name + ".jpg"
+        except Exception:  # unbekanntes Format -> roh speichern
+            pass
+    with open(os.path.join(UPLOAD_DIR, name + ext), "wb") as f:
+        f.write(raw)
+    return name + ext
+
+
+def delete_file(name):
+    if name:
+        try:
+            os.remove(os.path.join(UPLOAD_DIR, os.path.basename(name)))
+        except OSError:
+            pass
+
+
+def qr_inhalt(it):
+    basis = (opts().get("qr_basis_url") or "").rstrip("/")
+    return f"{basis}/item/{it['id']}" if basis else it["nr"]
+
+
+# ---------------------------------------------------------------- Etikett
+def _font(path, size):
+    try:
+        return ImageFont.truetype(path, size)
+    except OSError:
+        return ImageFont.load_default()
+
+
+def _fit(draw, text, path, size, max_w, min_size=10):
+    while size > min_size:
+        f = _font(path, size)
+        if draw.textlength(text, font=f) <= max_w:
+            return f, text
+        size -= 1
+    f = _font(path, min_size)
+    while text and draw.textlength(text + "…", font=f) > max_w:
+        text = text[:-1]
+    return f, text + "…"
+
+
+def label_bild(it, width, height):
+    """Etikett als S/W-Bild: QR links, Infos rechts."""
+    import qrcode
+
+    if height is None:
+        height = max(240, int(width * 0.42))
+    img = Image.new("RGB", (width, height), "white")
+    d = ImageDraw.Draw(img)
+    pad = max(6, height // 24)
+
+    if width < height:  # Hochformat (z.B. 29x90): QR oben, Text unten
+        q = width - 2 * pad
+        qr_img = qrcode.make(qr_inhalt(it), border=1).convert("RGB").resize((q, q), Image.NEAREST)
+        img.paste(qr_img, (pad, pad))
+        y = q + 2 * pad
+        tx, tw = pad, width - 2 * pad
+    else:
+        q = height - 2 * pad
+        qr_img = qrcode.make(qr_inhalt(it), border=1).convert("RGB").resize((q, q), Image.NEAREST)
+        img.paste(qr_img, (pad, pad))
+        tx = q + 2 * pad
+        tw = width - tx - pad
+        y = pad
+
+    h = height - y
+    f, t = _fit(d, it["nr"], FONT_MONO, max(12, h // 5), tw)
+    d.text((tx, y), t, font=f, fill="black")
+    y += f.size + pad // 2
+    d.line((tx, y, tx + tw, y), fill="black", width=max(2, height // 100))
+    y += pad
+    def umbrechen(font):
+        zeile, out = "", []
+        for wort in it["name"].split():
+            test = f"{zeile} {wort}".strip()
+            if d.textlength(test, font=font) <= tw or not zeile:
+                zeile = test
+            else:
+                out.append(zeile)
+                zeile = wort
+        out.append(zeile)
+        return out
+
+    groesse = max(11, h // 8)
+    while True:
+        f = _font(FONT_BOLD, groesse)
+        zeilen_name = umbrechen(f)
+        passt = len(zeilen_name) <= 2 and all(d.textlength(z, font=f) <= tw for z in zeilen_name)
+        if passt or groesse <= max(10, h // 16):
+            break
+        groesse -= 1
+    if len(zeilen_name) > 2:
+        zeilen_name = [zeilen_name[0], " ".join(zeilen_name[1:])]
+    for zn in zeilen_name:
+        ff, t = _fit(d, zn, FONT_BOLD, f.size, tw)
+        d.text((tx, y), t, font=ff, fill="black")
+        y += f.size + 2
+    y += pad // 2
+    zeilen = [f"Kauf: {de_datum(it.get('kaufdatum'))}"]
+    if it.get("garantie_ende"):
+        zeilen.append(f"Garantie: {de_datum(it['garantie_ende'])}")
+    if it.get("standort"):
+        zeilen.append(it["standort"])
+    for z in zeilen:
+        f, t = _fit(d, z, FONT_REG, max(10, h // 9), tw)
+        if y + f.size > height - pad // 2:
+            break
+        d.text((tx, y), t, font=f, fill="black")
+        y += f.size + 3
+    return img
+
+
+def label_masse():
+    o = opts()
+    if o["drucker"] == "niimbot":
+        return int(o["niimbot_breite"]), int(o["niimbot_hoehe"])
+    if o["drucker"] == "brother":
+        return BROTHER_LABELS.get(o["brother_etikett"], (696, None))
+    return 696, 300
+
+
+def drucke(it):
+    o = opts()
+    if o["drucker"] == "brother":
+        if not o.get("brother_ip"):
+            raise RuntimeError("Keine Brother-IP in den Add-on-Optionen eingetragen.")
+        from brother_ql.backends.helpers import send
+        from brother_ql.conversion import convert
+        from brother_ql.raster import BrotherQLRaster
+
+        w, h = BROTHER_LABELS.get(o["brother_etikett"], (696, None))
+        img = label_bild(it, w, h)
+        qlr = BrotherQLRaster(o["brother_modell"])
+        qlr.exception_on_warning = True
+        instr = convert(qlr=qlr, images=[img], label=o["brother_etikett"],
+                        rotate="0", threshold=70.0, dither=False, compress=False,
+                        red=False, dpi_600=False, hq=True, cut=True)
+        send(instructions=instr, printer_identifier=f"tcp://{o['brother_ip']}",
+             backend_identifier="network", blocking=True)
+        return
+    if o["drucker"] == "niimbot":
+        if not o.get("niimbot_device_id"):
+            raise RuntimeError("Keine Niimbot device_id in den Add-on-Optionen eingetragen.")
+        w, h = int(o["niimbot_breite"]), int(o["niimbot_hoehe"])
+        pad = max(6, h // 24)
+        q = h - 2 * pad
+        tx = q + 2 * pad
+        fs = max(14, h // 9)
+        payload = [
+            {"type": "qrcode", "data": qr_inhalt(it), "x": pad, "y": pad, "width": q, "height": q},
+            {"type": "text", "value": it["nr"], "font": "ppb.ttf", "x": tx, "y": pad, "size": fs + 6},
+            {"type": "text", "value": it["name"][:18], "font": "ppb.ttf", "x": tx, "y": pad + fs + 16, "size": fs},
+            {"type": "text", "value": f"Kauf {de_datum(it.get('kaufdatum'))}", "font": "ppb.ttf",
+             "x": tx, "y": pad + 2 * fs + 26, "size": fs - 2},
+        ]
+        if it.get("garantie_ende"):
+            payload.append({"type": "text", "value": f"Gar. {de_datum(it['garantie_ende'])}",
+                            "font": "ppb.ttf", "x": tx, "y": pad + 3 * fs + 32, "size": fs - 2})
+        r = requests.post(f"{HA_API}/services/niimbot/print",
+                          headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}"},
+                          json={"device_id": o["niimbot_device_id"], "payload": payload,
+                                "width": w, "height": h}, timeout=60)
+        if r.status_code >= 400:
+            raise RuntimeError(f"Home Assistant meldet {r.status_code}: {r.text[:200]}")
+        return
+    raise RuntimeError("Kein Drucker eingestellt – Etikett als Bild herunterladen oder Drucker in den Optionen waehlen.")
+
+
+# ---------------------------------------------------------------- HA-Sensoren
+def sensoren_senden():
+    if not SUPERVISOR_TOKEN:
+        return
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    with app.app_context():
+        items = [enrich(r) for r in conn.execute("SELECT * FROM items").fetchall()]
+    conn.close()
+    wert = round(sum(float(i["preis"] or 0) for i in items), 2)
+    bald = [i for i in items if i["status"] == "bald"]
+    states = {
+        "sensor.inventar_gegenstaende": (len(items), {"unit_of_measurement": "Stk",
+                                         "friendly_name": "Inventar Gegenstände", "icon": "mdi:package-variant"}),
+        "sensor.inventar_gesamtwert": (wert, {"unit_of_measurement": "€", "device_class": "monetary",
+                                       "friendly_name": "Inventar Gesamtwert", "icon": "mdi:cash-multiple"}),
+        "sensor.inventar_garantie_laeuft_ab": (len(bald), {
+            "unit_of_measurement": "Stk", "friendly_name": "Garantie läuft bald ab",
+            "icon": "mdi:shield-alert", "gegenstaende": [f"{i['nr']} {i['name']} ({de_datum(i['garantie_ende'])})" for i in bald]}),
+    }
+    for eid, (state, attrs) in states.items():
+        try:
+            requests.post(f"{HA_API}/states/{eid}", timeout=5,
+                          headers={"Authorization": f"Bearer {SUPERVISOR_TOKEN}"},
+                          json={"state": state, "attributes": attrs})
+        except requests.RequestException:
+            pass
+
+
+def sensoren_async():
+    threading.Thread(target=sensoren_senden, daemon=True).start()
+
+
+# ---------------------------------------------------------------- Routen
+def form_werte():
+    f = request.form
+    preis = f.get("preis", "").replace(",", ".").strip()
+    monate = f.get("garantie_monate", "").strip()
+    return {
+        "name": f.get("name", "").strip(),
+        "kategorie": f.get("kategorie", "").strip(),
+        "standort": f.get("standort", "").strip(),
+        "haendler": f.get("haendler", "").strip(),
+        "kaufdatum": f.get("kaufdatum", "").strip() or None,
+        "preis": float(preis) if preis else None,
+        "garantie_monate": int(monate) if monate.isdigit() else None,
+        "seriennummer": f.get("seriennummer", "").strip(),
+        "notiz": f.get("notiz", "").strip(),
+    }
+
+
+def hole(item_id):
+    row = db().execute("SELECT * FROM items WHERE id = ?", (item_id,)).fetchone()
+    if not row:
+        abort(404)
+    return enrich(row)
+
+
+@app.route("/")
+def dashboard():
+    if not g.admin:
+        return render_template("lan.html")
+    q = request.args.get("q", "").strip()
+    filt = request.args.get("filter", "")
+    rows = db().execute("SELECT * FROM items ORDER BY id DESC").fetchall()
+    items = [enrich(r) for r in rows]
+    alle = list(items)
+    if q:
+        ql = q.lower()
+        items = [i for i in items if any(ql in str(i.get(k) or "").lower()
+                 for k in ("name", "nr", "kategorie", "standort", "haendler", "seriennummer", "notiz"))]
+    if filt in ("aktiv", "bald", "abgelaufen", "keine"):
+        items = [i for i in items if i["status"] == filt]
+    stats = {
+        "anzahl": len(alle),
+        "wert": sum(float(i["preis"] or 0) for i in alle),
+        "aktiv": sum(1 for i in alle if i["status"] == "aktiv"),
+        "bald": sum(1 for i in alle if i["status"] == "bald"),
+        "abgelaufen": sum(1 for i in alle if i["status"] == "abgelaufen"),
+        "ohne_beleg": sum(1 for i in alle if not i["beleg"]),
+    }
+    naechste = sorted([i for i in alle if i["status"] in ("aktiv", "bald")],
+                      key=lambda i: i["rest_tage"])[:5]
+    logs = db().execute("SELECT * FROM log ORDER BY id DESC LIMIT 8").fetchall()
+    return render_template("dashboard.html", items=items, stats=stats, q=q,
+                           filt=filt, naechste=naechste, logs=logs)
+
+
+@app.route("/neu", methods=["GET", "POST"])
+@admin_only
+def neu():
+    if request.method == "POST":
+        w = form_werte()
+        if not w["name"]:
+            flash("Bitte eine Bezeichnung eingeben.", "fehler")
+            return render_template("form.html", it=w, neu=True)
+        beleg = save_upload(request.files.get("beleg"), "beleg")
+        foto = save_upload(request.files.get("foto"), "foto")
+        cur = db().execute(
+            """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
+               garantie_monate, seriennummer, notiz, beleg, foto, erstellt)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["kaufdatum"],
+             w["preis"], w["garantie_monate"], w["seriennummer"], w["notiz"], beleg, foto,
+             datetime.now().isoformat(timespec="seconds")))
+        db().commit()
+        item_id = cur.lastrowid
+        log(f"{inv_nr(item_id)} erfasst: {w['name']}")
+        it = hole(item_id)
+        if request.form.get("sofort_drucken"):
+            try:
+                drucke(it)
+                db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (item_id,))
+                db().commit()
+                log(f"{it['nr']} Etikett gedruckt")
+                flash(f"{it['nr']} gespeichert und Etikett gedruckt.", "ok")
+            except Exception as e:
+                flash(f"{it['nr']} gespeichert, Druck fehlgeschlagen: {e}", "fehler")
+        else:
+            flash(f"{it['nr']} gespeichert.", "ok")
+        sensoren_async()
+        return redirect(f"{g.base}/item/{item_id}")
+    vorlage = {"kaufdatum": date.today().isoformat(), "garantie_monate": 24}
+    return render_template("form.html", it=vorlage, neu=True)
+
+
+@app.route("/item/<int:item_id>")
+def detail(item_id):
+    it = hole(item_id)
+    return render_template("detail.html", it=it, qr=qr_inhalt(it))
+
+
+@app.route("/item/<int:item_id>/bearbeiten", methods=["GET", "POST"])
+@admin_only
+def bearbeiten(item_id):
+    it = hole(item_id)
+    if request.method == "POST":
+        w = form_werte()
+        if not w["name"]:
+            flash("Bitte eine Bezeichnung eingeben.", "fehler")
+            return render_template("form.html", it={**it, **w}, neu=False)
+        beleg, foto = it["beleg"], it["foto"]
+        neu_beleg = save_upload(request.files.get("beleg"), "beleg")
+        if neu_beleg:
+            delete_file(beleg)
+            beleg = neu_beleg
+        neu_foto = save_upload(request.files.get("foto"), "foto")
+        if neu_foto:
+            delete_file(foto)
+            foto = neu_foto
+        db().execute(
+            """UPDATE items SET name=?, kategorie=?, standort=?, haendler=?, kaufdatum=?,
+               preis=?, garantie_monate=?, seriennummer=?, notiz=?, beleg=?, foto=? WHERE id=?""",
+            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["kaufdatum"], w["preis"],
+             w["garantie_monate"], w["seriennummer"], w["notiz"], beleg, foto, item_id))
+        db().commit()
+        log(f"{it['nr']} geändert")
+        flash("Änderungen gespeichert.", "ok")
+        sensoren_async()
+        return redirect(f"{g.base}/item/{item_id}")
+    return render_template("form.html", it=it, neu=False)
+
+
+@app.route("/item/<int:item_id>/loeschen", methods=["POST"])
+@admin_only
+def loeschen(item_id):
+    it = hole(item_id)
+    delete_file(it["beleg"])
+    delete_file(it["foto"])
+    db().execute("DELETE FROM items WHERE id = ?", (item_id,))
+    db().commit()
+    log(f"{it['nr']} gelöscht: {it['name']}")
+    flash(f"{it['nr']} gelöscht.", "ok")
+    sensoren_async()
+    return redirect(f"{g.base}/")
+
+
+@app.route("/item/<int:item_id>/drucken", methods=["POST"])
+@admin_only
+def drucken(item_id):
+    it = hole(item_id)
+    try:
+        drucke(it)
+        db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (item_id,))
+        db().commit()
+        log(f"{it['nr']} Etikett gedruckt")
+        flash("Etikett an den Drucker gesendet.", "ok")
+    except Exception as e:
+        flash(f"Druck fehlgeschlagen: {e}", "fehler")
+    return redirect(f"{g.base}/item/{item_id}")
+
+
+@app.route("/item/<int:item_id>/etikett.png")
+def etikett(item_id):
+    it = hole(item_id)
+    w, h = label_masse()
+    img = label_bild(it, w, h)
+    buf = io.BytesIO()
+    img.save(buf, "PNG")
+    dl = request.args.get("download")
+    headers = {"Content-Disposition": f"attachment; filename={it['nr']}.png"} if dl else {}
+    return Response(buf.getvalue(), mimetype="image/png", headers=headers)
+
+
+@app.route("/datei/<path:name>")
+def datei(name):
+    return send_from_directory(UPLOAD_DIR, os.path.basename(name))
+
+
+@app.route("/export.csv")
+@admin_only
+def export():
+    rows = [enrich(r) for r in db().execute("SELECT * FROM items ORDER BY id").fetchall()]
+    buf = io.StringIO()
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["Nr", "Bezeichnung", "Kategorie", "Standort", "Händler", "Kaufdatum", "Preis",
+                "Garantie Monate", "Garantie bis", "Status", "Seriennummer", "Notiz"])
+    for i in rows:
+        w.writerow([i["nr"], i["name"], i["kategorie"], i["standort"], i["haendler"],
+                    de_datum(i["kaufdatum"]), str(i["preis"] or "").replace(".", ","),
+                    i["garantie_monate"] or "", de_datum(i["garantie_ende"]), i["status"],
+                    i["seriennummer"], i["notiz"]])
+    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=inventar.csv"})
+
+
+@app.errorhandler(403)
+def _403(_e):
+    return render_template("fehler.html", code=403,
+                           text="Zugriff nur über Home Assistant."), 403
+
+
+@app.errorhandler(404)
+def _404(_e):
+    return render_template("fehler.html", code=404,
+                           text="Diesen Eintrag gibt es nicht (mehr)."), 404
+
+
+if __name__ == "__main__":
+    init_db()
+    def _sensor_schleife():
+        import time
+        time.sleep(5)
+        while True:  # stuendlich auffrischen (z.B. nach HA-Neustart)
+            sensoren_senden()
+            time.sleep(3600)
+
+    threading.Thread(target=_sensor_schleife, daemon=True).start()
+    port = int(os.environ.get("PORT", "8099"))
+    try:
+        from waitress import serve
+        print(f"[Inventar] Waitress laeuft auf Port {port}")
+        serve(app, host="0.0.0.0", port=port, threads=4)
+    except ImportError:
+        app.run(host="0.0.0.0", port=port)

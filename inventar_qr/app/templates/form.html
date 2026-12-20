@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Neuer Kauf' if neu else 'Bearbeiten' }}{% endblock %}
+{% block head %}
+<style>
+.cols{grid-template-columns:1fr 1fr}
+@media(max-width:700px){.cols{grid-template-columns:1fr}}
+.f{margin-bottom:14px}
+.cam{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:170px;border:2px dashed var(--cyan-d);border-radius:12px;background:#22d3ee08;cursor:pointer;text-align:center;padding:16px;position:relative;overflow:hidden}
+.cam input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.cam img{max-width:100%;max-height:220px;border-radius:8px}
+.cam .ic{font-size:34px}
+.cam .t{font-weight:700}
+.cam .s{font-size:12px;color:var(--dim)}
+.scan{position:absolute;left:0;right:0;height:2px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:scan 2.4s linear infinite;opacity:.6}
+@keyframes scan{0%{top:0}100%{top:100%}}
+.chk{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:8px;background:#0a111c}
+.chk input{width:20px;height:20px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+</style>
+{% endblock %}
+{% block content %}
+<h1 style="margin:6px 0 4px">{{ 'Neuer Kauf erfassen' if neu else 'Asset bearbeiten' }}</h1>
+<div class="mono sub" style="color:var(--dim);margin-bottom:16px">// {{ 'BELEG SCANNEN · DATEN ERFASSEN · ETIKETT DRUCKEN' if neu else it.nr }}</div>
+<form method="post" enctype="multipart/form-data">
+<div class="grid cols">
+  <div class="panel">
+    <h2>1 · Rechnung fotografieren</h2>
+    <label class="cam" id="camBeleg">
+      <span class="scan"></span>
+      <input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" onchange="vorschau(this,'camBeleg')">
+      {% if it.beleg and not neu %}<img src="{{ base }}/datei/{{ it.beleg }}" onerror="this.remove()"><span class="s">Tippen zum Ersetzen</span>
+      {% else %}<span class="ic">📷</span><span class="t">Rechnung aufnehmen</span><span class="s">Kamera öffnet sich · Foto oder PDF</span>{% endif %}
+    </label>
+    <div style="height:14px"></div>
+    <h2>Gerätefoto (optional)</h2>
+    <label class="cam" id="camFoto" style="min-height:110px">
+      <input type="file" name="foto" accept="image/*" capture="environment" onchange="vorschau(this,'camFoto')">
+      {% if it.foto and not neu %}<img src="{{ base }}/datei/{{ it.foto }}"><span class="s">Tippen zum Ersetzen</span>
+      {% else %}<span class="ic">🖼️</span><span class="s">Foto vom Gerät / Typenschild</span>{% endif %}
+    </label>
+  </div>
+  <div class="panel">
+    <h2>2 · Stammdaten</h2>
+    <div class="f"><label>Bezeichnung *</label><input name="name" required value="{{ it.name or '' }}" placeholder="z.B. Bosch Akkuschrauber GSR 18V"></div>
+    <div class="grid cols" style="gap:10px">
+      <div class="f"><label>Kategorie</label><select name="kategorie"><option value=""></option>{% for k in kategorien %}<option {% if it.kategorie==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
+      <div class="f"><label>Standort</label><input name="standort" list="orte" value="{{ it.standort or '' }}" placeholder="Haus 51 · Keller"><datalist id="orte"><option>Haus 51</option><option>Haus 27</option></datalist></div>
+      <div class="f"><label>Kaufdatum</label><input type="date" name="kaufdatum" value="{{ it.kaufdatum or '' }}"></div>
+      <div class="f"><label>Garantie (Monate)</label><input type="number" min="0" max="240" name="garantie_monate" value="{{ it.garantie_monate if it.garantie_monate is defined and it.garantie_monate is not none else '' }}"></div>
+      <div class="f"><label>Preis (€)</label><input name="preis" inputmode="decimal" value="{{ ('%.2f'|format(it.preis)).replace('.',',') if it.preis is defined and it.preis is not none else '' }}" placeholder="199,90"></div>
+      <div class="f"><label>Händler</label><input name="haendler" value="{{ it.haendler or '' }}" placeholder="MediaMarkt, Amazon …"></div>
+    </div>
+    <div class="f"><label>Seriennummer</label><input name="seriennummer" class="mono" value="{{ it.seriennummer or '' }}"></div>
+    <div class="f"><label>Notiz</label><textarea name="notiz" rows="2">{{ it.notiz or '' }}</textarea></div>
+    {% if neu %}
+    <h2 style="margin-top:6px">3 · Etikett</h2>
+    <label class="chk"><input type="checkbox" name="sofort_drucken" value="1" {% if o.drucker != 'keiner' %}checked{% endif %}> <span>QR-Etikett nach dem Speichern sofort drucken <span class="sub mono" style="color:var(--dim)">({{ o.drucker }})</span></span></label>
+    {% endif %}
+    <div class="actions">
+      <button class="btn primary big" type="submit">{{ '⚡ Speichern & Etikett' if neu else 'Speichern' }}</button>
+      <a class="btn big" href="{{ base }}/{% if not neu %}item/{{ it.id }}{% endif %}">Abbrechen</a>
+    </div>
+  </div>
+</div>
+</form>
+<script>
+function vorschau(inp,id){
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  const box=document.getElementById(id);
+  box.querySelectorAll('img,.ic,.t,.s').forEach(e=>e.remove());
+  if(f.type.startsWith('image/')){const i=document.createElement('img');i.src=URL.createObjectURL(f);box.appendChild(i);}
+  const s=document.createElement('span');s.className='s';s.textContent='✔ '+f.name;box.appendChild(s);
+}
+</script>
+{% endblock %}

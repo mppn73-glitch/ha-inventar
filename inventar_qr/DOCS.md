@@ -1,0 +1,62 @@
+# Inventar & Garantie
+
+Rechnung fotografieren, QR-Etikett drucken und aufkleben, Garantien im Blick behalten.
+Läuft komplett lokal auf deinem Home-Assistant-Server, ohne Cloud.
+
+## Installation (lokales Add-on)
+
+1. Ordner `inventar_qr` nach `/addons/inventar_qr` auf den HA-Server kopieren
+   (z. B. mit dem Add-on **Samba share** oder **Studio Code Server**).
+2. **Einstellungen → Add-ons → Add-on Store → ⋮ → Nach Updates suchen**.
+3. Unter **Lokale Add-ons** erscheint **Inventar & Garantie** → **Installieren**
+   (der erste Build dauert ein paar Minuten).
+4. Bei **Konfiguration** den Drucker einstellen (siehe unten) → **Starten**.
+5. **In Seitenleiste anzeigen** einschalten. Fertig.
+
+## Hauskennung
+- `hauskennung`: kurzes Kürzel pro Haus, z. B. `H51` in Haus 51 und `H27` in Haus 27.
+  Die Etiketten heißen dann `H51-00001` bzw. `H27-00001`, so ist sofort klar, wohin ein Gerät gehört.
+  Am besten gleich beim ersten Start setzen und danach nicht mehr ändern.
+
+## Drucker einstellen
+
+### Brother QL (Netzwerk)
+- `drucker: brother`
+- `brother_ip`: IP des Druckers (am besten eine feste IP im Router vergeben)
+- `brother_modell`: z. B. `QL-820NWB`
+- `brother_etikett`: `62` = 62 mm Endlosrolle (DK-22205), `29` = 29 mm Endlos,
+  `62x29`, `29x90`, `17x54` = Einzeletiketten
+
+### Niimbot (Bluetooth)
+1. Zuerst die Integration **hass-niimbot** über HACS installieren und den Drucker hinzufügen.
+   Der HA-Server braucht Bluetooth oder einen ESP32-Bluetooth-Proxy in der Nähe.
+2. `drucker: niimbot`
+3. `niimbot_device_id`: Einstellungen → Geräte → Niimbot-Drucker öffnen.
+   Die lange ID am Ende der Adresszeile (`…/config/devices/device/XXXXXXXX`) eintragen.
+4. `niimbot_breite` / `niimbot_hoehe`: B1 mit 50×30 mm = `400` × `240`.
+
+### Ohne Drucker
+`drucker: keiner` → Etikett auf der Detailseite als PNG herunterladen und anders drucken.
+
+## QR-Code
+- `qr_basis_url`: Adresse, die im QR-Code steht, z. B. `http://192.168.1.10:8099`
+  (IP deines HA-Servers + Port 8099). Handy im Heimnetz scannt → Geräteseite mit Rechnung.
+- Leer lassen → der QR-Code enthält nur die Inventarnummer (z. B. `INV-00007`).
+
+## Sicherheit
+- Erfassen, Bearbeiten, Löschen und Drucken geht **nur über die HA-Seitenleiste** (mit HA-Login).
+- Über Port 8099 im Heimnetz gibt es **nur Lesezugriff** auf einzelne Geräteseiten (für den QR-Scan).
+- `lan_lesezugriff: false` sperrt Port 8099 komplett.
+
+## Sensoren in Home Assistant
+Das Add-on legt automatisch an:
+- `sensor.inventar_gegenstaende`
+- `sensor.inventar_gesamtwert`
+- `sensor.inventar_garantie_laeuft_ab` (Attribut `gegenstaende` = Liste)
+
+Wann eine Garantie als „läuft bald ab“ gilt, legst du mit `warnung_tage` fest (Standard: 30).
+Damit kannst du dir z. B. eine Push-Benachrichtigung bauen, wenn eine Garantie bald endet.
+
+## Daten & Backup
+Datenbank und Belegfotos liegen in `/data` des Add-ons und sind in jedem
+Home-Assistant-Backup enthalten. Über **CSV-Export** im Dashboard bekommst du eine Excel-taugliche Liste.

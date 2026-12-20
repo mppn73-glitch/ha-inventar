@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block head %}
+<style>
+.kpis{grid-template-columns:repeat(6,1fr)}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{padding:14px 16px;overflow:hidden}
+.kpi .v{font:700 28px var(--mono);margin-top:4px;letter-spacing:-.02em}
+.kpi .l{font:700 10px var(--mono);letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.kpi::after{content:"";position:absolute;right:-20px;top:-20px;width:70px;height:70px;border-radius:50%;background:var(--glow,#22d3ee);opacity:.09;filter:blur(8px)}
+.kpi a{color:inherit}
+.head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:20px 0 14px}
+.head h1{margin:0;font:700 22px system-ui;flex:1;min-width:200px}
+.head h1 span{color:var(--dim);font:400 13px var(--mono);display:block;letter-spacing:.06em}
+.split{grid-template-columns:2fr 1fr;margin-top:14px}
+@media(max-width:900px){.split{grid-template-columns:1fr}}
+.search{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.search input{flex:1;min-width:180px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:7px 11px;border-radius:99px;border:1px solid var(--line);font:700 11px var(--mono);color:var(--dim);letter-spacing:.06em}
+.chip.on{color:var(--cyan);border-color:var(--cyan-d);background:#22d3ee14}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font:700 10px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid #131f31;vertical-align:middle}
+tr.row:hover td{background:#22d3ee08}
+tr.row{cursor:pointer}
+.nm{font-weight:600}
+.sub{font-size:12px;color:var(--dim)}
+@media(max-width:700px){.hide-m{display:none}}
+.empty{padding:40px;text-align:center;color:var(--dim)}
+.upc{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #131f31}
+.upc:last-child{border:0}
+.log{font:12px var(--mono);color:var(--dim);padding:5px 0;border-bottom:1px dashed #131f31}
+.log b{color:var(--cyan-d);font-weight:400;margin-right:8px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="grid kpis">
+  <div class="panel kpi" style="--glow:#22d3ee"><div class="l">Assets erfasst</div><div class="v">{{ stats.anzahl }}</div></div>
+  <div class="panel kpi" style="--glow:#a78bfa"><div class="l">Gesamtwert</div><div class="v" style="font-size:22px">{{ stats.wert|euro }}</div></div>
+  <a class="panel kpi" style="--glow:#34d399" href="{{ base }}/?filter=aktiv"><div class="l">Garantie aktiv</div><div class="v" style="color:var(--ok)">{{ stats.aktiv }}</div></a>
+  <a class="panel kpi" style="--glow:#fbbf24" href="{{ base }}/?filter=bald"><div class="l">Läuft bald ab</div><div class="v" style="color:var(--warn)">{{ stats.bald }}</div></a>
+  <a class="panel kpi" style="--glow:#f87171" href="{{ base }}/?filter=abgelaufen"><div class="l">Abgelaufen</div><div class="v" style="color:var(--bad)">{{ stats.abgelaufen }}</div></a>
+  <div class="panel kpi" style="--glow:#64748b"><div class="l">Ohne Beleg</div><div class="v">{{ stats.ohne_beleg }}</div></div>
+</div>
+
+<div class="head">
+  <h1>Asset-Register<span>// {{ items|length }} DATENSÄTZE ANGEZEIGT</span></h1>
+  <a class="btn" href="{{ base }}/export.csv">⇩ CSV-Export</a>
+  <a class="btn primary big" href="{{ base }}/neu">＋ Neuer Kauf erfassen</a>
+</div>
+
+<div class="grid split">
+  <div class="panel">
+    <h2>Bestand</h2>
+    <form class="search" method="get" action="{{ base }}/">
+      <input name="q" value="{{ q }}" placeholder="Suche: Name, INV-Nr., Seriennummer, Händler …">
+      {% if filt %}<input type="hidden" name="filter" value="{{ filt }}">{% endif %}
+      <button class="btn">Suchen</button>
+    </form>
+    <div class="chips" style="margin-bottom:10px">
+      <a class="chip {% if not filt %}on{% endif %}" href="{{ base }}/?q={{ q|urlencode }}">ALLE</a>
+      <a class="chip {% if filt=='aktiv' %}on{% endif %}" href="{{ base }}/?filter=aktiv&q={{ q|urlencode }}">AKTIV</a>
+      <a class="chip {% if filt=='bald' %}on{% endif %}" href="{{ base }}/?filter=bald&q={{ q|urlencode }}">BALD</a>
+      <a class="chip {% if filt=='abgelaufen' %}on{% endif %}" href="{{ base }}/?filter=abgelaufen&q={{ q|urlencode }}">ABGELAUFEN</a>
+      <a class="chip {% if filt=='keine' %}on{% endif %}" href="{{ base }}/?filter=keine&q={{ q|urlencode }}">OHNE GARANTIE</a>
+    </div>
+    {% if items %}
+    <table>
+      <tr><th>Asset</th><th class="hide-m">Kauf</th><th class="hide-m">Wert</th><th>Garantie</th></tr>
+      {% for i in items %}
+      <tr class="row" onclick="location.href='{{ base }}/item/{{ i.id }}'">
+        <td><div class="mono sub" style="color:var(--cyan)">{{ i.nr }}</div><div class="nm">{{ i.name }}</div><div class="sub">{{ i.kategorie or '' }}{% if i.standort %} · {{ i.standort }}{% endif %}{% if not i.beleg %} · <span style="color:var(--warn)">kein Beleg</span>{% endif %}</div></td>
+        <td class="hide-m mono sub">{{ i.kaufdatum|datum }}</td>
+        <td class="hide-m mono">{{ i.preis|euro }}</td>
+        <td style="min-width:120px">
+          <span class="badge b-{{ i.status }}">{{ {'aktiv':'aktiv','bald':'läuft ab','abgelaufen':'abgelaufen','keine':'—'}[i.status] }}</span>
+          {% if i.garantie_ende %}
+          <div class="bar" style="margin-top:6px"><i style="width:{{ i.fortschritt }}%;background:{{ {'aktiv':'var(--ok)','bald':'var(--warn)','abgelaufen':'var(--bad)'}[i.status] }}"></i></div>
+          <div class="sub mono" style="margin-top:3px">{% if i.rest_tage >= 0 %}{{ i.rest_tage }} Tage{% else %}seit {{ -i.rest_tage }} Tagen{% endif %}</div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div class="empty">Noch nichts erfasst.<br><br><a class="btn primary" href="{{ base }}/neu">Ersten Kauf erfassen</a></div>
+    {% endif %}
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="panel">
+      <h2>Nächste Garantie-Fristen</h2>
+      {% for i in naechste %}
+      <a class="upc" href="{{ base }}/item/{{ i.id }}"><span><span class="mono sub">{{ i.nr }}</span><br><span style="color:var(--txt)">{{ i.name }}</span></span><span class="mono" style="text-align:right;color:{{ 'var(--warn)' if i.status=='bald' else 'var(--ok)' }}">{{ i.rest_tage }} T<br><span class="sub">{{ i.garantie_ende|datum }}</span></span></a>
+      {% else %}<div class="sub">Keine offenen Fristen.</div>{% endfor %}
+    </div>
+    <div class="panel">
+      <h2>System-Protokoll</h2>
+      {% for l in logs %}<div class="log"><b>{{ l.zeit[5:] }}</b>{{ l.text }}</div>{% else %}<div class="sub">Noch keine Ereignisse.</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

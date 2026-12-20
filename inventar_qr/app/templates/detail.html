@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ it.nr }}{% endblock %}
+{% block head %}
+<style>
+.cols{grid-template-columns:1.3fr 1fr}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.hero{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:4px 0 18px}
+.hero h1{margin:0;font-size:24px}
+.hero .nr{font:700 13px var(--mono);color:var(--cyan);letter-spacing:.1em}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:0}
+.kv div{padding:9px 0;border-bottom:1px solid #131f31}
+.kv .k{font:700 10px var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase;padding-top:12px}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:4px auto 10px;background:conic-gradient(var(--c) calc(var(--p)*1%),#1c2a40 0)}
+.ring>div{width:124px;height:124px;border-radius:50%;background:var(--panel);display:grid;place-items:center;text-align:center}
+.ring b{font:700 30px var(--mono);display:block}
+.ring span{font:10px var(--mono);color:var(--dim);letter-spacing:.12em}
+.label{background:#fff;border-radius:6px;padding:6px;display:block;max-width:100%;box-shadow:0 0 24px rgba(34,211,238,.18)}
+.beleg img{width:100%;border-radius:8px;border:1px solid var(--line)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+{% endblock %}
+{% block content %}
+<div class="hero">
+  <div style="flex:1;min-width:220px">
+    <div class="nr">{{ it.nr }}</div>
+    <h1>{{ it.name }}</h1>
+    <div style="margin-top:6px"><span class="badge b-{{ it.status }}">{{ {'aktiv':'Garantie aktiv','bald':'Garantie läuft ab','abgelaufen':'Garantie abgelaufen','keine':'keine Garantie erfasst'}[it.status] }}</span></div>
+  </div>
+  {% if admin %}
+  <div class="actions">
+    <form method="post" action="{{ base }}/item/{{ it.id }}/drucken"><button class="btn primary">🖨 Etikett drucken</button></form>
+    <a class="btn" href="{{ base }}/item/{{ it.id }}/bearbeiten">✎ Bearbeiten</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid cols">
+  <div class="grid" style="align-content:start">
+    <div class="panel">
+      <h2>Stammdaten</h2>
+      <div class="kv">
+        <div class="k">Kategorie</div><div>{{ it.kategorie or '–' }}</div>
+        <div class="k">Standort</div><div>{{ it.standort or '–' }}</div>
+        <div class="k">Händler</div><div>{{ it.haendler or '–' }}</div>
+        <div class="k">Kaufdatum</div><div class="mono">{{ it.kaufdatum|datum }}</div>
+        <div class="k">Kaufpreis</div><div class="mono">{{ it.preis|euro }}</div>
+        <div class="k">Garantie</div><div class="mono">{% if it.garantie_monate %}{{ it.garantie_monate }} Monate · bis {{ it.garantie_ende|datum }}{% else %}–{% endif %}</div>
+        <div class="k">Seriennr.</div><div class="mono">{{ it.seriennummer or '–' }}</div>
+        <div class="k">Notiz</div><div>{{ it.notiz or '–' }}</div>
+        <div class="k">Etiketten</div><div class="mono">{{ it.gedruckt }}× gedruckt</div>
+      </div>
+    </div>
+  </div>
+  <div class="grid" style="align-content:start">
+    <div class="panel" style="text-align:center">
+      <h2 style="text-align:left">Garantie-Restlaufzeit</h2>
+      {% set c = {'aktiv':'#34d399','bald':'#fbbf24','abgelaufen':'#f87171','keine':'#334155'}[it.status] %}
+      <div class="ring" style="--p:{{ it.fortschritt }};--c:{{ c }}"><div>
+        {% if it.rest_tage is not none %}<b style="color:{{ c }}">{{ it.rest_tage if it.rest_tage >= 0 else 0 }}</b><span>TAGE</span>{% else %}<b>—</b><span>KEINE DATEN</span>{% endif %}
+      </div></div>
+    </div>
+    <div class="panel">
+      <h2>QR-Etikett</h2>
+      <img class="label" src="{{ base }}/item/{{ it.id }}/etikett.png" alt="Etikett">
+      <div class="mono" style="font-size:11px;color:var(--dim);margin-top:8px;word-break:break-all">QR → {{ qr }}</div>
+      <div class="actions" style="margin-top:10px"><a class="btn" href="{{ base }}/item/{{ it.id }}/etikett.png?download=1">⇩ Als PNG</a></div>
+    </div>
+    <div class="panel beleg">
+      <h2>Rechnung / Beleg</h2>
+      {% if it.beleg %}
+        {% if it.beleg.endswith('.pdf') %}<a class="btn" href="{{ base }}/datei/{{ it.beleg }}" target="_blank">📄 PDF öffnen</a>
+        {% else %}<a href="{{ base }}/datei/{{ it.beleg }}" target="_blank"><img src="{{ base }}/datei/{{ it.beleg }}" alt="Beleg"></a>{% endif %}
+      {% else %}<div style="color:var(--warn)">⚠ Kein Beleg hinterlegt.</div>{% endif %}
+      {% if it.foto %}<h2 style="margin-top:16px">Gerätefoto</h2><img src="{{ base }}/datei/{{ it.foto }}" alt="Foto">{% endif %}
+    </div>
+    {% if admin %}
+    <div class="panel">
+      <h2>Gefahrenzone</h2>
+      <form method="post" action="{{ base }}/item/{{ it.id }}/loeschen" onsubmit="return confirm('{{ it.nr }} samt Beleg endgültig löschen?')"><button class="btn danger">🗑 Endgültig löschen</button></form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
