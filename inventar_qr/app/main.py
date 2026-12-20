@@ -759,7 +759,7 @@ def finden():
         inhalt = treffer[0]
     item_id, fremd = etikett_auswerten(inhalt)
     if fremd:
-        flash(f"Dieses Etikett gehört zu {fremd} (anderes Haus) – bitte dort im Inventar nachsehen.", "fehler")
+        flash(f"Dieses Etikett gehört zu {fremd}" + (" (anderes Haus)" if fremd != "einem anderen Haus" else "") + " – bitte dort im Inventar nachsehen.", "fehler")
         return redirect(f"{g.base}/")
     if not item_id or not db().execute("SELECT 1 FROM items WHERE id=?", (item_id,)).fetchone():
         flash(f"Kein Gerät zu „{inhalt[:40]}“ gefunden.", "fehler")
