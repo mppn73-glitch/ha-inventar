@@ -22,11 +22,14 @@ Danach **Starten** und „In Seitenleiste anzeigen“ einschalten.
 Ohne Internet/Tailscale bleibt das Blatt offen; Änderungen werden übertragen,
 sobald die Verbindung wieder da ist (Anzeige oben rechts).
 
-## 3. Fernseher (Android-TV-Stick)
+## 3. Fernseher (Fire TV / Android TV)
 
-Browser auf dem Stick öffnen (z. B. „TV Bro“ oder „Fully Kiosk Browser“) mit:
+Browser öffnen (Fire TV: „Silk“, Android TV: „TV Bro“) und eingeben:
 
-`http://<Tailscale-IP>:8098/?tv=1&key=<Zugangscode>`
+`http://<Adresse des Lenovos>:8098/tv`
+
+Im selben Haus: die Heim-Adresse (Einstellungen → System → Netzwerk, z. B. 192.168.0.25).
+Im anderen Haus: die Tailscale-Adresse (100.…). Den Zugangscode einmal eingeben, dann als Lesezeichen speichern.
 
 Zeigt dauerhaft: überfällig, bald fällig, Mängel. Aktualisiert sich alle 30 Sekunden.
 

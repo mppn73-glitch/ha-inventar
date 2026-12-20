@@ -225,7 +225,7 @@ body.tv .topbar{min-height:110px}
   <div class="hero-banner js-hero-bg">
     <div class="hero-overlay">
       <div>
-        <div class="hero-kicker">Prüfkartei • Offline-System</div>
+        <div class="hero-kicker" id="login-kicker">Prüfkartei • Offline-System</div>
         <h1 style="margin:0;font-size:clamp(22px,3vw,32px);" id="login-ff-title">Feuerwehr Neukirchen an der Wild</h1>
         <div style="color:#cbd5e1;font-size:14px;margin-top:4px;" id="login-sub"></div>
       </div>
@@ -1776,7 +1776,7 @@ var SRV = { on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:
 var UI_KEYS = ['activeCategory','activeView','activeSheet','lastSaved'];
 var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion'];
 var URLQ = new URLSearchParams(location.search);
-var TVMODE = URLQ.has('tv');
+var TVMODE = URLQ.has('tv') || /\/tv\/?$/.test(location.pathname);
 function srvKey(){ if(SRV.key) return SRV.key; var k=URLQ.get('key'); if(!k){ try{ k=localStorage.getItem('ff_key')||''; }catch(_){ k=''; } } SRV.key=k||''; return SRV.key; }
 function api(path, body, timeoutMs){
   var ctl = window.AbortController ? new AbortController() : null;
@@ -2032,6 +2032,7 @@ function updateCounts(){
   $('nav-defect-count').textContent=String(def); $('nav-defect-count').className='count-tag'+(def?' err':'');
   $('nav-inv-count').textContent=String(state.inventory.length);
   $('login-ff-title').textContent=ffName()+' • Prüfkartei';
+  $('login-kicker').textContent = SRV.on ? 'Prüfkartei • Server-System' : 'Prüfkartei • Offline-System';
   $('brand-title').textContent=ffName().toUpperCase()+' • PRÜFKARTEI';
   var dflt = state.settings.pinCmd==='000' && state.settings.pinSd==='000';
   $('login-sub').textContent = (state.settings.ffAddr||'') + ' · ' + BUILTIN.length + ' Original-Prüfkarteiblätter (ÖBFV)' + (dflt ? ' · Start-PIN: 000 (bitte unter Einstellungen ändern)' : '');
