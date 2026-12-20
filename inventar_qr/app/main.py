@@ -307,7 +307,7 @@ def delete_file(name):
 
 def qr_inhalt(it):
     basis = (opts().get("qr_basis_url") or "").rstrip("/")
-    return f"{basis}/item/{it['id']}" if basis else it["nr"]
+    return f"{basis}/item/{it['id']}?nr={it['nr']}" if basis else it["nr"]
 
 
 # ---------------------------------------------------------------- Etikett
@@ -702,6 +702,70 @@ def scan():
     print(f"[Inventar] Beleg gelesen: {r['haendler'] or '?'}, {len(r['artikel'])} Artikel, "
           f"QR={'ja' if r.get('quelle_qr') else 'nein'}", flush=True)
     return r
+
+
+def etikett_auswerten(text):
+    """Liefert (item_id, fremdes_haus) aus dem Inhalt eines QR-Etiketts oder einer Eingabe."""
+    import re
+    text = (text or "").strip()
+    n = re.search(r"[?&]nr=([A-Za-z0-9]{1,6}-\d{1,6})", text)
+    if n:
+        text = n.group(1)  # Hauskennung im Etikett hat Vorrang
+    m = re.search(r"/item/(\d+)", text)
+    if m:
+        basis = (opts().get("qr_basis_url") or "").rstrip("/")
+        if basis and not text.startswith(basis):
+            return int(m.group(1)), "einem anderen Haus"
+        return int(m.group(1)), None
+    m = re.search(r"\b([A-Za-z0-9]{1,6})-(\d{1,6})\b", text)
+    if m:
+        eigen = (opts().get("hauskennung") or "INV").upper()
+        if m.group(1).upper() != eigen:
+            return int(m.group(2)), m.group(1).upper()
+        return int(m.group(2)), None
+    if text.isdigit():
+        return int(text), None
+    return None, None
+
+
+@app.route("/finden", methods=["GET", "POST"])
+@admin_only
+def finden():
+    import shutil
+    import subprocess
+    inhalt = request.values.get("nr", "").strip()
+    bild = request.files.get("etikett")
+    if bild and bild.filename:
+        if not shutil.which("zbarimg"):
+            flash("QR-Leser fehlt – bitte App aktualisieren.", "fehler")
+            return redirect(f"{g.base}/")
+        datei = save_upload(bild, "scan")
+        pfad = os.path.join(UPLOAD_DIR, datei)
+        try:
+            out = subprocess.run(["zbarimg", "--raw", "-q", pfad], capture_output=True,
+                                 text=True, timeout=25).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        finally:
+            try:
+                os.remove(pfad)
+            except OSError:
+                pass
+        # Kassen-QR-Codes (RKSV) ignorieren, nur unsere Etiketten
+        treffer = [z for z in out.splitlines() if z.strip() and not z.startswith("_R1")]
+        if not treffer:
+            flash("Kein QR-Code erkannt. Bitte näher ran und scharf fotografieren.", "fehler")
+            return redirect(f"{g.base}/")
+        inhalt = treffer[0]
+    item_id, fremd = etikett_auswerten(inhalt)
+    if fremd:
+        flash(f"Dieses Etikett gehört zu {fremd} (anderes Haus) – bitte dort im Inventar nachsehen.", "fehler")
+        return redirect(f"{g.base}/")
+    if not item_id or not db().execute("SELECT 1 FROM items WHERE id=?", (item_id,)).fetchone():
+        flash(f"Kein Gerät zu „{inhalt[:40]}“ gefunden.", "fehler")
+        return redirect(f"{g.base}/")
+    log(f"{inv_nr(item_id)} per Etikett geöffnet")
+    return redirect(f"{g.base}/item/{item_id}")
 
 
 @app.route("/item/<int:item_id>/archiv", methods=["POST"])

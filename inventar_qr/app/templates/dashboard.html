@@ -46,10 +46,20 @@ tr.row{cursor:pointer}
 
 <div class="head">
   <h1>Asset-Register<span>// {{ items|length }} DATENSÄTZE ANGEZEIGT</span></h1>
+  <form method="post" action="{{ base }}/finden" enctype="multipart/form-data" id="scanForm" style="margin:0">
+    <label class="btn big" style="position:relative;overflow:hidden;border-color:var(--cyan-d)">📷 Etikett scannen
+      <input type="file" name="etikett" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0" onchange="if(this.files.length){document.getElementById('scanHinweis').style.display='block';this.form.submit();}">
+    </label>
+  </form>
   <a class="btn" href="{{ base }}/export.csv">⇩ CSV-Export</a>
   <a class="btn primary big" href="{{ base }}/neu">＋ Neuer Kauf erfassen</a>
 </div>
 
+<div id="scanHinweis" class="flash ok" style="display:none">🔍 QR-Code wird gelesen …</div>
+<form method="get" action="{{ base }}/finden" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+  <input name="nr" placeholder="oder Etikett-Nummer eingeben, z. B. {{ (o.hauskennung or 'INV')|upper }}-00007" style="flex:1;min-width:200px" class="mono">
+  <button class="btn">Öffnen</button>
+</form>
 <div class="grid split">
   <div class="panel">
     <h2>Bestand</h2>
