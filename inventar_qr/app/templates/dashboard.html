@@ -64,6 +64,7 @@ tr.row{cursor:pointer}
       <a class="chip {% if filt=='bald' %}on{% endif %}" href="{{ base }}/?filter=bald&q={{ q|urlencode }}">BALD</a>
       <a class="chip {% if filt=='abgelaufen' %}on{% endif %}" href="{{ base }}/?filter=abgelaufen&q={{ q|urlencode }}">ABGELAUFEN</a>
       <a class="chip {% if filt=='keine' %}on{% endif %}" href="{{ base }}/?filter=keine&q={{ q|urlencode }}">OHNE GARANTIE</a>
+      <a class="chip {% if filt=='archiv' %}on{% endif %}" href="{{ base }}/?filter=archiv&q={{ q|urlencode }}">🗄 ARCHIV ({{ stats.archiv }})</a>
     </div>
     {% if items %}
     <table>
@@ -74,9 +75,9 @@ tr.row{cursor:pointer}
         <td class="hide-m mono sub">{{ i.kaufdatum|datum }}</td>
         <td class="hide-m mono">{{ i.preis|euro }}</td>
         <td style="min-width:120px">
-          <span class="badge b-{{ i.status }}">{{ {'aktiv':'aktiv','bald':'läuft ab','abgelaufen':'abgelaufen','keine':'—'}[i.status] }}</span>
+          <span class="badge b-{{ i.status }}">{{ {'aktiv':'aktiv','bald':'läuft ab','abgelaufen':'abgelaufen','keine':'—','archiv':'archiv'}[i.status] }}</span>
           {% if i.garantie_ende %}
-          <div class="bar" style="margin-top:6px"><i style="width:{{ i.fortschritt }}%;background:{{ {'aktiv':'var(--ok)','bald':'var(--warn)','abgelaufen':'var(--bad)'}[i.status] }}"></i></div>
+          <div class="bar" style="margin-top:6px"><i style="width:{{ i.fortschritt }}%;background:{{ {'aktiv':'var(--ok)','bald':'var(--warn)','abgelaufen':'var(--bad)','archiv':'#a78bfa'}[i.status] }}"></i></div>
           <div class="sub mono" style="margin-top:3px">{% if i.rest_tage >= 0 %}{{ i.rest_tage }} Tage{% else %}seit {{ -i.rest_tage }} Tagen{% endif %}</div>
           {% endif %}
         </td>

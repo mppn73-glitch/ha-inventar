@@ -16,21 +16,38 @@
 .chk{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:8px;background:#0a111c}
 .chk input{width:20px;height:20px}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.scanst{margin-top:12px;padding:12px 14px;border-radius:10px;border:1px solid var(--cyan-d);background:#22d3ee10;font-weight:600}
+.scanst.ok{border-color:#34d39966;background:#34d39912;color:#a7f3d0}
+.scanst.warn{border-color:#fbbf2466;background:#fbbf2412;color:#fde68a}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--cyan);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;margin-right:8px;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.art{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:#0a111c;cursor:pointer}
+.art.haupt{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.25)}
+.art .n{flex:1}
+.art .p{font-family:var(--mono);color:var(--cyan)}
+.art input{width:20px;height:20px;flex:none}
 </style>
 {% endblock %}
 {% block content %}
 <h1 style="margin:6px 0 4px">{{ 'Neuer Kauf erfassen' if neu else 'Asset bearbeiten' }}</h1>
 <div class="mono sub" style="color:var(--dim);margin-bottom:16px">// {{ 'BELEG SCANNEN · DATEN ERFASSEN · ETIKETT DRUCKEN' if neu else it.nr }}</div>
-<form method="post" enctype="multipart/form-data">
+<form method="post" enctype="multipart/form-data" id="kaufForm" onsubmit="extrasAnhaengen()">
 <div class="grid cols">
   <div class="panel">
     <h2>1 · Rechnung fotografieren</h2>
     <label class="cam" id="camBeleg">
       <span class="scan"></span>
-      <input type="file" name="beleg" accept="image/*,application/pdf" capture="environment" onchange="vorschau(this,'camBeleg')">
+      <input type="file" name="beleg" id="belegInput" accept="image/*,application/pdf" capture="environment" onchange="vorschau(this,'camBeleg');{% if neu %}lesen(this){% endif %}">
       {% if it.beleg and not neu %}<img src="{{ base }}/datei/{{ it.beleg }}" onerror="this.remove()"><span class="s">Tippen zum Ersetzen</span>
       {% else %}<span class="ic">📷</span><span class="t">Rechnung aufnehmen</span><span class="s">Kamera öffnet sich · Foto oder PDF</span>{% endif %}
     </label>
+    <input type="hidden" name="beleg_datei" id="belegDatei">
+    <div id="scanStatus" class="scanst" style="display:none"></div>
+    <div id="artikelBox" style="display:none">
+      <h2 style="margin-top:14px">Erkannte Artikel</h2>
+      <div class="sub" style="color:var(--dim);font-size:12px;margin-bottom:8px">Antippen = übernehmen · Häkchen = zusätzlich als eigenes Gerät anlegen</div>
+      <div id="artikelListe"></div>
+    </div>
     <div style="height:14px"></div>
     <h2>Gerätefoto (optional)</h2>
     <label class="cam" id="camFoto" style="min-height:110px">
@@ -41,14 +58,14 @@
   </div>
   <div class="panel">
     <h2>2 · Stammdaten</h2>
-    <div class="f"><label>Bezeichnung *</label><input name="name" required value="{{ it.name or '' }}" placeholder="z.B. Bosch Akkuschrauber GSR 18V"></div>
+    <div class="f"><label>Bezeichnung *</label><input name="name" id="fName" required value="{{ it.name or '' }}" placeholder="z.B. Bosch Akkuschrauber GSR 18V"></div>
     <div class="grid cols" style="gap:10px">
       <div class="f"><label>Kategorie</label><select name="kategorie"><option value=""></option>{% for k in kategorien %}<option {% if it.kategorie==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
       <div class="f"><label>Standort</label><input name="standort" list="orte" value="{{ it.standort or '' }}" placeholder="Haus 51 · Keller"><datalist id="orte"><option>Haus 51</option><option>Haus 27</option></datalist></div>
-      <div class="f"><label>Kaufdatum</label><input type="date" name="kaufdatum" value="{{ it.kaufdatum or '' }}"></div>
+      <div class="f"><label>Kaufdatum</label><input type="date" name="kaufdatum" id="fDatum" value="{{ it.kaufdatum or '' }}"></div>
       <div class="f"><label>Garantie (Monate)</label><input type="number" min="0" max="240" name="garantie_monate" value="{{ it.garantie_monate if it.garantie_monate is defined and it.garantie_monate is not none else '' }}"></div>
-      <div class="f"><label>Preis (€)</label><input name="preis" inputmode="decimal" value="{{ ('%.2f'|format(it.preis)).replace('.',',') if it.preis is defined and it.preis is not none else '' }}" placeholder="199,90"></div>
-      <div class="f"><label>Händler</label><input name="haendler" value="{{ it.haendler or '' }}" placeholder="MediaMarkt, Amazon …"></div>
+      <div class="f"><label>Preis (€)</label><input name="preis" id="fPreis" inputmode="decimal" value="{{ ('%.2f'|format(it.preis)).replace('.',',') if it.preis is defined and it.preis is not none else '' }}" placeholder="199,90"></div>
+      <div class="f"><label>Händler</label><input name="haendler" id="fHaendler" value="{{ it.haendler or '' }}" placeholder="MediaMarkt, Amazon …"></div>
     </div>
     <div class="f"><label>Seriennummer</label><input name="seriennummer" class="mono" value="{{ it.seriennummer or '' }}"></div>
     <div class="f"><label>Notiz</label><textarea name="notiz" rows="2">{{ it.notiz or '' }}</textarea></div>
@@ -64,6 +81,56 @@
 </div>
 </form>
 <script>
+const BASE = "{{ base }}";
+let ARTIKEL = [], HAUPT = -1;
+function euroTxt(v){return v==null?'':v.toFixed(2).replace('.',',');}
+function hauptSetzen(i){
+  HAUPT=i; const a=ARTIKEL[i];
+  document.getElementById('fName').value=a.name;
+  document.getElementById('fPreis').value=euroTxt(a.preis);
+  document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); if(j===i){c.checked=false;c.disabled=true;}else{c.disabled=false;}});
+}
+function liste(){
+  const box=document.getElementById('artikelListe'); box.innerHTML='';
+  ARTIKEL.forEach((a,i)=>{
+    const d=document.createElement('div'); d.className='art';
+    d.innerHTML='<input type="checkbox" title="zusätzlich anlegen"><span class="n"></span><span class="p">€ '+euroTxt(a.preis)+'</span>';
+    d.querySelector('.n').textContent=a.name;
+    d.querySelector('input').onclick=e=>e.stopPropagation();
+    d.onclick=()=>hauptSetzen(i);
+    box.appendChild(d);
+  });
+  document.getElementById('artikelBox').style.display=ARTIKEL.length?'block':'none';
+}
+async function lesen(inp){
+  const f=inp.files&&inp.files[0]; if(!f||!f.type.startsWith('image/')) return;
+  const st=document.getElementById('scanStatus'); st.className='scanst'; st.style.display='block';
+  st.innerHTML='<span class="spin"></span>Rechnung wird gelesen … (ca. 10–30 Sek.)';
+  const fd=new FormData(); fd.append('beleg',f);
+  try{
+    const r=await fetch(BASE+'/scan',{method:'POST',body:fd}); const j=await r.json();
+    if(j.beleg_datei){document.getElementById('belegDatei').value=j.beleg_datei; inp.value='';}
+    if(j.fehler){st.className='scanst warn'; st.textContent='⚠ '+j.fehler+' – bitte Daten selbst eintragen.'; return;}
+    const h=document.getElementById('fHaendler'); if(j.haendler&&!h.value) h.value=j.haendler;
+    if(j.kaufdatum) document.getElementById('fDatum').value=j.kaufdatum;
+    ARTIKEL=j.artikel||[]; liste();
+    if(ARTIKEL.length){hauptSetzen(0);}
+    else if(j.summe&&!document.getElementById('fPreis').value){document.getElementById('fPreis').value=euroTxt(j.summe);}
+    const teile=[]; if(j.haendler) teile.push(j.haendler); if(j.kaufdatum) teile.push(j.kaufdatum.split('-').reverse().join('.'));
+    if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel');
+    st.className='scanst ok'; st.textContent='✔ Erkannt: '+teile.join(' · ')+(j.quelle_qr?' (Kassen-QR)':'')+' – bitte kurz prüfen.';
+  }catch(e){st.className='scanst warn'; st.textContent='⚠ Lesen fehlgeschlagen – bitte Daten selbst eintragen.';}
+}
+function extrasAnhaengen(){
+  const form=document.getElementById('kaufForm');
+  form.querySelectorAll('.extra').forEach(e=>e.remove());
+  document.querySelectorAll('.art').forEach((el,i)=>{
+    if(i===HAUPT||!el.querySelector('input').checked) return;
+    for(const [k,v] of [['extra_name',ARTIKEL[i].name],['extra_preis',euroTxt(ARTIKEL[i].preis)]]){
+      const h=document.createElement('input'); h.type='hidden'; h.name=k; h.value=v; h.className='extra'; form.appendChild(h);
+    }
+  });
+}
 function vorschau(inp,id){
   const f=inp.files&&inp.files[0]; if(!f) return;
   const box=document.getElementById(id);

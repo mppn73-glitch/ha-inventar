@@ -42,6 +42,7 @@ main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
 .b-bald{color:var(--warn);border-color:#fbbf2455;background:#fbbf2412}
 .b-abgelaufen{color:var(--bad);border-color:#f8717155;background:#f8717112}
 .b-keine{color:var(--dim);border-color:var(--line)}
+.b-archiv{color:#a78bfa;border-color:#a78bfa55;background:#a78bfa12}
 .bar{height:5px;background:#1c2a40;border-radius:9px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:9px}
 input,select,textarea{width:100%;padding:11px 12px;border-radius:8px;border:1px solid var(--line);background:#0a111c;color:var(--txt);font:15px system-ui}
@@ -63,7 +64,7 @@ label{display:block;font:700 11px var(--mono);letter-spacing:.1em;text-transform
 <main>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
 {% block content %}{% endblock %}
-<div class="foot">INVENTAR-QR v1.1.1 · LOKAL · KEINE CLOUD</div>
+<div class="foot">INVENTAR-QR v1.2 · LOKAL · KEINE CLOUD</div>
 </main>
 </body>
 </html>

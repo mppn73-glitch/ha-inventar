@@ -88,7 +88,7 @@ def opts():
         "hauskennung": "INV", "drucker": "keiner", "brother_ip": "", "brother_modell": "QL-820NWB",
         "brother_etikett": "62", "niimbot_device_id": "", "niimbot_breite": 400,
         "niimbot_hoehe": 240, "qr_basis_url": "", "lan_lesezugriff": True,
-        "warnung_tage": 30,
+        "warnung_tage": 30, "archiv_monate": 6,
     }
     try:
         with open(OPTIONS_PATH) as f:
@@ -141,8 +141,35 @@ def _close_db(_exc):
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     conn.executescript(SCHEMA)
+    spalten = {r[1] for r in conn.execute("PRAGMA table_info(items)")}
+    if "archiviert" not in spalten:
+        conn.execute("ALTER TABLE items ADD COLUMN archiviert TEXT")
+    if "archiv_aus" not in spalten:
+        conn.execute("ALTER TABLE items ADD COLUMN archiv_aus INTEGER DEFAULT 0")
     conn.commit()
     conn.close()
+
+
+def archiv_pruefen():
+    """Verschiebt Geraete ins Archiv, sobald die Garantie seit X Monaten vorbei ist."""
+    monate = int(opts().get("archiv_monate", 6))
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    heute = date.today()
+    neu = 0
+    for r in conn.execute("SELECT * FROM items WHERE archiviert IS NULL AND COALESCE(archiv_aus,0)=0"):
+        it = enrich(r)
+        if it["garantie_ende"]:
+            grenze = add_months(date.fromisoformat(it["garantie_ende"]), monate)
+            if heute > grenze:
+                conn.execute("UPDATE items SET archiviert=? WHERE id=?", (heute.isoformat(), it["id"]))
+                conn.execute("INSERT INTO log (zeit, text) VALUES (?, ?)",
+                             (datetime.now().strftime("%Y-%m-%d %H:%M"), f"{it['nr']} ins Archiv verschoben"))
+                neu += 1
+    conn.commit()
+    conn.close()
+    if neu:
+        print(f"[Inventar] {neu} Geraet(e) ins Archiv verschoben", flush=True)
 
 
 def log(text):
@@ -190,6 +217,9 @@ def enrich(row):
                 it["status"] = "aktiv"
         except ValueError:
             pass
+    if it.get("archiviert"):
+        it["status_orig"] = it["status"]
+        it["status"] = "archiv"
     return it
 
 
@@ -266,6 +296,9 @@ def save_upload(fileobj, prefix):
 
 def delete_file(name):
     if name:
+        n = db().execute("SELECT COUNT(*) FROM items WHERE beleg=? OR foto=?", (name, name)).fetchone()[0]
+        if n > 1:
+            return  # Beleg gehoert noch zu einem anderen Artikel
         try:
             os.remove(os.path.join(UPLOAD_DIR, os.path.basename(name)))
         except OSError:
@@ -432,7 +465,7 @@ def sensoren_senden():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     with app.app_context():
-        items = [enrich(r) for r in conn.execute("SELECT * FROM items").fetchall()]
+        items = [enrich(r) for r in conn.execute("SELECT * FROM items WHERE archiviert IS NULL").fetchall()]
     conn.close()
     wert = round(sum(float(i["preis"] or 0) for i in items), 2)
     bald = [i for i in items if i["status"] == "bald"]
@@ -496,13 +529,14 @@ def dashboard():
     q = request.args.get("q", "").strip()
     filt = request.args.get("filter", "")
     rows = db().execute("SELECT * FROM items ORDER BY id DESC").fetchall()
-    items = [enrich(r) for r in rows]
-    alle = list(items)
+    alle_inkl = [enrich(r) for r in rows]
+    alle = [i for i in alle_inkl if i["status"] != "archiv"]
+    items = alle_inkl if filt == "archiv" else list(alle)
     if q:
         ql = q.lower()
         items = [i for i in items if any(ql in str(i.get(k) or "").lower()
                  for k in ("name", "nr", "kategorie", "standort", "haendler", "seriennummer", "notiz"))]
-    if filt in ("aktiv", "bald", "abgelaufen", "keine"):
+    if filt in ("aktiv", "bald", "abgelaufen", "keine", "archiv"):
         items = [i for i in items if i["status"] == filt]
     stats = {
         "anzahl": len(alle),
@@ -511,6 +545,7 @@ def dashboard():
         "bald": sum(1 for i in alle if i["status"] == "bald"),
         "abgelaufen": sum(1 for i in alle if i["status"] == "abgelaufen"),
         "ohne_beleg": sum(1 for i in alle if not i["beleg"]),
+        "archiv": sum(1 for i in alle_inkl if i["status"] == "archiv"),
     }
     naechste = sorted([i for i in alle if i["status"] in ("aktiv", "bald")],
                       key=lambda i: i["rest_tage"])[:5]
@@ -528,6 +563,9 @@ def neu():
             flash("Bitte eine Bezeichnung eingeben.", "fehler")
             return render_template("form.html", it=w, neu=True)
         beleg = save_upload(request.files.get("beleg"), "beleg")
+        vorab = os.path.basename(request.form.get("beleg_datei", ""))
+        if not beleg and vorab and os.path.exists(os.path.join(UPLOAD_DIR, vorab)):
+            beleg = vorab
         foto = save_upload(request.files.get("foto"), "foto")
         cur = db().execute(
             """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
@@ -539,18 +577,38 @@ def neu():
         db().commit()
         item_id = cur.lastrowid
         log(f"{inv_nr(item_id)} erfasst: {w['name']}")
+        weitere = []
+        for name_x, preis_x in zip(request.form.getlist("extra_name"), request.form.getlist("extra_preis")):
+            name_x = name_x.strip()
+            if not name_x:
+                continue
+            try:
+                p_x = float(preis_x.replace(",", ".")) if preis_x.strip() else None
+            except ValueError:
+                p_x = None
+            c2 = db().execute(
+                """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
+                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (name_x, w["kategorie"], w["standort"], w["haendler"], w["kaufdatum"], p_x,
+                 w["garantie_monate"], f"Gleiche Rechnung wie {inv_nr(item_id)}", beleg,
+                 datetime.now().isoformat(timespec="seconds")))
+            weitere.append(c2.lastrowid)
+            log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x}")
+        db().commit()
         it = hole(item_id)
         if request.form.get("sofort_drucken"):
             try:
-                drucke(it)
-                db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (item_id,))
+                for iid in [item_id] + weitere:
+                    drucke(hole(iid))
+                    db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (iid,))
+                    log(f"{inv_nr(iid)} Etikett gedruckt")
                 db().commit()
-                log(f"{it['nr']} Etikett gedruckt")
-                flash(f"{it['nr']} gespeichert und Etikett gedruckt.", "ok")
+                flash(f"{1 + len(weitere)} Artikel gespeichert und Etiketten gedruckt.", "ok")
             except Exception as e:
                 flash(f"{it['nr']} gespeichert, Druck fehlgeschlagen: {e}", "fehler")
         else:
-            flash(f"{it['nr']} gespeichert.", "ok")
+            flash(f"{1 + len(weitere)} Artikel gespeichert ({it['nr']}"
+                  + (f" bis {inv_nr(weitere[-1])}" if weitere else "") + ").", "ok")
         sensoren_async()
         return redirect(f"{g.base}/item/{item_id}")
     vorlage = {"kaufdatum": date.today().isoformat(), "garantie_monate": 24}
@@ -623,6 +681,47 @@ def drucken(item_id):
     return redirect(f"{g.base}/item/{item_id}")
 
 
+@app.route("/scan", methods=["POST"])
+@admin_only
+def scan():
+    import belegleser
+    datei = save_upload(request.files.get("beleg"), "beleg")
+    if not datei:
+        return {"fehler": "Kein Bild empfangen"}, 400
+    pfad = os.path.join(UPLOAD_DIR, datei)
+    if datei.endswith(".pdf"):
+        return {"beleg_datei": datei, "fehler": "PDF kann nicht gelesen werden – bitte Foto verwenden"}
+    try:
+        r = belegleser.lies_beleg(pfad)
+    except Exception as e:
+        print(f"[Inventar] Belegleser-Fehler: {e}", flush=True)
+        return {"beleg_datei": datei, "fehler": "Beleg konnte nicht gelesen werden"}
+    r.pop("text", None)
+    r["beleg_datei"] = datei
+    r["artikel"] = sorted(r["artikel"], key=lambda a: -a["preis"])[:15]
+    print(f"[Inventar] Beleg gelesen: {r['haendler'] or '?'}, {len(r['artikel'])} Artikel, "
+          f"QR={'ja' if r.get('quelle_qr') else 'nein'}", flush=True)
+    return r
+
+
+@app.route("/item/<int:item_id>/archiv", methods=["POST"])
+@admin_only
+def archiv_umschalten(item_id):
+    it = hole(item_id)
+    if it.get("archiviert"):
+        db().execute("UPDATE items SET archiviert=NULL, archiv_aus=1 WHERE id=?", (item_id,))
+        log(f"{it['nr']} aus dem Archiv geholt")
+        flash("Aus dem Archiv geholt – wird nicht mehr automatisch archiviert.", "ok")
+    else:
+        db().execute("UPDATE items SET archiviert=?, archiv_aus=0 WHERE id=?",
+                     (date.today().isoformat(), item_id))
+        log(f"{it['nr']} ins Archiv verschoben")
+        flash("Ins Archiv verschoben.", "ok")
+    db().commit()
+    sensoren_async()
+    return redirect(f"{g.base}/item/{item_id}")
+
+
 @app.route("/item/<int:item_id>/etikett.png")
 def etikett(item_id):
     it = hole(item_id)
@@ -676,6 +775,7 @@ if __name__ == "__main__":
         time.sleep(5)
         while True:  # stuendlich auffrischen (z.B. nach HA-Neustart)
             try:
+                archiv_pruefen()
                 sensoren_senden()
             except Exception as e:  # nie die Schleife sterben lassen
                 print(f"[Inventar] Fehler beim Senden der Sensoren: {e}", flush=True)

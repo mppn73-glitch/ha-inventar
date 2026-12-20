@@ -18,6 +18,19 @@ Läuft komplett lokal auf deinem Home-Assistant-Server, ohne Cloud.
   Die Etiketten heißen dann `H51-00001` bzw. `H27-00001`, so ist sofort klar, wohin ein Gerät gehört.
   Am besten gleich beim ersten Start setzen und danach nicht mehr ändern.
 
+## Rechnung automatisch lesen
+Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cloud:
+- **Händler** (z. B. Eisenstark, MediaMarkt, Hornbach …), **Kaufdatum**, **Artikel mit Preis** und die **Summe**
+- Österreichische Kassenbons haben einen QR-Code der Registrierkasse – daraus kommen Datum und Summe exakt.
+- Mehrere Artikel auf einer Rechnung: Antippen = übernehmen, Häkchen = zusätzlich als eigenes Gerät anlegen
+  (alle bekommen dieselbe Rechnung).
+Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
+
+## Archiv
+- `archiv_monate` (Standard 6): so viele Monate nach Garantie-Ende wandert ein Gerät automatisch ins Archiv.
+- Im Dashboard unter dem Filter **ARCHIV** bleibt alles samt Rechnung abrufbar.
+- Auf der Geräteseite: **Ins Archiv verschieben** bzw. **Aus dem Archiv holen**.
+
 ## Drucker einstellen
 
 ### Brother QL (Netzwerk)

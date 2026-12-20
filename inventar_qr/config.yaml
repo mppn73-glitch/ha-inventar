@@ -1,5 +1,5 @@
 name: "Inventar & Garantie"
-version: "1.1.1"
+version: "1.2.0"
 slug: inventar_qr
 description: "Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick"
 arch:
@@ -29,6 +29,7 @@ options:
   qr_basis_url: "http://homeassistant.local:8099"
   lan_lesezugriff: true
   warnung_tage: 30
+  archiv_monate: 6
 schema:
   hauskennung: match(^[A-Za-z0-9]{1,6}$)
   drucker: list(keiner|brother|niimbot)
@@ -41,3 +42,4 @@ schema:
   qr_basis_url: str?
   lan_lesezugriff: bool
   warnung_tage: int(1,365)
+  archiv_monate: int(0,120)

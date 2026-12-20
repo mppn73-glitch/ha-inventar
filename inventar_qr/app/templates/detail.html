@@ -24,7 +24,7 @@
   <div style="flex:1;min-width:220px">
     <div class="nr">{{ it.nr }}</div>
     <h1>{{ it.name }}</h1>
-    <div style="margin-top:6px"><span class="badge b-{{ it.status }}">{{ {'aktiv':'Garantie aktiv','bald':'Garantie läuft ab','abgelaufen':'Garantie abgelaufen','keine':'keine Garantie erfasst'}[it.status] }}</span></div>
+    <div style="margin-top:6px"><span class="badge b-{{ it.status }}">{{ {'aktiv':'Garantie aktiv','bald':'Garantie läuft ab','abgelaufen':'Garantie abgelaufen','keine':'keine Garantie erfasst','archiv':'Im Archiv seit ' ~ (it.archiviert|datum)}[it.status] }}</span></div>
   </div>
   {% if admin %}
   <div class="actions">
@@ -54,7 +54,7 @@
   <div class="grid" style="align-content:start">
     <div class="panel" style="text-align:center">
       <h2 style="text-align:left">Garantie-Restlaufzeit</h2>
-      {% set c = {'aktiv':'#34d399','bald':'#fbbf24','abgelaufen':'#f87171','keine':'#334155'}[it.status] %}
+      {% set c = {'aktiv':'#34d399','bald':'#fbbf24','abgelaufen':'#f87171','keine':'#334155','archiv':'#a78bfa'}[it.status] %}
       <div class="ring" style="--p:{{ it.fortschritt }};--c:{{ c }}"><div>
         {% if it.rest_tage is not none %}<b style="color:{{ c }}">{{ it.rest_tage if it.rest_tage >= 0 else 0 }}</b><span>TAGE</span>{% else %}<b>—</b><span>KEINE DATEN</span>{% endif %}
       </div></div>
@@ -75,6 +75,9 @@
     </div>
     {% if admin %}
     <div class="panel">
+      <h2>Archiv</h2>
+      <form method="post" action="{{ base }}/item/{{ it.id }}/archiv" style="margin-bottom:14px"><button class="btn">{{ '♻ Aus dem Archiv holen' if it.archiviert else '🗄 Ins Archiv verschieben' }}</button></form>
+      <div class="sub" style="color:var(--dim);font-size:12px;margin-bottom:16px">Automatisch {{ o.archiv_monate }} Monate nach Garantie-Ende.</div>
       <h2>Gefahrenzone</h2>
       <form method="post" action="{{ base }}/item/{{ it.id }}/loeschen" onsubmit="return confirm('{{ it.nr }} samt Beleg endgültig löschen?')"><button class="btn danger">🗑 Endgültig löschen</button></form>
     </div>
