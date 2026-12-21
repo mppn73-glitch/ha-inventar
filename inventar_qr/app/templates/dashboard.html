@@ -52,6 +52,7 @@ tr.row{cursor:pointer}
     </label>
   </form>
   <a class="btn" href="{{ base }}/export.csv">⇩ CSV-Export</a>
+  <button class="btn" id="liveBtn" type="button" onclick="liveUmschalten()">📺 Live-Anzeige: …</button>
   <a class="btn primary big" href="{{ base }}/neu">＋ Neuer Kauf erfassen</a>
 </div>
 
@@ -111,4 +112,13 @@ tr.row{cursor:pointer}
     </div>
   </div>
 </div>
+<script>
+function liveStatus(){let v=null;try{v=localStorage.getItem('inventar_live');}catch(e){}return v;}
+function liveText(){const v=liveStatus(),b=document.getElementById('liveBtn');
+  b.textContent='📺 Live-Anzeige auf diesem Gerät: '+(v==='an'?'AN':v==='aus'?'AUS':'automatisch');
+  b.style.borderColor=v==='an'?'#34d399':v==='aus'?'#f87171':'';}
+function liveUmschalten(){const v=liveStatus(),n=v==='an'?'aus':v==='aus'?null:'an';
+  try{n?localStorage.setItem('inventar_live',n):localStorage.removeItem('inventar_live');}catch(e){}liveText();}
+liveText();
+</script>
 {% endblock %}

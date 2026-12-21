@@ -610,6 +610,11 @@ def neu():
             flash(f"{1 + len(weitere)} Artikel gespeichert ({it['nr']}"
                   + (f" bis {inv_nr(weitere[-1])}" if weitere else "") + ").", "ok")
         sensoren_async()
+        if ENTWURF["zeit"]:
+            import time
+            ENTWURF["zeit"] = time.time()
+            entwurf_senden("gespeichert", {"name": w["name"], "nr": inv_nr(item_id), "anzahl": 1 + len(weitere)})
+            entwurf_aus(12)
         return redirect(f"{g.base}/item/{item_id}")
     vorlage = {"kaufdatum": date.today().isoformat(), "garantie_monate": 24}
     return render_template("form.html", it=vorlage, neu=True)
@@ -679,6 +684,102 @@ def drucken(item_id):
     except Exception as e:
         flash(f"Druck fehlgeschlagen: {e}", "fehler")
     return redirect(f"{g.base}/item/{item_id}")
+
+
+# ---------------------------------------------------------------- Live-Entwurf
+ENTWURF = {"zeit": 0, "foto_quelle": None, "foto_url": None}
+LIVE_DIR = os.environ.get("INVENTAR_LIVE_DIR", "/homeassistant/www/inventar")
+
+
+def entwurf_senden(state, attrs):
+    if not _token():
+        return
+    try:
+        requests.post(f"{HA_API}/states/sensor.inventar_entwurf", timeout=5,
+                      headers={"Authorization": f"Bearer {_token()}"},
+                      json={"state": state, "attributes": {"friendly_name": "Inventar Live-Erfassung",
+                                                           "icon": "mdi:camera-document", **attrs}})
+    except requests.RequestException:
+        pass
+
+
+def entwurf_foto(beleg):
+    """Kopiert das Belegfoto nach /config/www, damit das Wandtablet es anzeigen kann."""
+    if not beleg or beleg == ENTWURF["foto_quelle"]:
+        return ENTWURF["foto_url"]
+    src = os.path.join(UPLOAD_DIR, os.path.basename(beleg))
+    if not os.path.exists(src) or src.endswith(".pdf") or not os.path.isdir(os.path.dirname(LIVE_DIR)):
+        return None
+    os.makedirs(LIVE_DIR, exist_ok=True)
+    for alt in os.listdir(LIVE_DIR):
+        if alt.startswith("entwurf_"):
+            try:
+                os.remove(os.path.join(LIVE_DIR, alt))
+            except OSError:
+                pass
+    name = f"entwurf_{uuid.uuid4().hex[:8]}.jpg"
+    try:
+        img = Image.open(src).convert("RGB")
+        img.thumbnail((1400, 1400))
+        img.save(os.path.join(LIVE_DIR, name), "JPEG", quality=80)
+    except Exception:
+        return None
+    ENTWURF["foto_quelle"], ENTWURF["foto_url"] = beleg, f"/local/inventar/{name}"
+    return ENTWURF["foto_url"]
+
+
+def entwurf_aus(nach=0):
+    def los():
+        import time
+        time.sleep(nach)
+        if nach and time.time() - ENTWURF["zeit"] < nach - 0.5:
+            return  # inzwischen neuer Entwurf
+        entwurf_senden("aus", {})
+    threading.Thread(target=los, daemon=True).start()
+
+
+def _entwurf_waechter():
+    import time
+    while True:
+        time.sleep(60)
+        if ENTWURF["zeit"] and time.time() - ENTWURF["zeit"] > 300:
+            ENTWURF["zeit"] = 0
+            entwurf_senden("aus", {})
+
+
+@app.route("/entwurf", methods=["POST"])
+@admin_only
+def entwurf():
+    import time
+    d = request.get_json(silent=True) or {}
+    if d.get("ende"):
+        ENTWURF["zeit"] = 0
+        entwurf_senden("aus", {})
+        return {"ok": True}
+    garantie_ende = None
+    try:
+        if d.get("kaufdatum") and str(d.get("garantie_monate", "")).isdigit():
+            garantie_ende = add_months(date.fromisoformat(d["kaufdatum"]), int(d["garantie_monate"])).isoformat()
+    except ValueError:
+        pass
+    try:
+        preis = float(str(d.get("preis", "")).replace(",", ".")) if str(d.get("preis", "")).strip() else None
+    except ValueError:
+        preis = None
+    artikel = []
+    for a in (d.get("artikel") or [])[:15]:
+        try:
+            artikel.append({"name": str(a.get("name", ""))[:80], "preis": float(a.get("preis") or 0),
+                            "extra": bool(a.get("extra"))})
+        except (TypeError, ValueError, AttributeError):
+            continue
+    geraet = request.headers.get("X-Remote-User-Display-Name") or request.headers.get("X-Remote-User-Name") or ""
+    ENTWURF["zeit"] = time.time()
+    entwurf_senden("aktiv", {
+        "name": str(d.get("name", ""))[:80], "haendler": str(d.get("haendler", ""))[:40], "preis": preis,
+        "kaufdatum": d.get("kaufdatum") or "", "garantie_ende": garantie_ende, "artikel": artikel,
+        "foto": entwurf_foto(d.get("beleg_datei")), "geraet": geraet[:30]})
+    return {"ok": True}
 
 
 KI_ANWEISUNG = (
@@ -943,6 +1044,8 @@ if __name__ == "__main__":
             time.sleep(3600)
 
     threading.Thread(target=_sensor_schleife, daemon=True).start()
+    threading.Thread(target=_entwurf_waechter, daemon=True).start()
+    entwurf_senden("aus", {})
     port = int(os.environ.get("PORT", "8099"))
     try:
         from waitress import serve

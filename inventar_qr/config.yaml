@@ -1,5 +1,5 @@
 name: "Inventar & Garantie"
-version: "1.4.1"
+version: "1.5.0"
 slug: inventar_qr
 description: "Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick"
 arch:
@@ -16,6 +16,7 @@ panel_admin: false
 homeassistant_api: true
 map:
   - media:rw
+  - homeassistant_config:rw
 ports:
   8099/tcp: 8099
 ports_description:
