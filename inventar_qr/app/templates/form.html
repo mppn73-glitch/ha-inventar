@@ -25,7 +25,10 @@
 .art.haupt{border-color:var(--cyan);box-shadow:0 0 12px rgba(34,211,238,.25)}
 .art .n{flex:1}
 .art .p{font-family:var(--mono);color:var(--cyan)}
-.art input{width:20px;height:20px;flex:none}
+.art .mit{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:-6px -8px -6px 0;border-left:1px solid var(--line);font:700 11px var(--mono);color:var(--dim);letter-spacing:.06em;cursor:pointer;white-space:nowrap}
+.art .mit input{appearance:auto;-webkit-appearance:checkbox;width:26px;height:26px;padding:0;margin:0;border:0;background:none;accent-color:#22d3ee;flex:none}
+.art.haupt .mit{opacity:.35}
+.art.extra-an{border-color:#34d39999;background:#34d39910}
 </style>
 {% endblock %}
 {% block content %}
@@ -51,6 +54,7 @@
       <h2 style="margin-top:14px">Erkannte Artikel</h2>
       <div class="sub" style="color:var(--dim);font-size:12px;margin-bottom:8px">Antippen = übernehmen · Häkchen = zusätzlich als eigenes Gerät anlegen</div>
       <div id="artikelListe"></div>
+      <button type="button" class="btn" style="width:100%;justify-content:center;margin-top:6px" onclick="alleAnlegen()">☑ Alle Artikel als eigene Geräte anlegen</button>
     </div>
     <div style="height:14px"></div>
     <h2>Gerätefoto (optional)</h2>
@@ -92,15 +96,17 @@ function hauptSetzen(i){
   HAUPT=i; const a=ARTIKEL[i];
   document.getElementById('fName').value=a.name;
   document.getElementById('fPreis').value=euroTxt(a.preis);
-  document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); if(j===i){c.checked=false;c.disabled=true;}else{c.disabled=false;}});
+  document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); if(j===i){c.checked=false;c.disabled=true;el.classList.remove('extra-an');}else{c.disabled=false;}});
 }
 function liste(){
   const box=document.getElementById('artikelListe'); box.innerHTML='';
   ARTIKEL.forEach((a,i)=>{
     const d=document.createElement('div'); d.className='art';
-    d.innerHTML='<input type="checkbox" title="zusätzlich anlegen"><span class="n"></span><span class="p">€ '+euroTxt(a.preis)+'</span>';
+    d.innerHTML='<span class="n"></span><span class="p">€ '+euroTxt(a.preis)+'</span><label class="mit"><input type="checkbox"><span>AUCH ANLEGEN</span></label>';
     d.querySelector('.n').textContent=a.name;
-    d.querySelector('input').onclick=e=>e.stopPropagation();
+    const lb=d.querySelector('.mit'), cb=d.querySelector('input');
+    lb.onclick=e=>e.stopPropagation();
+    cb.onchange=()=>d.classList.toggle('extra-an',cb.checked);
     d.onclick=()=>hauptSetzen(i);
     box.appendChild(d);
   });
@@ -124,6 +130,9 @@ async function lesen(inp){
     if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel');
     st.className='scanst ok'; st.textContent='✔ Erkannt: '+teile.join(' · ')+(j.quelle_ki?' · KI':' · lokal')+(j.quelle_qr?' · Kassen-QR':'')+' – bitte kurz prüfen.';
   }catch(e){st.className='scanst warn'; st.textContent='⚠ Lesen fehlgeschlagen – bitte Daten selbst eintragen.';}
+}
+function alleAnlegen(){
+  document.querySelectorAll('.art').forEach((el,i)=>{const c=el.querySelector('input'); if(i!==HAUPT){c.checked=true; el.classList.add('extra-an');}});
 }
 function extrasAnhaengen(){
   const form=document.getElementById('kaufForm');
