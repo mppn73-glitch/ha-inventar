@@ -113,6 +113,11 @@ tr.row{cursor:pointer}
   </div>
 </div>
 <script>
+(function(){ // Sprung vom Handy-Cockpit: "Rechnung fotografieren" bzw. "Etikett scannen"
+  let z=null; try{z=localStorage.getItem('inventar_start'); localStorage.removeItem('inventar_start');}catch(e){}
+  if(z==='neu'){ location.replace('{{ base }}/neu'); }
+  else if(z==='scan'){ const l=document.querySelector('#scanForm label'); if(l){ l.style.boxShadow='0 0 0 4px #22d3ee, 0 0 30px #22d3ee'; l.scrollIntoView({block:'center'}); l.insertAdjacentHTML('afterend','<div style="margin-top:6px;color:var(--cyan);font-weight:700">⬆ hier tippen, dann öffnet sich die Kamera</div>'); } }
+})();
 function liveStatus(){let v=null;try{v=localStorage.getItem('inventar_live');}catch(e){}return v;}
 function liveText(){const v=liveStatus(),b=document.getElementById('liveBtn');
   b.textContent='📺 Live-Anzeige auf diesem Gerät: '+(v==='an'?'AN':v==='aus'?'AUS':'automatisch');
