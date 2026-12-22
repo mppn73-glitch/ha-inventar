@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.1.3
+- Akku-/Batteriebetriebene Geräte: Auswahl der Akkuart (NiCd, NiMH, Lithium, LiFePO4, Einwegbatterie, Blei-Gel) mit passendem Pflegehinweis
+
 ## 1.1.2
 - Mängel bekommen eine 🔖 Markierung. Unter den Prüfpunkten steht „Mängelbehebung“: eintragen, was gemacht wurde, wann und von wem, dann „Mangel behoben“
 - Behobene Mängel zählen nicht mehr als offen und stehen in der Mängelliste unter „Behobene Mängel“

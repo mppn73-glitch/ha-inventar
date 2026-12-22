@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlparse
 
 import lage
 
-VERSION = "1.1.2"
+VERSION = "1.1.3"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")

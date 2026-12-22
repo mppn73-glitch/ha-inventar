@@ -2193,6 +2193,21 @@ function runDefects(cat,s,k){
   if(k<0) return [];
   return itemKeys(getSpec(cat)).filter(function(it){ var a=s.vals[it.key]; return a && a[k]==='M'; }).map(function(it){ return it.label; });
 }
+/* Akku-/Batteriearten mit eigenem Pflegehinweis */
+var AKKU=[
+ ['nicd','NiCd (Nickel-Cadmium)','Alle 3 Monate ganz entladen und wieder voll laden (Memory-Effekt); geladen lagern; entlädt sich von selbst, Ladezustand vierteljährlich prüfen.'],
+ ['nimh','NiMH (Nickel-Metallhydrid)','Nicht ganz leer fahren; entlädt sich von selbst, bei Lagerung alle 1–3 Monate nachladen; nur mit passendem Ladegerät laden; Akku auf Erwärmung beim Laden achten.'],
+ ['li','Li-Ion / Li-Po (Lithium)','Nie ganz entladen; bei langer Lagerung etwa halb voll (40–60 %); vor Hitze und direkter Sonne schützen; nicht unter 0 °C laden; bei aufgeblähtem, beschädigtem oder heißem Akku Gerät sofort sperren; nur Original-Ladegerät; Ladezustand vierteljährlich prüfen.'],
+ ['lifepo','LiFePO4 (Lithium-Eisenphosphat)','Robuster als andere Lithium-Akkus, trotzdem nicht tiefentladen; nur passendes Ladegerät; bei Beschädigung oder Aufblähung sperren; Ladezustand vierteljährlich prüfen.'],
+ ['alkali','Einwegbatterie (Alkali)','Ablaufdatum prüfen; Batterien auf Auslaufen und Kontakte auf Korrosion kontrollieren; vorsorglich jährlich tauschen; nur gleiche Sorte und gleich alte Batterien gemeinsam verwenden.'],
+ ['blei','Blei / Blei-Gel','Immer geladen halten, Erhaltungsladung verwenden; nie tiefentladen (sonst Sulfatierung); Gehäuse auf Risse und Auslaufen prüfen.']
+];
+function akkuInfo(id){ for(var i=0;i<AKKU.length;i++) if(AKKU[i][0]===id) return AKKU[i]; return null; }
+function akkuHint(spec,m){
+  var a=akkuInfo(m.akku); if(!a) return spec.hint;
+  return 'Gebrauchshinweis ÖBFV: mindestens 1× jährlich Sichtprüfung; Akku-/Batteriewechsel im Prüfkarteiblatt eintragen; Zubehör kontrollieren. – '+a[1]+': '+a[2];
+}
+function isAkkuSpec(spec,cat){ return /akku|batterie/i.test(String(cat)+' '+(spec.title||'')); }
 /* Mängel mit Markierung: offen, bis eingetragen ist, was gemacht wurde */
 function fixEntry(s,k,key){ return (s.mfix||{})[k+'¦'+key]||null; }
 function openDefects(cat,s,k){
@@ -2717,6 +2732,7 @@ function renderCategoryPanel(panel){
   if(spec.meta==='hkschlauch') metaHtml+=inp('e-hk','Hersteller od. Lieferant',m.hkHerst);
   if(spec.retire) metaHtml+=dinp('e-ret','Längstens auszuscheiden bis',m.retire);
   if(spec.special) metaHtml+=dinp('e-spec',esc(spec.special)+' – nächste fällig am',sheet.special);
+  if(isAkkuSpec(spec,cat)) metaHtml+='<label class="field-grp">Akku-/Batterieart<select id="e-akku"><option value="">– bitte wählen –</option>'+AKKU.map(function(a){ return '<option value="'+a[0]+'"'+(m.akku===a[0]?' selected':'')+'>'+esc(a[1])+'</option>'; }).join('')+'</select></label>';
   metaHtml+='<label class="field-grp">Gerät gesperrt<select id="e-lock"><option value="0">Nein</option><option value="1" '+(sheet.locked?'selected':'')+'>Ja – außer Dienst</option></select></label>';
 
   var colHtml=spec.colFields.map(function(lab,ci){ return '<label class="field-grp">'+esc(lab.replace(/:$/,''))+'<input data-colf="'+ci+'" value="'+esc((sheet.col[ci]||[])[rA]||'')+'" /></label>'; }).join('');
@@ -2762,7 +2778,7 @@ function renderCategoryPanel(panel){
       '<button type="button" id="btn-pick-manual" class="btn-ghost">'+(sheet.manualData?'Ersetzen':'+ PDF / Foto laden')+'</button></div></div>'+
     '<div class="sheet-list" style="margin-bottom:14px;">'+sheets.map(function(s){ var ss=sheetStatus(cat,s); return '<button type="button" class="sheet-item '+(s.id===sheet.id?'active':'')+'" data-sid="'+s.id+'">'+(s.photo?'<img src="'+s.photo+'" alt="" style="float:right;width:40px;height:40px;object-fit:cover;border-radius:6px;margin-left:6px">':'')+'<strong>Blatt '+esc(s.sheetNo)+'</strong> <span class="badge '+ss.cls+'" style="font-size:10px;">'+esc(ss.code)+'</span><br><small style="color:var(--muted);">'+esc(sheetIdent(s)||s.meta.lager||'–')+'</small></button>'; }).join('')+'</div>'+
     '<div class="edit-grid">'+metaHtml+'</div>'+
-    (spec.hint?'<div style="margin:-4px 0 10px;font-size:12px;color:#fcd34d;">'+esc(spec.hint)+'</div>':'')+
+    (spec.hint||isAkkuSpec(spec,cat)?'<div class="akku-hint" style="margin:-4px 0 10px;font-size:12px;color:#fcd34d;">'+(isAkkuSpec(spec,cat)&&akkuInfo(m.akku)?'🔋 ':'')+esc(isAkkuSpec(spec,cat)?akkuHint(spec,m)||'':spec.hint)+'</div>':'')+
     '<div class="run-tabs">'+Array.from({length:RUNS},function(_,k){ return '<button type="button" class="run-tab '+(k===rA?'active':'')+'" data-run="'+k+'">Prüfung '+(k+1)+(sheet.dates[k]?' ('+esc(fmtDate2(sheet.dates[k]))+')':'')+'</button>'; }).join('')+'</div>'+
     '<div class="edit-grid">'+dinp('e-date','Prüfdatum (Prüfung '+(rA+1)+')',sheet.dates[rA])+
       (spec.foot.indexOf('Befund:')>=0?inp('e-find','Befund (z. B. i.O.)',sheet.findings[rA]):'')+
@@ -2776,7 +2792,7 @@ function renderCategoryPanel(panel){
   function sync(){
     var g=function(id){ var e=$(id); return e?e.value:null; };
     var no=g('e-no'); if(no!==null) sheet.sheetNo=no.trim()||sheet.sheetNo;
-    [['e-title','devTitle'],['e-bj','blattJahr'],['e-herst','herst'],['e-lief','lief'],['e-lager','lager'],['e-jahr','jahr'],['e-lfd','lfd'],['e-inv','inv'],['e-ser','ser'],['e-hk','hkHerst'],['e-ret','retire']].forEach(function(p){ var v=g(p[0]); if(v!==null) m[p[1]]=v; });
+    [['e-title','devTitle'],['e-bj','blattJahr'],['e-herst','herst'],['e-lief','lief'],['e-lager','lager'],['e-jahr','jahr'],['e-lfd','lfd'],['e-inv','inv'],['e-ser','ser'],['e-hk','hkHerst'],['e-ret','retire'],['e-akku','akku']].forEach(function(p){ var v=g(p[0]); if(v!==null) m[p[1]]=v; });
     var sp=g('e-spec'); if(sp!==null) sheet.special=sp;
     sheet.locked = g('e-lock')==='1';
     sheet.dates[rA]=g('e-date')||'';
@@ -2785,7 +2801,7 @@ function renderCategoryPanel(panel){
     panel.querySelectorAll('[data-colf]').forEach(function(i){ var ci=i.dataset.colf; if(!sheet.col[ci]) sheet.col[ci]=emptyRuns(); sheet.col[ci][rA]=i.value; });
   }
   function setVal(idx,v){ var k=keys[idx].key; if(!sheet.vals[k]) sheet.vals[k]=emptyRuns(); sheet.vals[k][rA]=v; }
-  panel.querySelectorAll('input,select').forEach(function(el){ if(el.dataset.mt!==undefined) return; el.addEventListener('change',function(){ sync(); saveState(); if(el.id==='e-date'||el.id==='e-lock'||el.id==='e-no') renderCategoryPanel(panel); }); });
+  panel.querySelectorAll('input,select').forEach(function(el){ if(el.dataset.mt!==undefined) return; el.addEventListener('change',function(){ sync(); saveState(); if(el.id==='e-date'||el.id==='e-lock'||el.id==='e-no'||el.id==='e-akku') renderCategoryPanel(panel); }); });
   panel.querySelectorAll('[data-mt]').forEach(function(el){ el.addEventListener('change',function(){ sync(); var t=el.value.trim(); setVal(+el.dataset.mt, t?'t:'+t:''); saveState(); renderCategoryPanel(panel); }); });
   panel.querySelectorAll('[data-mk]').forEach(function(b){ b.onclick=function(){
     sync(); var v=b.dataset.v; var cur=(sheet.vals[keys[+b.dataset.mk].key]||[])[rA]||'';
