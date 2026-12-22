@@ -52,7 +52,8 @@
     <div id="scanStatus" class="scanst" style="display:none"></div>
     <div id="artikelBox" style="display:none">
       <h2 style="margin-top:14px">Erkannte Artikel</h2>
-      <div class="sub" style="color:var(--dim);font-size:12px;margin-bottom:8px">Antippen = übernehmen · Häkchen = zusätzlich als eigenes Gerät anlegen</div>
+      <div id="anzahlHinweis" class="scanst ok" style="display:none;margin:0 0 8px"></div>
+      <div class="sub" style="color:var(--dim);font-size:12px;margin-bottom:8px">Jeder angehakte Artikel bekommt ein eigenes Gerät mit eigenem QR-Etikett. Antippen = Hauptgerät (oben im Formular).</div>
       <div id="artikelListe"></div>
       <button type="button" class="btn" style="width:100%;justify-content:center;margin-top:6px" onclick="alleAnlegen()">☑ Alle Artikel als eigene Geräte anlegen</button>
     </div>
@@ -104,11 +105,11 @@ function liste(){
   const box=document.getElementById('artikelListe'); box.innerHTML='';
   ARTIKEL.forEach((a,i)=>{
     const d=document.createElement('div'); d.className='art';
-    d.innerHTML='<span class="n"></span><span class="p">€ '+euroTxt(a.preis)+'</span><label class="mit"><input type="checkbox"><span>AUCH ANLEGEN</span></label>';
+    d.innerHTML='<span class="n"></span><span class="p">€ '+euroTxt(a.preis)+'</span><label class="mit"><input type="checkbox"><span>EIGENES GERÄT</span></label>';
     d.querySelector('.n').textContent=a.name;
     const lb=d.querySelector('.mit'), cb=d.querySelector('input');
     lb.onclick=e=>e.stopPropagation();
-    cb.onchange=()=>{d.classList.toggle('extra-an',cb.checked); liveSenden();};
+    cb.onchange=()=>{d.classList.toggle('extra-an',cb.checked); zaehlen(); liveSenden();};
     d.onclick=()=>hauptSetzen(i);
     box.appendChild(d);
   });
@@ -126,7 +127,7 @@ async function lesen(inp){
     const h=document.getElementById('fHaendler'); if(j.haendler&&!h.value) h.value=j.haendler;
     if(j.kaufdatum) document.getElementById('fDatum').value=j.kaufdatum;
     ARTIKEL=j.artikel||[]; liste();
-    if(ARTIKEL.length){hauptSetzen(0);}
+    if(ARTIKEL.length){hauptSetzen(0); if(ARTIKEL.length>1) alleAnlegen();}
     else if(j.summe&&!document.getElementById('fPreis').value){document.getElementById('fPreis').value=euroTxt(j.summe);}
     const teile=[]; if(j.haendler) teile.push(j.haendler); if(j.kaufdatum) teile.push(j.kaufdatum.split('-').reverse().join('.'));
     if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel');
@@ -148,7 +149,13 @@ function liveSenden(sofort){
 }
 function alleAnlegen(){
   document.querySelectorAll('.art').forEach((el,i)=>{const c=el.querySelector('input'); if(i!==HAUPT){c.checked=true; el.classList.add('extra-an');}});
-  liveSenden();
+  zaehlen(); liveSenden();
+}
+function zaehlen(){
+  let n=1; document.querySelectorAll('.art').forEach((el,i)=>{if(i!==HAUPT&&el.querySelector('input').checked)n++;});
+  const h=document.getElementById('anzahlHinweis'), b=document.querySelector('#kaufForm button[type=submit]');
+  if(h){h.style.display=ARTIKEL.length>1?'block':'none'; h.textContent='✔ '+n+' von '+ARTIKEL.length+' Artikeln werden als eigene Geräte angelegt – jedes mit eigenem QR-Etikett.';}
+  {% if neu %}if(b) b.textContent=n>1?'⚡ '+n+' Geräte speichern & Etiketten':'⚡ Speichern & Etikett';{% endif %}
 }
 function extrasAnhaengen(){
   const form=document.getElementById('kaufForm');

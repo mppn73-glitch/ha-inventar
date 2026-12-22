@@ -1013,6 +1013,83 @@ def drucker_test():
         return {"ok": False, "text": str(e)}
 
 
+def beleg_lesen(pfad):
+    """Rechnung lesen: zuerst KI, sonst lokal. Kassen-QR korrigiert Datum und Summe."""
+    import belegleser
+    r = ki_lesen(pfad)
+    if r:
+        qr = belegleser.lies_qr(pfad)
+        if qr.get("kaufdatum"):
+            r["kaufdatum"] = qr["kaufdatum"]
+        if qr.get("summe"):
+            r["summe"] = qr["summe"]
+        r["quelle_qr"] = bool(qr)
+    else:
+        r = belegleser.lies_beleg(pfad)
+    r.pop("text", None)
+    r["artikel"] = sorted(r.get("artikel") or [], key=lambda a: -a["preis"])[:15]
+    return r
+
+
+@app.route("/item/<int:item_id>/weitere", methods=["GET", "POST"])
+@admin_only
+def weitere_artikel(item_id):
+    """Weitere Artikel derselben Rechnung als eigene Geraete anlegen."""
+    it = hole(item_id)
+    if not it or not it.get("beleg") or it["beleg"].endswith(".pdf"):
+        flash("Zu diesem Gerät ist keine Rechnung als Foto hinterlegt.", "fehler")
+        return redirect(f"{g.base}/item/{item_id}")
+    if request.method == "POST":
+        neue = []
+        namen = request.form.getlist("name")
+        preise = request.form.getlist("preis")
+        gewaehlt = set(request.form.getlist("wahl"))
+        for i, name_x in enumerate(namen):
+            name_x = name_x.strip()
+            if str(i) not in gewaehlt or not name_x:
+                continue
+            try:
+                p_x = float(preise[i].replace(",", ".")) if preise[i].strip() else None
+            except (ValueError, IndexError):
+                p_x = None
+            c2 = db().execute(
+                """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
+                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (name_x[:80], it["kategorie"], it["standort"], it["haendler"], it["kaufdatum"], p_x,
+                 it["garantie_monate"], f"Gleiche Rechnung wie {it['nr']}", it["beleg"],
+                 datetime.now().isoformat(timespec="seconds")))
+            neue.append(c2.lastrowid)
+            log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x} (gleiche Rechnung wie {it['nr']})")
+        db().commit()
+        gedruckt = 0
+        if neue and request.form.get("sofort_drucken") and opts().get("drucker") != "keiner":
+            for iid in neue:
+                try:
+                    drucke(hole(iid))
+                    db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (iid,))
+                    db().commit()
+                    gedruckt += 1
+                except Exception as e:
+                    flash(f"Druckfehler bei {inv_nr(iid)}: {e}", "fehler")
+                    break
+        sensoren_senden()
+        if neue:
+            flash(f"{len(neue)} weitere Geräte angelegt: {inv_nr(neue[0])} bis {inv_nr(neue[-1])}"
+                  + (f" · {gedruckt} Etiketten gedruckt" if gedruckt else " · Etiketten unter „noch zu drucken“"), "ok")
+        else:
+            flash("Kein Artikel ausgewählt.", "fehler")
+        return redirect(f"{g.base}/")
+    try:
+        r = beleg_lesen(os.path.join(UPLOAD_DIR, it["beleg"]))
+    except Exception as e:
+        print(f"[Inventar] Belegleser-Fehler: {e}", flush=True)
+        r = {"artikel": []}
+    vorhanden = {x["name"].strip().lower() for x in db().execute(
+        "SELECT name FROM items WHERE beleg = ?", (it["beleg"],)).fetchall()}
+    artikel = [dict(a, da=a["name"].strip().lower() in vorhanden) for a in r["artikel"]]
+    return render_template("weitere.html", it=it, artikel=artikel, ki=bool(r.get("quelle_ki")))
+
+
 @app.route("/scan", methods=["POST"])
 @admin_only
 def scan():
@@ -1023,23 +1100,12 @@ def scan():
     pfad = os.path.join(UPLOAD_DIR, datei)
     if datei.endswith(".pdf"):
         return {"beleg_datei": datei, "fehler": "PDF kann nicht gelesen werden – bitte Foto verwenden"}
-    r = ki_lesen(pfad)
-    if r:
-        qr = belegleser.lies_qr(pfad)  # Kassen-QR ist immer exakt
-        if qr.get("kaufdatum"):
-            r["kaufdatum"] = qr["kaufdatum"]
-        if qr.get("summe"):
-            r["summe"] = qr["summe"]
-        r["quelle_qr"] = bool(qr)
-    else:
-        try:
-            r = belegleser.lies_beleg(pfad)
-        except Exception as e:
-            print(f"[Inventar] Belegleser-Fehler: {e}", flush=True)
-            return {"beleg_datei": datei, "fehler": "Beleg konnte nicht gelesen werden"}
-    r.pop("text", None)
+    try:
+        r = beleg_lesen(pfad)
+    except Exception as e:
+        print(f"[Inventar] Belegleser-Fehler: {e}", flush=True)
+        return {"beleg_datei": datei, "fehler": "Beleg konnte nicht gelesen werden"}
     r["beleg_datei"] = datei
-    r["artikel"] = sorted(r["artikel"], key=lambda a: -a["preis"])[:15]
     print(f"[Inventar] Beleg gelesen ({'KI ' + r['quelle_ki'] if r.get('quelle_ki') else 'lokal'}): "
           f"{r['haendler'] or '?'}, {len(r['artikel'])} Artikel, QR={'ja' if r.get('quelle_qr') else 'nein'}", flush=True)
     return r

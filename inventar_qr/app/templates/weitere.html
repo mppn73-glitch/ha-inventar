@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Weitere Artikel · {{ it.nr }}{% endblock %}
+{% block head %}
+<style>
+.wa{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#0a111c}
+.wa input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:28px;height:28px;accent-color:#22d3ee;flex:none}
+.wa .t{flex:1;display:grid;gap:6px}
+.wa .t input{width:100%}
+.wa .pr{width:110px;flex:none}
+.wa.da{opacity:.55}
+</style>
+{% endblock %}
+{% block content %}
+<a class="btn" href="{{ base }}/item/{{ it.id }}">← {{ it.nr }}</a>
+<h1 style="margin:14px 0 4px">Weitere Artikel anlegen</h1>
+<div class="sub" style="color:var(--dim);margin-bottom:14px">Rechnung von {{ it.haendler or '?' }} · {{ it.kaufdatum|datum if it.kaufdatum else '' }} {% if ki %}· gelesen mit KI{% endif %}</div>
+{% if not artikel %}
+<div class="panel" style="color:var(--warn)">⚠ Auf der Rechnung wurden keine Artikel erkannt.</div>
+{% else %}
+<form method="post" class="panel" onsubmit="this.querySelector('button[type=submit]').disabled=true">
+  {% for a in artikel %}
+  <label class="wa{{ ' da' if a.da }}">
+    <input type="checkbox" name="wahl" value="{{ loop.index0 }}" {{ '' if a.da else 'checked' }}>
+    <span class="t"><input name="name" value="{{ a.name }}">{% if a.da %}<span class="sub" style="color:var(--dim);font-size:12px">schon angelegt</span>{% endif %}</span>
+    <input class="pr mono" name="preis" value="{{ '%.2f'|format(a.preis)|replace('.', ',') }}" inputmode="decimal">
+  </label>
+  {% endfor %}
+  <div class="sub" style="color:var(--dim);font-size:12px;margin:6px 0 12px">Händler, Kaufdatum, Garantie, Kategorie und Standort werden von {{ it.nr }} übernommen. Namen kannst du hier noch anpassen.</div>
+  {% if o.drucker != 'keiner' %}<label class="chk" style="margin-bottom:12px"><input type="checkbox" name="sofort_drucken" value="1" checked> <span>Etiketten sofort drucken</span></label>{% endif %}
+  <button class="btn primary big" type="submit">➕ Ausgewählte als eigene Geräte anlegen</button>
+</form>
+{% endif %}
+{% endblock %}
