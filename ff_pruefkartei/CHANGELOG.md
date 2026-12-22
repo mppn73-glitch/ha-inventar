@@ -1,5 +1,10 @@
 # Änderungen
 
+## 1.2.1
+- Standorte (Verwaltung → 📍 Standorte): Feuerwehrhaus mit Allgemein, Fahrzeughalle, Gemeinschaftsraum, Versammlungsraum, Küche; Fahrzeuge HLF1 und MTF – frei änderbar
+- Inventar nach Standort gegliedert, Standort direkt beim Gerät umstellbar, mit Verlauf (wann, von wo nach wo, von wem)
+- Lagerungsort auf den Prüfkarteiblättern mit Standort-Vorschlägen
+
 ## 1.2.0
 - Neue Bedienung mit Reitern: Start, Prüfkarteiblätter, Mängel, Fällig, Kalender, Einsatz & Lage, Inventar, Verwaltung
 - Eigener Reiter „Prüfkarteiblätter“ mit Kacheln, Suche und Status je Geräteart
