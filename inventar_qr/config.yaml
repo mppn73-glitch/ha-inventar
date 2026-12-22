@@ -1,5 +1,5 @@
 name: "Inventar & Garantie"
-version: "1.5.1"
+version: "1.6.0"
 slug: inventar_qr
 description: "Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick"
 arch:

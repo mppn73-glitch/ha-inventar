@@ -64,7 +64,78 @@ label{display:block;font:700 11px var(--mono);letter-spacing:.1em;text-transform
 <main>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
 {% block content %}{% endblock %}
-<div class="foot">INVENTAR-QR v1.4 · DATEN LOKAL GESPEICHERT</div>
+<div class="foot">INVENTAR-QR v1.6 · DATEN LOKAL GESPEICHERT</div>
 </main>
+<!-- Eingebaute Kamera (v1.6): ersetzt die Kamera-App, wenn die Seite über https läuft -->
+<style>
+#lcam{position:fixed;inset:0;z-index:9999;background:#000;display:none;flex-direction:column}
+#lcam.an{display:flex}
+#lcam video{flex:1;width:100%;height:100%;object-fit:cover;min-height:0}
+#lcam .rahmen{position:absolute;inset:12% 8% 22%;border:2px solid #22d3ee;border-radius:14px;box-shadow:0 0 0 100vmax #0007,0 0 24px #22d3ee88;pointer-events:none}
+#lcam.qr .rahmen{inset:auto;width:62vmin;height:62vmin;left:50%;top:42%;transform:translate(-50%,-50%)}
+#lcam .linie{position:absolute;left:0;right:0;height:2px;background:#22d3ee;box-shadow:0 0 12px #22d3ee;animation:lscan 2s linear infinite}
+@keyframes lscan{0%{top:0}100%{top:100%}}
+#lcam .txt{position:absolute;top:18px;left:0;right:0;text-align:center;color:#e6f6ff;font:700 15px var(--mono,monospace);letter-spacing:.08em;text-shadow:0 1px 4px #000}
+#lcam .leiste{position:absolute;bottom:0;left:0;right:0;height:22%;display:flex;align-items:center;justify-content:space-around;background:linear-gradient(#0000,#000c)}
+#lcam .ausl{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#22d3ee;box-shadow:0 0 24px #22d3ee}
+#lcam .ausl:active{transform:scale(.92)}
+#lcam .neben{min-width:90px;padding:12px 16px;border-radius:12px;border:1px solid #ffffff44;background:#0008;color:#fff;font-weight:700;font-size:15px}
+#lcam .blitz{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+</style>
+<div id="lcam"><video playsinline muted autoplay></video><div class="rahmen"><span class="linie"></span></div>
+<div class="txt"></div><div class="blitz"></div>
+<div class="leiste"><button type="button" class="neben" data-a="weg">✕ Abbruch</button><button type="button" class="ausl" data-a="foto" aria-label="Auslösen"></button><button type="button" class="neben" data-a="licht" style="visibility:hidden">🔦 Licht</button></div></div>
+<script>
+(function(){
+  const BASE_CAM={{ base|tojson }};
+  const kann=window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.DataTransfer;
+  if(!kann) return;  // ohne https: alte Kamera-App wie bisher
+  const box=document.getElementById('lcam'),vid=box.querySelector('video'),txt=box.querySelector('.txt'),lichtBtn=box.querySelector('[data-a=licht]');
+  let strom=null,ziel=null,qrTimer=null,licht=false;
+  function stop(){ if(qrTimer){clearInterval(qrTimer);qrTimer=null;} if(strom){strom.getTracks().forEach(t=>t.stop());strom=null;} box.classList.remove('an','qr'); }
+  async function start(inp){
+    ziel=inp; const qr=inp.name==='etikett';
+    box.classList.add('an'); box.classList.toggle('qr',qr);
+    txt.textContent=qr?'QR-ETIKETT IN DEN RAHMEN HALTEN':'RECHNUNG IN DEN RAHMEN · AUSLÖSEN';
+    try{
+      strom=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}}});
+    }catch(e){ stop(); alert('Kamera nicht erlaubt. Bitte der Home-Assistant-App den Kamera-Zugriff erlauben (Android-Einstellungen → Apps → Home Assistant → Berechtigungen → Kamera).'); return; }
+    vid.srcObject=strom; await vid.play().catch(()=>{});
+    const tr=strom.getVideoTracks()[0], cap=tr.getCapabilities?tr.getCapabilities():{};
+    lichtBtn.style.visibility=cap.torch?'visible':'hidden'; licht=false;
+    if(qr&&'BarcodeDetector' in window){
+      try{
+        const det=new BarcodeDetector({formats:['qr_code']});
+        qrTimer=setInterval(async()=>{
+          if(vid.readyState<2) return;
+          try{ const r=await det.detect(vid); const t=r.map(x=>x.rawValue).find(v=>v&&!v.startsWith('_R1'));
+            if(t){ stop(); if(navigator.vibrate) navigator.vibrate(80); location.href=BASE_CAM+'/finden?nr='+encodeURIComponent(t); } }catch(e){}
+        },300);
+        txt.textContent='QR-ETIKETT IN DEN RAHMEN HALTEN · ERKENNT AUTOMATISCH';
+      }catch(e){}
+    }
+  }
+  function foto(){
+    if(!strom||!ziel) return;
+    const c=document.createElement('canvas'); c.width=vid.videoWidth; c.height=vid.videoHeight;
+    c.getContext('2d').drawImage(vid,0,0);
+    const bl=box.querySelector('.blitz'); bl.style.opacity=.8; setTimeout(()=>bl.style.opacity=0,120);
+    c.toBlob(b=>{
+      const f=new File([b],'kamera_'+Date.now()+'.jpg',{type:'image/jpeg'});
+      const dt=new DataTransfer(); dt.items.add(f); const inp=ziel; stop();
+      inp.files=dt.files; inp.dispatchEvent(new Event('change',{bubbles:true}));
+    },'image/jpeg',0.9);
+  }
+  box.addEventListener('click',e=>{const a=e.target.closest('[data-a]'); if(!a) return; const w=a.dataset.a;
+    if(w==='weg') stop(); else if(w==='foto') foto();
+    else if(w==='licht'&&strom){ licht=!licht; strom.getVideoTracks()[0].applyConstraints({advanced:[{torch:licht}]}).catch(()=>{}); }});
+  document.addEventListener('click',e=>{
+    const inp=e.target.closest('input[type=file][capture]'); if(!inp) return;
+    e.preventDefault(); start(inp);
+  },true);
+  document.querySelectorAll('input[type=file][capture]').forEach(i=>{const l=i.closest('label'); const s=l&&l.querySelector('.s'); if(s&&/Kamera/.test(s.textContent)) s.textContent='Eingebaute Kamera · bleibt in der App';});
+  window.addEventListener('pagehide',stop);
+})();
+</script>
 </body>
 </html>
