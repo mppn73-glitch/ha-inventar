@@ -42,7 +42,48 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pin-display{font-size:26px;letter-spacing:.38em;text-align:center;padding:12px;margin-bottom:12px;background:#090e17;border-radius:10px;border:1px solid var(--border)}
 .numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .numpad button{padding:15px;font-size:20px}
-.app-shell{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 58px)}
+.app-shell{display:block;min-height:calc(100vh - 58px)}
+.tabs{position:sticky;top:0;z-index:20;display:flex;align-items:stretch;gap:4px;padding:6px 10px;background:#0e1624;border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;display:flex;align-items:center;gap:6px;padding:9px 13px;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--text);font-size:14px;font-weight:600;white-space:nowrap;position:relative}
+.tab i{font-style:normal;font-size:17px}
+.tab.active{background:rgba(220,38,38,.18);border-color:rgba(248,113,113,.55)}
+.tab .count-tag{margin-left:2px}
+.tab-user{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none;font-size:13px;padding-left:10px}
+.tab-user button{padding:7px 11px;font-size:13px}
+main{padding:14px;max-width:1500px;margin:0 auto;overflow-x:hidden}
+.st-row>*,.st-kpis>*{min-width:0}
+.st-search input{min-width:0}
+@media (max-width:760px){.tabs{position:fixed;top:auto;bottom:0;left:0;right:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));gap:0;border-top:1px solid var(--border);border-bottom:0}
+ .tab{flex-direction:column;gap:1px;padding:5px 9px;font-size:10px;font-weight:600}.tab i{font-size:20px}.tab .count-tag{position:absolute;top:0;right:2px;font-size:9px;padding:0 4px}
+ .tab-user{margin-left:0;padding:0 4px;gap:4px}.tab-user .tu-name{display:none}.tab-user button{padding:6px 8px}.tab-user .tu-t{display:none}
+ main{padding:10px 8px 84px}#toast,.toast{bottom:76px!important}}
+.ro-banner{border:1px solid #f59e0b;background:rgba(245,158,11,.14);color:var(--text);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-weight:600}
+button.ro,input.ro,select.ro,textarea.ro{opacity:.45;cursor:not-allowed}
+.login-users{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.back-link{background:transparent;border:0;color:#93c5fd;font-weight:600;padding:4px 0;margin-bottom:6px;font-size:14px}
+.bl-h{margin:16px 0 8px}
+.bl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.bl-grid.small{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.bl-tile{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:12px;border-radius:12px;border:1px solid var(--border);background:rgba(148,163,184,.06);color:inherit;font:inherit;min-height:84px}
+.bl-tile:hover{border-color:#64748b}
+.bl-tile.good{border-left:4px solid #16a34a}.bl-tile.warn{border-left:4px solid #f59e0b}.bl-tile.bad{border-left:4px solid #dc2626}
+.bl-ic{font-size:26px;line-height:1}
+.bl-tx{display:flex;flex-direction:column;gap:3px;min-width:0}.bl-tx strong{font-size:14px;line-height:1.25}.bl-tx small{color:var(--muted);font-size:12px}
+.bl-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.bl-badges .badge{font-size:10px}
+.bl-more{margin-top:18px}.bl-more summary{cursor:pointer;font-weight:700;padding:8px 0;color:var(--muted)}
+.uf-kats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;max-height:260px;overflow:auto;padding:6px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px}
+.uf-kats label{display:flex;gap:6px;align-items:flex-start}
+.st-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.st-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:16px;border-radius:14px;border:1px solid var(--border);color:#fff;font:inherit;text-align:left;min-height:104px}
+.st-kpi b{font-size:38px;line-height:1;font-weight:900}.st-kpi span{font-size:14px;font-weight:600;opacity:.95;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.st-kpi.red{background:linear-gradient(135deg,#b91c1c,#7f1d1d)}.st-kpi.amber{background:linear-gradient(135deg,#b45309,#78350f)}.st-kpi.green{background:linear-gradient(135deg,#15803d,#14532d)}.st-kpi.blue{background:linear-gradient(135deg,#1d4ed8,#1e3a8a)}
+.st-row{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}
+.st-row h3{margin:0 0 10px}
+.st-search,.st-recent{border:1px solid var(--border);border-radius:14px;padding:14px;background:rgba(148,163,184,.05)}
+.st-rec{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 6px;background:transparent;border:0;border-bottom:1px solid var(--border);color:inherit;font:inherit}
+.st-rec>span:first-child{font-size:22px}.st-rec>span:nth-child(2){flex:1;display:flex;flex-direction:column;min-width:0}.st-rec small{color:var(--muted);font-size:12px}
+@media (max-width:760px){.st-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.st-row{grid-template-columns:1fr}.st-kpi b{font-size:30px}}
 @media (max-width:900px){.app-shell{grid-template-columns:1fr}aside{max-height:none}}
 aside{background:#0e1624;border-right:1px solid var(--border);padding:14px;display:flex;flex-direction:column;gap:6px}
 .nav-btn,.cat-btn{width:100%;text-align:left;background:transparent;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}
@@ -449,9 +490,8 @@ body.tv{background:#000;overflow:hidden}
   </div>
   <div class="login-grid">
     <div class="card">
-      <h2 style="margin-top:0;">Berechtigung wählen</h2>
-      <button id="role-cmd" class="role-btn active" type="button"><strong>Kommandant / Administrator</strong><br><small style="color:var(--muted);">Alles inkl. Löschen, Einstellungen &amp; Backups</small></button>
-      <button id="role-sd" class="role-btn" type="button"><strong>Sachdienst / Gerätewart</strong><br><small style="color:var(--muted);">Prüfungen eintragen, Inventar pflegen, drucken</small></button>
+      <h2 style="margin-top:0;">Wer bist du?</h2>
+      <div id="login-users" class="login-users"></div>
       <div id="login-status" style="color:#fca5a5;min-height:24px;margin-top:6px;"></div>
     </div>
     <div class="card">
@@ -469,25 +509,24 @@ body.tv{background:#000;overflow:hidden}
 
 <section id="tv-screen" class="hidden"></section>
 <section id="app-screen" class="app-shell hidden">
-  <aside>
-    <div id="active-user-box" class="card" style="padding:12px;"></div>
-    <button id="nav-desktop" class="nav-btn" type="button"><span>🏠 Startseite</span></button>
-    <button id="nav-due" class="nav-btn" type="button"><span>📅 Fälligkeiten</span><span id="nav-due-count" class="count-tag">0</span></button>
-    <button id="nav-kalender" class="nav-btn" type="button"><span>🗓 Kalender</span></button>
-    <button id="nav-lage" class="nav-btn" type="button"><span>🚨 Einsatz &amp; Lage</span><span id="nav-lage-tag" class="count-tag hidden">!</span></button>
-    <button id="nav-overview" class="nav-btn" type="button"><span>⚠ Mängelübersicht</span><span id="nav-defect-count" class="count-tag">0</span></button>
-    <button id="nav-inventory" class="nav-btn" type="button"><span>📦 Inventar &amp; Garantie</span><span id="nav-inv-count" class="count-tag">0</span></button>
-    <button id="nav-categories" class="nav-btn" type="button"><span>⚙ Kategorien</span></button>
-    <button id="nav-settings" class="nav-btn" type="button"><span>🔧 Einstellungen</span></button>
-    <hr style="width:100%;border-color:var(--border);margin:4px 0;" />
-    <input id="cat-filter" type="search" placeholder="Prüfkarteiblatt suchen …" />
-    <div id="category-list"></div>
-    <hr style="width:100%;border-color:var(--border);" />
-    <button id="btn-export" type="button">💾 Backup speichern</button>
-    <button id="btn-import" type="button">📂 Backup laden</button>
-    <input id="import-file" type="file" accept=".json,application/json" class="hidden" />
-    <button id="btn-logout" type="button">Abmelden / Sperren</button>
-  </aside>
+  <nav id="tabs" class="tabs">
+    <button id="nav-desktop" class="tab" type="button"><i>🏠</i><span>Start</span></button>
+    <button id="nav-blaetter" class="tab" type="button"><i>📋</i><span>Prüfkarteiblätter</span></button>
+    <button id="nav-overview" class="tab" type="button"><i>🛠</i><span>Mängel</span><b id="nav-defect-count" class="count-tag">0</b></button>
+    <button id="nav-due" class="tab" type="button"><i>⏰</i><span>Fällig</span><b id="nav-due-count" class="count-tag">0</b></button>
+    <button id="nav-kalender" class="tab" type="button"><i>🗓</i><span>Kalender</span></button>
+    <button id="nav-lage" class="tab" type="button"><i>🚨</i><span>Einsatz &amp; Lage</span><b id="nav-lage-tag" class="count-tag hidden">!</b></button>
+    <button id="nav-inventory" class="tab" type="button"><i>📦</i><span>Inventar</span><b id="nav-inv-count" class="count-tag">0</b></button>
+    <button id="nav-verwaltung" class="tab" type="button"><i>⚙</i><span>Verwaltung</span></button>
+    <div id="active-user-box" class="tab-user"></div>
+  </nav>
+  <div class="hidden" aria-hidden="true">
+    <button id="nav-categories" type="button"></button><button id="nav-settings" type="button"></button>
+    <input id="cat-filter" type="search" /><div id="category-list"></div>
+    <button id="btn-export" type="button"></button><button id="btn-import" type="button"></button>
+    <input id="import-file" type="file" accept=".json,application/json" />
+    <button id="btn-logout" type="button"></button>
+  </div>
   <main><div id="backup-warn" class="warn-box hidden"></div><div id="main-panel" class="card"></div></main>
 </section>
 
@@ -1964,6 +2003,7 @@ function normalizeState(p){
   s.invCounter = Math.max(Number(s.invCounter)||0, maxInvNo(s.inventory));
   if(!Array.isArray(s.kontroll)) s.kontroll=[];
   if(!s.termine||typeof s.termine!=='object'||Array.isArray(s.termine)) s.termine={};
+  ensureUsers(s);
   if(s.einsatz&&typeof s.einsatz!=='object') s.einsatz=null;
   if(!s.activeSheet||typeof s.activeSheet!=='object') s.activeSheet={};
   return s;
@@ -1988,16 +2028,16 @@ function idbGet(){ return openDb().then(function(db){ return new Promise(functio
 function idbPut(val){ return openDb().then(function(db){ return new Promise(function(res,rej){ var t=db.transaction(DB_STORE,'readwrite'); t.objectStore(DB_STORE).put(val,DB_KEY); t.oncomplete=function(){res();}; t.onerror=function(){rej(t.error);}; t.onabort=function(){rej(t.error);}; }); }); }
 var useLs = false, saveTimer = null;
 /* ======================= SERVER-BETRIEB (Home-Assistant-Add-on) ======================= */
-var SRV = { on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false };
+var SRV = { tok:(function(){ try{ return localStorage.getItem('ff_tok')||''; }catch(_){ return ''; } })(), needLogin:false, on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false };
 var UI_KEYS = ['activeCategory','activeView','activeSheet','lastSaved'];
-var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz'];
+var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz','users'];
 var URLQ = new URLSearchParams(location.search);
 var TVMODE = URLQ.has('tv') || /\/tv\/?$/.test(location.pathname);
 function srvKey(){ if(SRV.key) return SRV.key; var k=URLQ.get('key'); if(!k){ try{ k=localStorage.getItem('ff_key')||''; }catch(_){ k=''; } } SRV.key=k||''; return SRV.key; }
 function api(path, body, timeoutMs){
   var ctl = window.AbortController ? new AbortController() : null;
   var t = ctl ? setTimeout(function(){ ctl.abort(); }, timeoutMs||30000) : null;
-  var opt = { method: body?'POST':'GET', headers:{ 'X-FF-Key': srvKey() }, cache:'no-store' };
+  var opt = { method: body?'POST':'GET', headers:{ 'X-FF-Key': srvKey(), 'X-FF-Token': SRV.tok||'' }, cache:'no-store' };
   if(body){ opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body); }
   if(ctl) opt.signal=ctl.signal;
   return fetch('api/'+path, opt).then(function(r){ if(t) clearTimeout(t); if(r.status===401){ var e=new Error('401'); e.code=401; throw e; } return r.json(); });
@@ -2053,6 +2093,7 @@ function adoptServerState(srvState, extraPatches){
   if(extraPatches&&extraPatches.length) applyPatchJS(ns, extraPatches);
   UI_KEYS.forEach(function(k){ if(keep[k]!==undefined) ns[k]=keep[k]; });
   state=ns;
+  refreshCur(); if(!$('login-screen').classList.contains('hidden')) renderLoginUsers();
   rerenderSafe();
 }
 function rerenderSafe(){
@@ -2069,6 +2110,7 @@ function setNet(ok, msg){
 }
 function srvFlush(){
   if(SRV.inflight){ SRV.again=true; return; }
+  if(!SRV.needInit && (SRV.needLogin || !CUR)) return;   /* erst nach der Anmeldung übertragen */
   var cur=units(state), patches=diffUnits(SRV.base||{}, cur);
   if(!patches.length && !SRV.needInit){ setNet(true); return; }
   SRV.inflight=true;
@@ -2076,7 +2118,9 @@ function srvFlush(){
   if(SRV.needInit){ var init=clone(state); UI_KEYS.forEach(function(k){ delete init[k]; }); body={ init:init, patches:[] }; }
   api('patch', body, 60000).then(function(res){
     SRV.inflight=false;
+    if(res.login){ needRelogin(); return; }
     if(res.error && !res.state){ throw new Error(res.error); }
+    if(res.abgelehnt) toast('Einige Änderungen wurden nicht übernommen – dafür fehlt dir die Berechtigung', true);
     SRV.needInit=false; SRV.rev=res.rev;
     var srvU=units(res.state), now=units(state);
     var extra=diffUnits(cur, now);                       /* Änderungen während des Sendens */
@@ -2173,8 +2217,8 @@ function updateStorageInfo(){
 
 /* ---------- Rollen ---------- */
 var role = 'cmd', pinBuffer='';
-function isCmd(){ return role==='cmd'; }
-function userName(){ return isCmd() ? 'Kommandant / Administrator' : 'Sachdienst / Gerätewart'; }
+function isCmd(){ return !!CUR && (CUR.rolle==='admin'||CUR.rolle==='kdt'); }
+function userName(){ return CUR ? CUR.name : ''; }
 
 function toast(msg, err){
   var el=$('toast'); el.textContent=msg; el.classList.toggle('err',!!err); el.classList.remove('hidden');
@@ -2276,8 +2320,7 @@ function updateCounts(){
   $('login-ff-title').textContent=ffName()+' • Prüfkartei';
   $('login-kicker').textContent = SRV.on ? 'Prüfkartei • Server-System' : 'Prüfkartei • Offline-System';
   $('brand-title').textContent=ffName().toUpperCase()+' • PRÜFKARTEI';
-  var dflt = state.settings.pinCmd==='000' && state.settings.pinSd==='000';
-  $('login-sub').textContent = (state.settings.ffAddr||'') + ' · ' + BUILTIN.length + ' Original-Prüfkarteiblätter (ÖBFV)' + (dflt ? ' · Start-PIN: 000 (bitte unter Einstellungen ändern)' : '');
+  $('login-sub').textContent = (state.settings.ffAddr||'') + ' · ' + BUILTIN.length + ' Original-Prüfkarteiblätter (ÖBFV)';
   updateBackupWarn();
 }
 function updateBackupWarn(){
@@ -2511,12 +2554,16 @@ function sigModal(title, initial, cb){
    ANSICHTEN
    ====================================================================== */
 function renderApp(){
-  $('active-user-box').innerHTML='<strong>'+esc(userName())+'</strong><br><small style="color:var(--muted);">'+esc(ffName())+'</small>';
-  ['desktop','due','kalender','lage','overview','inventory','categories','settings'].forEach(function(v){ $('nav-'+v).classList.toggle('active', state.activeView===v); });
-  $('nav-categories').classList.toggle('hidden',!isCmd()); $('nav-settings').classList.toggle('hidden',!isCmd()); $('btn-import').classList.toggle('hidden',!isCmd());
-  renderSidebarCats();
-  var p=$('main-panel'); var v=state.activeView;
-  if(v==='desktop') renderDesktop(p); else if(v==='inventory') renderInventory(p); else if(v==='overview') renderOverview(p);
+  refreshCur(); if(!CUR) return;
+  $('active-user-box').innerHTML='<span class="tu-name">👤 <strong>'+esc(CUR.name)+'</strong></span><button type="button" class="btn-ghost" id="tu-pin" title="Eigene PIN ändern">🔑</button><button type="button" class="btn-ghost" id="tu-out" title="Abmelden">⏻<span class="tu-t"> Abmelden</span></button>';
+  $('tu-pin').onclick=function(){ pinDialog(CUR_ID); }; $('tu-out').onclick=function(){ doLogout(); };
+  var av=state.activeView; if((av==='categories'||av==='settings')){ state.vwTab=av; av=state.activeView='verwaltung'; }
+  if(av==='verwaltung' && !isCmd() && !canWrite()) av=state.activeView='desktop';
+  var tabOf={category:'blaetter'};
+  ['desktop','blaetter','overview','due','kalender','lage','inventory','verwaltung'].forEach(function(v){ $('nav-'+v).classList.toggle('active', (tabOf[av]||av)===v); });
+  $('nav-verwaltung').classList.toggle('hidden', !canWrite());
+  var p=$('main-panel'); var v=av;
+  if(v==='desktop') renderDesktop(p); else if(v==='blaetter') renderBlaetter(p); else if(v==='verwaltung') renderVerwaltung(p); else if(v==='inventory') renderInventory(p); else if(v==='overview') renderOverview(p);
   else if(v==='due') renderDue(p); else if(v==='kalender') renderKalender(p); else if(v==='lage') renderLage(p); else if(v==='categories') renderCategoriesManager(p); else if(v==='settings') renderSettings(p);
   else renderCategoryPanel(p);
   updateCounts();
@@ -2542,26 +2589,7 @@ function renderSidebarCats(){
 }
 $('cat-filter').oninput=renderSidebarCats;
 
-function renderDesktop(panel){
-  var due=dueList(60), over=dueList(-1), def=defectList();
-  var dueRows=due.slice(0,8).map(function(x){ return '<tr class="click" data-go-cat="'+esc(x.cat)+'" data-go-sid="'+x.sheet.id+'"><td>'+esc(x.cat)+'</td><td>Blatt '+esc(x.sheet.sheetNo)+(sheetIdent(x.sheet)?' · '+esc(sheetIdent(x.sheet)):'')+'</td><td>'+esc(x.due.what)+'</td><td><span class="badge '+dueClass(x.due)+'">'+esc(dueText(x.due))+'</span></td></tr>'; }).join('');
-  panel.innerHTML=
-    '<div class="hero-banner js-hero-bg"><div class="hero-overlay"><div><div class="hero-kicker">Prüfkartei</div><h2 style="margin:0;font-size:26px;">'+esc(ffName())+'</h2><div style="color:#cbd5e1;font-size:14px;">'+esc(state.settings.ffAddr||'')+' · '+BUILTIN.length+' Original-Prüfkarteiblätter</div></div></div></div>'+
-    '<div class="tile-grid">'+
-      '<button type="button" class="desktop-tile" data-view="due"><span class="tile-title">📅 Fälligkeiten</span><span class="tile-sub">'+over.length+' überfällig · '+(due.length-over.length)+' in den nächsten 60 Tagen</span></button>'+
-      '<button type="button" class="desktop-tile" data-view="kalender"><span class="tile-title">🗓 Kalender</span><span class="tile-sub">'+(function(){ var u=upcoming(1,60)[0]; return u?'Nächster Termin: '+esc(fmtTag(u.datum))+' – '+esc(u.titel):'Übungen, Sitzungen und Prüftermine'; })()+'</span></button>'+
-      '<button type="button" class="desktop-tile" data-view="lage"><span class="tile-title">🚨 Einsatz &amp; Lage</span><span class="tile-sub">'+(state.einsatz&&state.einsatz.aktiv?'EINSATZ LÄUFT: '+esc(state.einsatz.stichwort):'Wetter, Unwetter, Waldbrandgefahr · Einsatz am Fernseher')+'</span></button>'+
-      '<button type="button" class="desktop-tile" data-view="overview"><span class="tile-title">⚠ Mängelübersicht</span><span class="tile-sub">'+def.length+' Geräte mit Mangel oder gesperrt</span></button>'+
-      '<button type="button" class="desktop-tile" data-view="category"><span class="tile-title">📋 Prüfkarteiblätter</span><span class="tile-sub">'+visibleCats().length+' Vorlagen · Druck im Original-Layout</span></button>'+
-      (SRV.ai?'<button type="button" class="desktop-tile" id="tile-ki"><span class="tile-title">🤖 Gerät per Foto anlegen</span><span class="tile-sub">Foto machen – die KI erkennt Gerät und Typenschild</span></button>':'')+
-      '<button type="button" class="desktop-tile" data-view="inventory"><span class="tile-title">📦 Inventar &amp; Garantie</span><span class="tile-sub">'+state.inventory.length+' Einträge inkl. Fotos &amp; Rechnungen</span></button>'+
-    '</div>'+
-    (due.length ? '<h3 style="margin:22px 0 4px;">Demnächst fällig</h3><table class="inv-table"><thead><tr><th>Prüfkarteiblatt</th><th>Gerät</th><th>Was</th><th>Fällig</th></tr></thead><tbody>'+dueRows+'</tbody></table>' : '<p style="color:var(--muted);margin-top:18px;">Keine Prüfungen in den nächsten 60 Tagen fällig.</p>');
-  applyBackground();
-  panel.querySelectorAll('[data-view]').forEach(function(b){ b.onclick=function(){ go(b.dataset.view); }; });
-  if($('tile-ki')) $('tile-ki').onclick=function(){ kiNewSheet(''); };
-  bindGoRows(panel);
-}
+var _renderCategoryPanel=null, _renderInventory=null;
 function bindGoRows(panel){ panel.querySelectorAll('[data-go-cat]').forEach(function(tr){ tr.onclick=function(){ go('category',tr.dataset.goCat,tr.dataset.goSid); }; }); }
 
 function renderDue(panel){
@@ -2634,15 +2662,13 @@ function renderSettings(panel){
   panel.innerHTML='<h2 style="margin-top:0;">Einstellungen</h2>'+
     '<div class="edit-grid"><label class="field-grp">Name der Feuerwehr<input id="st-ff" value="'+esc(s.ffName)+'" /></label><label class="field-grp">Adresse (für QR-Etiketten)<input id="st-addr" value="'+esc(s.ffAddr)+'" /></label></div>'+
     '<p style="color:var(--muted);font-size:13px;margin-top:-4px;">Auf den Prüfkarteiblättern steht: <strong style="color:var(--text)">Feuerwehr: '+esc(ffShort())+'</strong></p>'+
-    '<div class="edit-grid"><label class="field-grp">PIN Kommandant<input id="st-pc" type="password" inputmode="numeric" value="'+esc(s.pinCmd)+'" /></label><label class="field-grp">PIN Gerätewart<input id="st-ps" type="password" inputmode="numeric" value="'+esc(s.pinSd)+'" /></label></div>'+
+    '<p style="color:var(--muted);font-size:13px;">PINs und Berechtigungen stellst du unter „👥 Benutzer“ ein.</p>'+
     '<div class="row" style="margin-bottom:18px;"><button type="button" id="st-save" class="btn-green">Speichern</button><button type="button" id="st-bg" class="btn-blue">📷 Foto für Kopfzeile &amp; Startseite</button><button type="button" id="st-bg-rm" class="btn-ghost">Hintergrund entfernen</button></div>'+
     '<h3>Kontrollblatt Prüfkarteiblätter (Kommandant)</h3>'+
     '<div class="row"><input id="k-year" placeholder="Jahr" value="'+new Date().getFullYear()+'" style="width:110px;" /><button type="button" id="k-add" class="btn-green">+ Jahr</button><button type="button" id="k-prev" class="btn-blue">👁 Vorschau / Drucken</button></div>'+
     '<table class="inv-table"><thead><tr><th>Für das Jahr</th><th>Unterschrift</th><th>Aktion</th></tr></thead><tbody>'+kRows+'</tbody></table>';
   $('st-save').onclick=function(){
-    var pc=$('st-pc').value.trim(), ps=$('st-ps').value.trim();
-    if(!/^\d{3,8}$/.test(pc)||!/^\d{3,8}$/.test(ps)) return toast('PIN: 3 bis 8 Ziffern', true);
-    s.ffName=$('st-ff').value.trim()||DEFAULT_FF; s.ffAddr=$('st-addr').value.trim(); s.pinCmd=pc; s.pinSd=ps;
+    s.ffName=$('st-ff').value.trim()||DEFAULT_FF; s.ffAddr=$('st-addr').value.trim();
     saveState('Einstellungen gespeichert'); renderApp();
   };
   $('st-bg').onclick=function(){ $('bg-file-input').click(); };
@@ -2760,7 +2786,7 @@ function renderCategoryPanel(panel){
         if(f.erledigt) return '<div class="mfix ok"><div class="mfix-l">✓ '+esc(it.label||'Leerzeile')+'</div><div class="mfix-t"><strong>Behoben am '+esc(fmtDate2(f.datum))+(f.von?' von '+esc(f.von):'')+':</strong> '+esc(f.txt)+'</div><button type="button" class="btn-ghost" data-mreopen="'+id+'">Wieder öffnen</button></div>';
         return '<div class="mfix"><div class="mfix-l">🔖 '+esc(it.label||'Leerzeile')+'</div>'+
           '<textarea data-mtxt="'+id+'" rows="2" placeholder="Was wurde gemacht? z. B. Gurtband getauscht, Firma XY repariert">'+esc(f.txt||'')+'</textarea>'+
-          '<div class="row" style="gap:8px;flex-wrap:wrap"><label class="field-grp" style="margin:0">Datum<input type="date" data-mdat="'+id+'" value="'+esc(f.datum||todayIso())+'"></label><label class="field-grp" style="margin:0;flex:1">Erledigt von<input data-mvon="'+id+'" value="'+esc(f.von||sheet.names[rA]||'')+'" placeholder="Name"></label>'+
+          '<div class="row" style="gap:8px;flex-wrap:wrap"><label class="field-grp" style="margin:0">Datum<input type="date" data-mdat="'+id+'" value="'+esc(f.datum||todayIso())+'"></label><label class="field-grp" style="margin:0;flex:1">Erledigt von<input data-mvon="'+id+'" value="'+esc(f.von||userName()||sheet.names[rA]||'')+'" placeholder="Name"></label>'+
           '<button type="button" class="btn-green" data-mdone="'+id+'">✓ Mangel behoben</button></div></div>'; }).join('')+
       '<small style="color:var(--muted)">Das Gerät bleibt als „Mangel“ markiert, bis hier eingetragen ist, was gemacht wurde.</small></div>';
   }
@@ -2800,7 +2826,7 @@ function renderCategoryPanel(panel){
     sheet.names[rA]=g('e-name')||'';
     panel.querySelectorAll('[data-colf]').forEach(function(i){ var ci=i.dataset.colf; if(!sheet.col[ci]) sheet.col[ci]=emptyRuns(); sheet.col[ci][rA]=i.value; });
   }
-  function setVal(idx,v){ var k=keys[idx].key; if(!sheet.vals[k]) sheet.vals[k]=emptyRuns(); sheet.vals[k][rA]=v; }
+  function setVal(idx,v){ var k=keys[idx].key; if(!sheet.vals[k]) sheet.vals[k]=emptyRuns(); sheet.vals[k][rA]=v; if(v && !sheet.names[rA] && CUR) sheet.names[rA]=CUR.name; }
   panel.querySelectorAll('input,select').forEach(function(el){ if(el.dataset.mt!==undefined) return; el.addEventListener('change',function(){ sync(); saveState(); if(el.id==='e-date'||el.id==='e-lock'||el.id==='e-no'||el.id==='e-akku') renderCategoryPanel(panel); }); });
   panel.querySelectorAll('[data-mt]').forEach(function(el){ el.addEventListener('change',function(){ sync(); var t=el.value.trim(); setVal(+el.dataset.mt, t?'t:'+t:''); saveState(); renderCategoryPanel(panel); }); });
   panel.querySelectorAll('[data-mk]').forEach(function(b){ b.onclick=function(){
@@ -2871,6 +2897,231 @@ function openManual(sheet,title){
   } else openModal('BEDIENUNGSANLEITUNG',title,'<img class="photo-view" src="'+sheet.manualData+'">','Datei: '+(sheet.manualName||''));
 }
 
+/* ======================= BENUTZER & BERECHTIGUNGEN ======================= */
+var CUR=null, CUR_ID='', LOGIN_SEL='';
+var ROLLEN={admin:'Administrator', kdt:'Kommandant', pruefer:'Gerätewart / Prüfer', lesen:'Nur ansehen'};
+var ROLLEN_TXT={admin:'Alles, auch Benutzer und Einstellungen', kdt:'Alles außer Benutzer · unterschreibt als Kommandant · darf löschen', pruefer:'Prüfungen eintragen, Mängel beheben, Fotos und Termine', lesen:'Sieht alles, kann nichts ändern'};
+function sha256(ascii){
+  function rr(v,a){ return (v>>>a)|(v<<(32-a)); }
+  var mp=Math.pow, maxWord=mp(2,32), result='', words=[], bitLen=ascii.length*8, hash=[], k=[], pc=0, comp={}, i, j;
+  for(var cand=2; pc<64; cand++){ if(!comp[cand]){ for(i=0;i<313;i+=cand) comp[i]=cand; hash[pc]=(mp(cand,.5)*maxWord)|0; k[pc++]=(mp(cand,1/3)*maxWord)|0; } }
+  ascii+='\x80'; while(ascii.length%64-56) ascii+='\x00';
+  for(i=0;i<ascii.length;i++){ j=ascii.charCodeAt(i); if(j>>8) return ''; words[i>>2]|=j<<((3-i)%4)*8; }
+  words[words.length]=((bitLen/maxWord)|0); words[words.length]=bitLen;
+  for(j=0;j<words.length;){ var w=words.slice(j,j+=16), old=hash; hash=hash.slice(0,8);
+    for(i=0;i<64;i++){ var w15=w[i-15], w2=w[i-2], a=hash[0], e=hash[4];
+      var t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash); hash[4]=(hash[4]+t1)|0; }
+    for(i=0;i<8;i++) hash[i]=(hash[i]+old[i])|0; }
+  for(i=0;i<8;i++) for(j=3;j+1;j--){ var b=(hash[i]>>(j*8))&255; result+=((b<16)?0:'')+b.toString(16); }
+  return result;
+}
+function pinHash(uid,pin){ return sha256('ffpk:'+uid+':'+pin); }
+function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(_){ return ''; } }
+function lsSet(k,v){ try{ if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(_){} }
+function ensureUsers(s){
+  if(!s.users||typeof s.users!=='object'||Array.isArray(s.users)) s.users={};
+  if(!Object.keys(s.users).length){
+    var st=s.settings||{};
+    s.users.u_admin={name:'Administrator',rolle:'admin',kats:[],aktiv:true,pinHash:pinHash('u_admin',String(st.pinCmd||'000'))};
+    s.users.u_gw={name:'Gerätewart',rolle:'pruefer',kats:[],aktiv:true,pinHash:pinHash('u_gw',String(st.pinSd||'000'))};
+  }
+  Object.keys(s.users).forEach(function(id){ var u=s.users[id]; if(!u||typeof u!=='object'){ delete s.users[id]; return; } if(!ROLLEN[u.rolle]) u.rolle='pruefer'; if(!Array.isArray(u.kats)) u.kats=[]; if(u.aktiv==null) u.aktiv=true; });
+}
+function isAdmin(){ return !!CUR && CUR.rolle==='admin'; }
+function canWrite(){ return !!CUR && CUR.rolle!=='lesen'; }
+function canEdit(cat){ if(!canWrite()) return false; if(CUR.rolle==='admin'||CUR.rolle==='kdt') return true; return !(CUR.kats||[]).length || CUR.kats.indexOf(cat)>=0; }
+function activeUsers(){ return Object.keys(state.users||{}).filter(function(id){ return state.users[id].aktiv!==false; }).sort(function(a,b){ var o={admin:0,kdt:1,pruefer:2,lesen:3}, x=state.users[a], y=state.users[b]; return (o[x.rolle]-o[y.rolle])||String(x.name).localeCompare(String(y.name)); }); }
+function refreshCur(){ if(CUR_ID && state.users && state.users[CUR_ID]){ CUR=state.users[CUR_ID]; if(CUR.aktiv===false) doLogout('Dein Zugang wurde deaktiviert.'); } }
+
+/* ---- Anmeldung ---- */
+function renderLoginUsers(){
+  var box=$('login-users'); if(!box) return;
+  var ids=activeUsers(); if(!LOGIN_SEL || ids.indexOf(LOGIN_SEL)<0) LOGIN_SEL=lsGet('ff_last_user'); if(ids.indexOf(LOGIN_SEL)<0) LOGIN_SEL='';
+  box.innerHTML=ids.map(function(id){ var u=state.users[id]; return '<button type="button" class="role-btn'+(id===LOGIN_SEL?' active':'')+'" data-uid="'+esc(id)+'"><strong>'+esc(u.name)+'</strong><br><small style="color:var(--muted);">'+esc(ROLLEN[u.rolle])+'</small></button>'; }).join('')||'<p style="color:var(--muted)">Noch keine Benutzer.</p>';
+  box.querySelectorAll('[data-uid]').forEach(function(b){ b.onclick=function(){ LOGIN_SEL=b.dataset.uid; pinBuffer=''; renderPinDots(); $('login-status').textContent=''; renderLoginUsers(); }; });
+}
+function enterApp(uid, stdPin){
+  CUR_ID=uid; CUR=state.users[uid]; lsSet('ff_last_user',uid);
+  $('login-status').textContent=''; state.activeView='desktop';
+  $('login-screen').classList.add('hidden'); $('app-screen').classList.remove('hidden');
+  renderApp();
+  if(stdPin) setTimeout(function(){ toast('Du verwendest noch die Start-PIN 000 – bitte oben bei deinem Namen „PIN ändern“', true); }, 400);
+  if(SRV.on){ SRV.needLogin=false; srvFlush(); }
+}
+function tryLogin(){
+  var uid=LOGIN_SEL, pin=pinBuffer; pinBuffer=''; renderPinDots();
+  if(!uid||!state.users[uid]){ $('login-status').textContent='Bitte zuerst deinen Namen antippen.'; return; }
+  if(!pin){ $('login-status').textContent='Bitte PIN eingeben.'; return; }
+  var h=pinHash(uid,pin);
+  if(SRV.on){
+    $('login-status').textContent='Anmelden …';
+    api('login',{id:uid,pin:pin},15000).then(function(r){
+      if(!r.ok){ $('login-status').textContent=r.error||'Falsche PIN.'; return; }
+      SRV.tok=r.token; lsSet('ff_tok',r.token); lsSet('ff_off_'+uid,h); enterApp(uid, r.standardPin);
+    }).catch(function(e){
+      if(e&&e.code===401){ $('login-status').textContent=''; askKey(); return; }
+      if(lsGet('ff_off_'+uid)===h){ toast('Server nicht erreichbar – Anmeldung offline, Änderungen werden später übertragen'); enterApp(uid, pin==='000'); }
+      else $('login-status').textContent='Server nicht erreichbar. Auf diesem Gerät warst du noch nie angemeldet.';
+    });
+    return;
+  }
+  if(state.users[uid].pinHash===h) enterApp(uid, pin==='000'); else $('login-status').textContent='Falsche PIN.';
+}
+function doLogout(msg){
+  flushSave(); CUR=null; CUR_ID=''; lsSet('ff_tok',''); SRV.tok='';
+  $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden');
+  renderLoginUsers(); applyBackground(); updateCounts(); if(msg) $('login-status').textContent=msg;
+}
+function needRelogin(){ if(TVMODE||!CUR) { SRV.needLogin=true; return; } SRV.needLogin=true; doLogout('Bitte neu anmelden.'); }
+
+/* ---- PIN ändern / setzen ---- */
+function setPin(uid, pin, done){
+  if(!/^\d{3,8}$/.test(pin)) { toast('PIN: 3 bis 8 Ziffern', true); return; }
+  if(SRV.on){
+    api('setpin',{id:uid,pin:pin},15000).then(function(r){ if(r.ok){ if(uid===CUR_ID) lsSet('ff_off_'+uid,pinHash(uid,pin)); toast('PIN gespeichert'); if(done) done(); } else if(r.login) needRelogin(); else toast(r.error||'PIN nicht gespeichert', true); })
+      .catch(function(){ toast('Server nicht erreichbar – PIN nicht geändert', true); });
+    return;
+  }
+  state.users[uid].pinHash=pinHash(uid,pin); saveState('PIN gespeichert'); if(done) done();
+}
+function pinDialog(uid){
+  var u=state.users[uid];
+  openModal('TERMIN','PIN ändern – '+u.name,'<div class="ki-grid"><label>Neue PIN<input id="pd-1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>Neue PIN wiederholen<input id="pd-2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label></div><div class="row" style="justify-content:center;margin-top:14px"><button type="button" class="btn-green" id="pd-ok">✓ Speichern</button></div>','3 bis 8 Ziffern');
+  $('pd-ok').onclick=function(){ var a=$('pd-1').value.trim(), b=$('pd-2').value.trim(); if(a!==b) return toast('Die beiden PINs sind verschieden', true); setPin(uid,a,closeModal); };
+}
+
+/* ---- Verwaltung: Benutzer ---- */
+function renderBenutzer(panel){
+  var ids=Object.keys(state.users||{}).sort(function(a,b){ return String(state.users[a].name).localeCompare(String(state.users[b].name)); });
+  panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">👥 Benutzer &amp; Berechtigungen</h3><button type="button" class="btn-green" id="bn-add">+ Person anlegen</button></div>'+
+    '<p style="color:var(--muted);font-size:13px">Jede Person meldet sich mit ihrem Namen und eigener PIN an. Ihr Name kommt automatisch bei „Name Geräteprüfer“ hinein.</p>'+
+    '<table class="inv-table"><thead><tr><th>Name</th><th>Rolle</th><th>Darf bearbeiten</th><th></th></tr></thead><tbody>'+ids.map(function(id){ var u=state.users[id];
+      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+'</td>'+
+        '<td><div class="row" style="gap:6px"><button type="button" class="btn-blue" data-bn-ed="'+esc(id)+'" style="padding:5px 10px">Bearbeiten</button><button type="button" class="btn-ghost" data-bn-pin="'+esc(id)+'" style="padding:5px 10px">PIN</button></div></td></tr>'; }).join('')+'</tbody></table>'+
+    '<div style="margin-top:14px">'+Object.keys(ROLLEN).map(function(r){ return '<div style="font-size:13px;margin:3px 0"><strong>'+esc(ROLLEN[r])+':</strong> <span style="color:var(--muted)">'+esc(ROLLEN_TXT[r])+'</span></div>'; }).join('')+'</div>';
+  $('bn-add').onclick=function(){ userForm(null); };
+  panel.querySelectorAll('[data-bn-ed]').forEach(function(b){ b.onclick=function(){ userForm(b.dataset.bnEd); }; });
+  panel.querySelectorAll('[data-bn-pin]').forEach(function(b){ b.onclick=function(){ pinDialog(b.dataset.bnPin); }; });
+}
+function adminCount(except){ return Object.keys(state.users).filter(function(id){ var u=state.users[id]; return id!==except && u.rolle==='admin' && u.aktiv!==false; }).length; }
+function userForm(id){
+  var u=id?state.users[id]:{name:'',rolle:'pruefer',kats:[],aktiv:true};
+  var cats=visibleCats();
+  openModal('TERMIN', id?'Person bearbeiten':'Neue Person',
+    '<div class="ki-grid"><label style="grid-column:1/-1">Name<input id="uf-name" value="'+esc(u.name)+'" placeholder="z. B. Max Mustermann"></label>'+
+    '<label>Rolle<select id="uf-rolle">'+Object.keys(ROLLEN).map(function(r){ return '<option value="'+r+'"'+(r===u.rolle?' selected':'')+'>'+esc(ROLLEN[r])+'</option>'; }).join('')+'</select></label>'+
+    '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-aktiv" type="checkbox" style="width:auto"'+(u.aktiv!==false?' checked':'')+'> Zugang aktiv</label>'+
+    (id?'':'<label>PIN (3–8 Ziffern)<input id="uf-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>PIN wiederholen<input id="uf-pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>')+'</div>'+
+    '<div id="uf-katbox" style="margin-top:12px;text-align:left"><strong>Welche Prüfkarteiblätter darf diese Person bearbeiten?</strong><br>'+
+      '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="uf-k" value="alle" style="width:auto"'+(!u.kats.length?' checked':'')+'> Alle</label>'+
+      '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="uf-k" value="ausw" style="width:auto"'+(u.kats.length?' checked':'')+'> Nur diese:</label>'+
+      '<div id="uf-kats" class="uf-kats">'+cats.map(function(c,i){ return '<label><input type="checkbox" value="'+i+'" style="width:auto"'+(u.kats.indexOf(c)>=0?' checked':'')+'> '+esc(c)+'</label>'; }).join('')+'</div></div>'+
+    '<div class="row" style="justify-content:center;margin-top:14px;gap:8px"><button type="button" class="btn-green" id="uf-ok">✓ Speichern</button>'+(id&&id!==CUR_ID?'<button type="button" class="btn-red" id="uf-del">Löschen</button>':'')+'</div>','');
+  function upd(){ var r=$('uf-rolle').value; $('uf-katbox').style.display=r==='pruefer'?'':'none'; var aus=document.querySelector('input[name="uf-k"][value="ausw"]').checked; $('uf-kats').style.opacity=aus?1:.4; }
+  $('uf-rolle').onchange=upd; document.querySelectorAll('input[name="uf-k"]').forEach(function(r){ r.onchange=upd; }); upd();
+  $('uf-ok').onclick=function(){
+    var name=$('uf-name').value.trim(), rolle=$('uf-rolle').value, aktiv=$('uf-aktiv').checked;
+    if(!name) return toast('Bitte einen Namen eintragen', true);
+    if(id && state.users[id].rolle==='admin' && (rolle!=='admin'||!aktiv) && !adminCount(id)) return toast('Es muss mindestens ein Administrator bleiben', true);
+    var kats=[]; if(rolle==='pruefer' && document.querySelector('input[name="uf-k"][value="ausw"]').checked){ $('uf-kats').querySelectorAll('input:checked').forEach(function(c){ kats.push(cats[+c.value]); }); if(!kats.length) return toast('Bitte mindestens ein Prüfkarteiblatt anhaken oder „Alle“ wählen', true); }
+    var nid=id, pin='';
+    if(!id){ pin=$('uf-pin').value.trim(); if(!/^\d{3,8}$/.test(pin)) return toast('PIN: 3 bis 8 Ziffern', true); if(pin!==$('uf-pin2').value.trim()) return toast('Die beiden PINs sind verschieden', true); nid=uid('u_'); }
+    var nu=Object.assign({}, state.users[nid]||{}, {name:name,rolle:rolle,kats:kats,aktiv:aktiv});
+    if(!id && !SRV.on) nu.pinHash=pinHash(nid,pin);
+    state.users[nid]=nu; if(nid===CUR_ID) CUR=nu;
+    saveState(id?'Person gespeichert':'Person angelegt');
+    if(!id && SRV.on) setPin(nid,pin);
+    closeModal(); renderApp();
+  };
+  if($('uf-del')) $('uf-del').onclick=function(){
+    if(state.users[id].rolle==='admin' && !adminCount(id)) return toast('Es muss mindestens ein Administrator bleiben', true);
+    if(!confirm(state.users[id].name+' wirklich löschen? Die bisherigen Einträge bleiben erhalten.')) return;
+    delete state.users[id]; saveState('Person gelöscht'); closeModal(); renderApp(); };
+}
+
+/* ---- Nur-ansehen-Sperre für eine Ansicht ---- */
+function lockPanel(panel, msg, allow){
+  var ok=(allow||[]).concat(['[data-sid]','[data-run]','#prev-sheet','#prev-all','#prev-blank','#qr-sheet','#ph-view','#btn-open-manual','.m-flag','.back-link','[data-go-cat]','[data-day]','#cal-prev','#cal-next','#cal-today']).join(',');
+  panel.querySelectorAll('input,select,textarea,button').forEach(function(el){ if(el.matches(ok)||el.closest('.lock-ok')) return; el.disabled=true; el.classList.add('ro'); });
+  panel.querySelectorAll('canvas').forEach(function(c){ c.style.pointerEvents='none'; c.style.opacity=.6; });
+  var b=document.createElement('div'); b.className='ro-banner'; b.textContent='👁 '+(msg||'Nur ansehen – du darfst hier nichts ändern.');
+  panel.insertBefore(b, panel.firstChild);
+}
+
+/* ---- Reiter Prüfkarteiblätter ---- */
+function catStats(cat){
+  var list=state.sheets[cat]||[], used=list.filter(sheetHasData), over=0, soon=0, def=0;
+  used.forEach(function(s){ var dd=sheetDue(cat,s); if(dd.some(function(d){ return d.days<0; })) over++; else if(dd.some(function(d){ return d.days<=60; })) soon++; var c=sheetStatus(cat,s).code; if(c==='Mangel'||c==='Gesperrt') def++; });
+  return {n:used.length, over:over, soon:soon, def:def};
+}
+function renderBlaetter(panel){
+  var q=state.blFilter||'';
+  var cats=visibleCats().filter(function(c){ return !q || norm(c).indexOf(norm(q))>=0; });
+  function tile(c){ var st=catStats(c), ed=canEdit(c);
+    return '<button type="button" class="bl-tile'+(st.def||st.over?' bad':st.soon?' warn':st.n?' good':'')+'" data-bl="'+esc(c)+'"><span class="bl-ic">'+tvIcon(c)+'</span><span class="bl-tx"><strong>'+esc(c)+'</strong><small>'+(st.n?st.n+(st.n===1?' Blatt':' Blätter'):'noch keine Blätter')+(ed?'':' · 👁 nur ansehen')+'</small>'+
+      '<span class="bl-badges">'+(st.def?'<span class="badge badge-err">'+st.def+' Mangel</span>':'')+(st.over?'<span class="badge badge-err">'+st.over+' überfällig</span>':'')+(st.soon?'<span class="badge badge-warn">'+st.soon+' bald fällig</span>':'')+(st.n&&!st.def&&!st.over&&!st.soon?'<span class="badge">alles in Ordnung</span>':'')+'</span></span></button>'; }
+  var used=cats.filter(function(c){ return catStats(c).n; }), rest=cats.filter(function(c){ return !catStats(c).n; });
+  panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">📋 Prüfkarteiblätter</h2><input id="bl-q" type="search" placeholder="Suchen, z. B. Gurt, Leiter, Lampe …" value="'+esc(q)+'" style="max-width:360px;flex:1"></div>'+
+    (SRV.ai&&canWrite()?'<div class="row" style="margin-bottom:12px"><button type="button" class="btn-blue" id="bl-ki">🤖 Gerät per Foto erkennen und Blatt anlegen</button></div>':'')+
+    '<h3 class="bl-h">In Verwendung <span style="color:var(--muted);font-weight:400">('+used.length+')</span></h3>'+(used.length?'<div class="bl-grid">'+used.map(tile).join('')+'</div>':'<p style="color:var(--muted)">'+(q?'Nichts gefunden.':'Noch keine Blätter angelegt.')+'</p>')+
+    (rest.length?'<details class="bl-more"'+(q?' open':'')+'><summary>Weitere ÖBFV-Vorlagen ('+rest.length+') – zum Anlegen eines neuen Blatts antippen</summary><div class="bl-grid small">'+rest.map(tile).join('')+'</div></details>':'');
+  var qi=$('bl-q'); qi.oninput=function(){ state.blFilter=qi.value; var pos=qi.selectionStart; renderBlaetter(panel); var n=$('bl-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
+  panel.querySelectorAll('[data-bl]').forEach(function(b){ b.onclick=function(){ go('category',b.dataset.bl); }; });
+  if($('bl-ki')) $('bl-ki').onclick=function(){ kiNewSheet(''); };
+}
+
+/* ---- Reiter Verwaltung ---- */
+function renderVerwaltung(panel){
+  var tabs=[]; if(isAdmin()) tabs.push(['benutzer','👥 Benutzer']); if(isCmd()) tabs.push(['settings','🔧 Einstellungen'],['categories','⚙ Kategorien']); tabs.push(['backup','💾 Backup']);
+  var cur=state.vwTab; if(!tabs.some(function(t){ return t[0]===cur; })) cur=tabs[0][0];
+  panel.innerHTML='<h2 style="margin-top:0">⚙ Verwaltung</h2><div class="run-tabs vw-tabs">'+tabs.map(function(t){ return '<button type="button" class="run-tab'+(t[0]===cur?' active':'')+'" data-vw="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div><div id="vw-body"></div>';
+  panel.querySelectorAll('[data-vw]').forEach(function(b){ b.onclick=function(){ state.vwTab=b.dataset.vw; renderVerwaltung(panel); }; });
+  var body=$('vw-body');
+  if(cur==='benutzer') renderBenutzer(body); else if(cur==='settings') renderSettings(body); else if(cur==='categories') renderCategoriesManager(body);
+  else {
+    body.innerHTML='<h3 style="margin-top:0">💾 Backup</h3><p style="color:var(--muted);font-size:14px">'+(SRV.on?'Der Server macht jeden Tag selbst eine Sicherung. Hier kannst du zusätzlich eine Datei speichern.':'Bitte regelmäßig eine Sicherung speichern – die Daten liegen nur in diesem Browser.')+(state.lastBackup?' Letzte Sicherung: '+esc(fmtDate2(String(state.lastBackup).slice(0,10))):'')+'</p>'+
+      '<div class="row"><button type="button" class="btn-green" id="vw-exp">💾 Backup speichern</button>'+(isAdmin()?'<button type="button" class="btn-ghost" id="vw-imp">📂 Backup laden</button>':'')+'</div>';
+    $('vw-exp').onclick=function(){ $('btn-export').click(); };
+    if($('vw-imp')) $('vw-imp').onclick=function(){ $('btn-import').click(); };
+  }
+}
+
+/* ---- Startseite ---- */
+function renderDesktop(panel){
+  var over=dueList(-1), due=dueList(60), soon=due.length-over.length, def=defectList(), nx=upcoming(1,60)[0];
+  var recent=[]; allSheets().forEach(function(x){ var k=lastRunIndex(x.sheet); if(k>=0) recent.push({x:x,d:parseDate(x.sheet.dates[k]),n:x.sheet.names[k]}); });
+  recent.sort(function(a,b){ return b.d-a.d; });
+  panel.innerHTML=
+    '<div class="hero-banner js-hero-bg"><div class="hero-overlay"><div><div class="hero-kicker">Servus '+esc(CUR?CUR.name:'')+'</div><h2 style="margin:0;font-size:26px;">'+esc(ffName())+'</h2><div style="color:#cbd5e1;font-size:14px;">'+esc(ROLLEN[CUR?CUR.rolle:'lesen'])+' · '+esc(TAGE[new Date().getDay()]+', '+new Date().getDate()+'. '+MONATE[new Date().getMonth()])+'</div></div></div></div>'+
+    '<div class="st-kpis">'+
+      '<button type="button" class="st-kpi '+(over.length?'red':'green')+'" data-view="due"><b>'+over.length+'</b><span>⏰ Überfällig</span></button>'+
+      '<button type="button" class="st-kpi '+(soon?'amber':'green')+'" data-view="due"><b>'+soon+'</b><span>📅 Bald fällig (60 Tage)</span></button>'+
+      '<button type="button" class="st-kpi '+(def.length?'red':'green')+'" data-view="overview"><b>'+def.length+'</b><span>🛠 Mängel offen</span></button>'+
+      '<button type="button" class="st-kpi blue" data-view="kalender"><b>'+(nx?esc(fromIso(nx.datum).getDate()+'.'+(fromIso(nx.datum).getMonth()+1)+'.'):'–')+'</b><span>🗓 '+(nx?esc(nx.titel):'Kein Termin')+'</span></button>'+
+    '</div>'+
+    (state.einsatz&&state.einsatz.aktiv?'<div class="ro-banner" style="background:rgba(220,38,38,.2);border-color:#dc2626;cursor:pointer" id="st-ein">🚨 EINSATZ LÄUFT: '+esc(state.einsatz.stichwort)+' – antippen</div>':'')+
+    '<div class="st-row"><div class="st-search"><h3>🔍 Schnellsuche</h3><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="st-q" type="search" placeholder="Inventarnummer, Ser. Nr., Gerät …" style="flex:1"><button type="button" class="btn-green" id="st-go">Suchen</button></div>'+
+      (SRV.ai&&canWrite()?'<button type="button" class="btn-blue" id="tile-ki" style="margin-top:10px;width:100%">🤖 Gerät per Foto erkennen</button>':'')+'</div>'+
+    '<div class="st-recent"><h3>🕘 Zuletzt geprüft</h3>'+(recent.length?recent.slice(0,6).map(function(r){ var x=r.x; return '<button type="button" class="st-rec" data-go-cat="'+esc(x.cat)+'" data-go-sid="'+x.sheet.id+'"><span>'+tvIcon(x.cat)+'</span><span><strong>'+esc(getSpec(x.cat).freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,''))+'</strong><small>Blatt '+esc(x.sheet.sheetNo)+' · '+esc(fmtDObj(r.d))+(r.n?' · '+esc(r.n):'')+'</small></span><span class="badge '+sheetStatus(x.cat,x.sheet).cls+'">'+esc(sheetStatus(x.cat,x.sheet).code)+'</span></button>'; }).join(''):'<p style="color:var(--muted)">Noch keine Prüfungen eingetragen.</p>')+'</div></div>';
+  applyBackground();
+  panel.querySelectorAll('[data-view]').forEach(function(b){ b.onclick=function(){ go(b.dataset.view); }; });
+  if($('st-ein')) $('st-ein').onclick=function(){ go('lage'); };
+  if($('tile-ki')) $('tile-ki').onclick=function(){ kiNewSheet(''); };
+  function search(){ var v=$('st-q').value.trim(); openLookup(); if(v&&$('lk-in')){ $('lk-in').value=v; $('lk-btn').click(); } }
+  $('st-go').onclick=search; $('st-q').onkeydown=function(e){ if(e.key==='Enter') search(); };
+  bindGoRows(panel);
+}
+
+function wrapViews(){
+  if(_renderCategoryPanel) return;
+  _renderCategoryPanel=renderCategoryPanel; _renderInventory=renderInventory;
+  renderCategoryPanel=function(panel){ _renderCategoryPanel(panel);
+    var b=document.createElement('button'); b.type='button'; b.className='back-link'; b.textContent='← Alle Prüfkarteiblätter'; b.onclick=function(){ go('blaetter'); }; panel.insertBefore(b,panel.firstChild);
+    if(!canEdit(state.activeCategory)) lockPanel(panel, canWrite()?'Nur ansehen – dieses Prüfkarteiblatt darfst du nicht bearbeiten.':'Nur ansehen – du darfst hier nichts ändern.'); };
+  renderInventory=function(panel){ _renderInventory(panel); if(!canWrite()) lockPanel(panel,null,['[data-lbl]','[data-unit-lbl]','#btn-lookup','#btn-all-lbl']); };
+}
 /* ======================= KALENDER · LAGE · EINSATZ · FERNSEHER ======================= */
 var LAGE=null, LAGE_T=0, LAGE_BUSY=false;
 var MONATE=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
@@ -2970,7 +3221,7 @@ function renderKalender(panel){
   $('cal-prev').onclick=function(){ CALM.m--; if(CALM.m<0){ CALM.m=11; CALM.y--; } renderKalender(panel); };
   $('cal-next').onclick=function(){ CALM.m++; if(CALM.m>11){ CALM.m=0; CALM.y++; } renderKalender(panel); };
   $('cal-today').onclick=function(){ CALM=null; renderKalender(panel); };
-  $('cal-add').onclick=function(){ terminForm(null, today); };
+  $('cal-add').onclick=function(){ terminForm(null, today); }; if(!canWrite()) $('cal-add').classList.add('hidden');
   panel.querySelectorAll('[data-day]').forEach(function(b){ b.onclick=function(){ dayModal(b.dataset.day, byDay[b.dataset.day]||[]); }; });
   bindEvRows(panel);
 }
@@ -2988,6 +3239,7 @@ function dayModal(day, list){
   bindEvRows($('qr-body'));
 }
 function terminForm(id, day){
+  if(!canWrite()) return toast('Nur ansehen – keine Berechtigung zum Ändern', true);
   var t=id?(state.termine[id]||{}):{datum:day||isoD(new Date()),zeit:'19:00',bis:'21:00',art:'uebung'};
   openModal('TERMIN', id?'Termin bearbeiten':'Neuer Termin',
     '<div class="ki-grid">'+
@@ -3074,6 +3326,7 @@ function renderLage(panel){
     }).catch(function(){ $(box).innerHTML='<small style="color:#b91c1c">Server nicht erreichbar</small>'; });
   }
   if($('ei-find')) $('ei-find').onclick=function(){ search('ei-adr','ei-hits',function(t){ pick=t; }); };
+  if(!canWrite()){ ['ei-go','ei-end','ei-find'].forEach(function(i){ if($(i)){ $(i).disabled=true; $(i).classList.add('ro'); } }); }
   if($('ei-go')) $('ei-go').onclick=function(){
     var st=$('ei-st').value.trim(); if(!st) return toast('Bitte ein Stichwort eingeben', true);
     if(!confirm('Einsatz „'+st+'“ jetzt am Fernseher anzeigen?')) return;
@@ -3389,25 +3642,19 @@ $('import-file').onchange=function(e){
 };
 
 /* ---------- Anmeldung ---------- */
-$('role-cmd').onclick=function(){ role='cmd'; $('role-cmd').classList.add('active'); $('role-sd').classList.remove('active'); };
-$('role-sd').onclick=function(){ role='sd'; $('role-sd').classList.add('active'); $('role-cmd').classList.remove('active'); };
 function renderPinDots(){ $('pin-dots').textContent=pinBuffer?pinBuffer.replace(/./g,'●').split('').join(' '):'• • •'; }
 document.querySelectorAll('[data-digit]').forEach(function(b){ b.onclick=function(){ if(pinBuffer.length<8){ pinBuffer+=b.dataset.digit; renderPinDots(); } }; });
 $('pin-clear').onclick=function(){ pinBuffer=''; renderPinDots(); };
-$('pin-submit').onclick=function(){
-  var ok = pinBuffer === (role==='cmd'?state.settings.pinCmd:state.settings.pinSd);
-  pinBuffer=''; renderPinDots();
-  if(!ok){ $('login-status').textContent='Falsche PIN.'; return; }
-  $('login-status').textContent=''; state.activeView='desktop';
-  $('login-screen').classList.add('hidden'); $('app-screen').classList.remove('hidden'); renderApp();
-};
+$('pin-submit').onclick=tryLogin;
 document.addEventListener('keydown',function(e){ if($('login-screen').classList.contains('hidden')) return; if(/^\d$/.test(e.key)&&pinBuffer.length<8){ pinBuffer+=e.key; renderPinDots(); } else if(e.key==='Enter') $('pin-submit').click(); else if(e.key==='Backspace'){ pinBuffer=pinBuffer.slice(0,-1); renderPinDots(); } });
-['desktop','due','kalender','lage','overview','inventory','categories','settings'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
-$('btn-logout').onclick=function(){ flushSave(); $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden'); applyBackground(); updateCounts(); };
+['desktop','blaetter','overview','due','kalender','lage','inventory','verwaltung'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
+$('btn-logout').onclick=function(){ doLogout(); };
 window.addEventListener('beforeunload',function(){ if(saveTimer){ clearTimeout(saveTimer); flushSave(); } });
 
 loadState().then(function(){
   applySeed();
+  if(!SRV.on || (state.users && Object.keys(state.users).length)) ensureUsers(state);
+  wrapViews(); renderLoginUsers();
   applyBackground(); updateCounts(); renderPinDots(); updateStorageInfo(); flushSave();
   if(TVMODE) startTV();
   window.__ff = { state:function(){return state;}, tv:function(i){ if(i!=null) TV.idx=i; renderTV(); return TV.page; }, lage:function(cb){ LAGE_T=0; lageLoad(function(){ renderTV(); if(cb) cb(TV.page); },true); }, renderApp:function(){ renderApp(); }, paginateSheet:paginateSheet, kontrollPage:kontrollPage, go:go };

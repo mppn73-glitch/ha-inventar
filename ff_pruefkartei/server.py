@@ -17,9 +17,10 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+import auth
 import lage
 
-VERSION = "1.1.3"
+VERSION = "1.2.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -400,7 +401,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/rev":
                     return self._send(200, {"rev": DB["rev"]})
                 if path == "/api/state":
-                    return self._send(200, {"rev": DB["rev"], "state": DB["state"]})
+                    return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
                 st = json.loads(json.dumps(DB["state"] or {}))  # Kopie, Netzabfragen ohne Sperre
             if path == "/api/lage":
                 return self._send(200, lage.lage(st, OPT))
@@ -433,26 +434,63 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
         except Exception as e:
             return self._send(400, {"error": f"Ungültige Anfrage: {e}"})
+        token = self.headers.get("X-FF-Token") or ""
+        if path == "/api/login":
+            with LOCK:
+                tok, err = auth.login(DB["state"], str(body.get("id") or ""), str(body.get("pin") or ""))
+                if not tok:
+                    return self._send(200, {"ok": False, "error": err})
+                uid = str(body.get("id"))
+                return self._send(200, {"ok": True, "token": tok, "id": uid, "standardPin": auth.default_pin(uid)})
+        if path == "/api/setpin":
+            with LOCK:
+                aid, actor = auth.user_for(DB["state"], token)
+                if not actor:
+                    return self._send(403, {"error": "Bitte neu anmelden", "login": True})
+                err = auth.set_pin(DB["state"], aid, actor, str(body.get("id") or ""), body.get("pin"))
+                return self._send(200, {"ok": not err, "error": err})
         if path == "/api/patch":
             with LOCK:
                 if DB["state"] is None:
                     if not body.get("init"):
                         return self._send(409, {"error": "Server noch leer", "rev": DB["rev"]})
                     DB["state"] = body["init"]
-                renamed = apply_patches(DB["state"], body.get("patches") or [])
+                    auth.migrate(DB["state"])
+                    DB["rev"] += 1
+                    save_db()
+                    return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"]), "renamed": {}})
+                uid, user = auth.user_for(DB["state"], token)
+                patches = body.get("patches") or []
+                if not user:
+                    return self._send(403, {"error": "Bitte neu anmelden", "login": True, "rev": DB["rev"]})
+                patches, rejected = auth.filter_patches(DB["state"], user, patches)
+                renamed = apply_patches(DB["state"], patches)
+                if any(p.get("k") == "top" and p.get("key") == "users" for p in patches):
+                    auth.migrate(DB["state"])
                 DB["rev"] += 1
                 save_db()
-                return self._send(200, {"rev": DB["rev"], "state": DB["state"], "renamed": renamed})
+                return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"]), "renamed": renamed, "abgelehnt": rejected})
         if path == "/api/restore":
             st = body.get("state")
             if not isinstance(st, dict):
                 return self._send(400, {"error": "kein Stand übermittelt"})
             with LOCK:
+                uid, user = auth.user_for(DB["state"], token)
+                if not user or user.get("rolle") != "admin":
+                    return self._send(403, {"error": "Nur der Administrator darf ein Backup einspielen"})
+                keep = DB["state"].get("users") if isinstance(DB["state"], dict) else None
                 DB["state"] = st
+                if keep and not st.get("users"):
+                    st["users"] = keep  # Backup ohne Benutzer: bestehende Benutzer behalten
+                auth.migrate(DB["state"])
                 DB["rev"] += 1
                 save_db()
-                return self._send(200, {"rev": DB["rev"], "state": DB["state"]})
+                return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
         if path == "/api/erkennen":
+            with LOCK:
+                uid, user = auth.user_for(DB["state"], token)
+            if not user or user.get("rolle") == "lesen":
+                return self._send(403, {"error": "Keine Berechtigung", "login": not user})
             try:
                 res = gemini_recognize(body.get("image"), [str(c) for c in body.get("categories") or []])
                 return self._send(200, {"ok": True, "result": res})
@@ -464,6 +502,10 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     os.makedirs(DATA_DIR, exist_ok=True)
     load_db()
+    auth.init(DATA_DIR)
+    if DB["state"] is not None and auth.migrate(DB["state"]):
+        save_db()
+        log("Benutzer eingerichtet / PINs aus dem Datenstand übernommen")
     log(f"FF Prüfkartei {VERSION} läuft auf Port {PORT}")
     if not OPT["zugangscode"]:
         log("ACHTUNG: Kein Zugangscode gesetzt – jeder im Netzwerk kann die Daten sehen.")

@@ -1,5 +1,14 @@
 # Änderungen
 
+## 1.2.0
+- Neue Bedienung mit Reitern: Start, Prüfkarteiblätter, Mängel, Fällig, Kalender, Einsatz & Lage, Inventar, Verwaltung
+- Eigener Reiter „Prüfkarteiblätter“ mit Kacheln, Suche und Status je Geräteart
+- Aufgeräumte Startseite: Überfällig, Bald fällig, Mängel, Nächster Termin, Schnellsuche, Zuletzt geprüft
+- Benutzer mit eigenem Namen und eigener PIN; Rollen Administrator, Kommandant, Gerätewart/Prüfer, Nur ansehen
+- Pro Person einstellbar, welche Prüfkarteiblätter sie bearbeiten darf
+- Der Server prüft die Berechtigungen selbst; PINs liegen nur am Server
+- Beim Update: „Administrator“ bekommt die bisherige Kommandanten-PIN, „Gerätewart“ die bisherige Gerätewart-PIN
+
 ## 1.1.3
 - Akku-/Batteriebetriebene Geräte: Auswahl der Akkuart (NiCd, NiMH, Lithium, LiFePO4, Einwegbatterie, Blei-Gel) mit passendem Pflegehinweis
 

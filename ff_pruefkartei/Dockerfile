@@ -1,7 +1,7 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-python:3.12-alpine3.20
 FROM ${BUILD_FROM}
 
-COPY server.py lage.py /app/
+COPY server.py lage.py auth.py /app/
 COPY www /app/www
 WORKDIR /app
 
