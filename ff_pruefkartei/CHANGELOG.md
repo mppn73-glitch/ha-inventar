@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.1.2
+- Mängel bekommen eine 🔖 Markierung. Unter den Prüfpunkten steht „Mängelbehebung“: eintragen, was gemacht wurde, wann und von wem, dann „Mangel behoben“
+- Behobene Mängel zählen nicht mehr als offen und stehen in der Mängelliste unter „Behobene Mängel“
+
 ## 1.1.1
 - Fernseher-Ansicht passt immer komplett auf einen Bildschirm, auch beim Spiegeln vom Tablet oder Handy
 - Knopf „⛶ Vollbild“ blendet die Browserleisten aus

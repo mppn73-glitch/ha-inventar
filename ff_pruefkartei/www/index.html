@@ -74,6 +74,16 @@ main{padding:18px;display:flex;flex-direction:column;gap:16px;min-width:0}
 .chk-card-sec{font-weight:700;color:#93c5fd;margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
 .chk-card{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:6px}
 .chk-card.has-m{border-color:rgba(248,113,113,.7)}
+.chk-card.has-m.fixed{border-color:rgba(74,222,128,.6)}
+.m-flag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:10px;background:#b91c1c;color:#fff;text-decoration:none;margin-right:4px}
+.m-flag.ok{background:#15803d}
+.mfix-box{margin:14px 0;border:2px solid #dc2626;border-radius:12px;padding:12px 14px;background:rgba(220,38,38,.08);scroll-margin-top:70px}
+.mfix-box.done{border-color:#16a34a;background:rgba(22,163,74,.08)}
+.mfix-box h3{margin:0 0 10px;font-size:16px}
+.mfix{border-top:1px solid var(--border);padding:10px 0;display:flex;flex-direction:column;gap:8px}
+.mfix-l{font-weight:700}
+.mfix textarea{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--input-bg,rgba(255,255,255,.06));color:inherit}
+.mfix.ok{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}.mfix.ok .mfix-t{flex:1;min-width:200px;font-size:14px}
 .chk-toggle{display:flex;gap:4px;flex-shrink:0;align-items:center}
 .chk-toggle button{padding:5px 10px;font-size:12px;background:transparent;border:1px solid var(--border)}
 .chk-toggle button.is-ok{background:var(--green);border-color:var(--green);color:#fff}
@@ -1862,6 +1872,7 @@ function fixSheet(s){
   if(!s.meta||typeof s.meta!=='object') s.meta={};
   if(!s.vals||typeof s.vals!=='object') s.vals={};
   if(!s.col||typeof s.col!=='object') s.col={};
+  if(!s.mfix||typeof s.mfix!=='object'||Array.isArray(s.mfix)) s.mfix={};
   Object.keys(s.vals).forEach(function(k){ while(s.vals[k].length<RUNS) s.vals[k].push(''); });
   Object.keys(s.col).forEach(function(k){ while(s.col[k].length<RUNS) s.col[k].push(''); });
   if(!s.id) s.id=uid('s_');
@@ -2182,6 +2193,16 @@ function runDefects(cat,s,k){
   if(k<0) return [];
   return itemKeys(getSpec(cat)).filter(function(it){ var a=s.vals[it.key]; return a && a[k]==='M'; }).map(function(it){ return it.label; });
 }
+/* Mängel mit Markierung: offen, bis eingetragen ist, was gemacht wurde */
+function fixEntry(s,k,key){ return (s.mfix||{})[k+'¦'+key]||null; }
+function openDefects(cat,s,k){
+  if(k==null) k=lastRunIndex(s); if(k<0) return [];
+  return itemKeys(getSpec(cat)).filter(function(it){ var a=s.vals[it.key]; if(!(a && a[k]==='M')) return false; var f=fixEntry(s,k,it.key); return !(f&&f.erledigt); }).map(function(it){ return it.label; });
+}
+function fixedDefects(cat,s,k){
+  if(k==null) k=lastRunIndex(s); if(k<0) return [];
+  return itemKeys(getSpec(cat)).map(function(it){ var a=s.vals[it.key], f=fixEntry(s,k,it.key); return (a&&a[k]==='M'&&f&&f.erledigt)?{label:it.label,fix:f}:null; }).filter(Boolean);
+}
 function sheetHasData(s){
   if(s.dates.some(function(d){return d;})) return true;
   return Object.keys(s.meta).some(function(k){ return s.meta[k]; });
@@ -2189,7 +2210,7 @@ function sheetHasData(s){
 function sheetStatus(cat,s){
   if(s.locked) return { code:'Gesperrt', cls:'badge-err' };
   var k=lastRunIndex(s);
-  if(runDefects(cat,s,k).length) return { code:'Mangel', cls:'badge-warn' };
+  if(openDefects(cat,s,k).length) return { code:'Mangel', cls:'badge-warn' };
   if(k<0) return { code:'Nicht geprüft', cls:'badge-gray' };
   return { code:'OK', cls:'' };
 }
@@ -2539,9 +2560,13 @@ function renderDue(panel){
 function renderOverview(panel){
   var list=defectList();
   panel.innerHTML='<h2 style="margin-top:0;">Mängel- &amp; Sperrliste</h2>'+(list.length?'<table class="inv-table"><thead><tr><th>Prüfkarteiblatt</th><th>Gerät</th><th>Mängel (letzte Prüfung)</th><th>Befund</th><th>Status</th></tr></thead><tbody>'+list.map(function(x){
-    var k=lastRunIndex(x.sheet), st=sheetStatus(x.cat,x.sheet), d=runDefects(x.cat,x.sheet,k);
+    var k=lastRunIndex(x.sheet), st=sheetStatus(x.cat,x.sheet), d=openDefects(x.cat,x.sheet,k);
     return '<tr class="click" data-go-cat="'+esc(x.cat)+'" data-go-sid="'+x.sheet.id+'"><td>'+esc(x.cat)+'</td><td>Blatt '+esc(x.sheet.sheetNo)+(sheetIdent(x.sheet)?' · '+esc(sheetIdent(x.sheet)):'')+'</td><td>'+(d.length?d.map(esc).join('<br>'):'-')+'</td><td>'+esc(k>=0?x.sheet.findings[k]:'')+'</td><td><span class="badge '+st.cls+'">'+esc(st.code)+'</span></td></tr>';
   }).join('')+'</tbody></table>':'<p style="color:var(--muted);">Keine offenen Mängel vorhanden.</p>');
+  var fixed=[]; allSheets().forEach(function(x){ fixedDefects(x.cat,x.sheet).forEach(function(f){ fixed.push({x:x,f:f}); }); });
+  fixed.sort(function(a,b){ return String(b.f.fix.datum).localeCompare(String(a.f.fix.datum)); });
+  if(fixed.length) panel.innerHTML+='<h3 style="margin:22px 0 6px;">✓ Behobene Mängel (letzte Prüfung)</h3><table class="inv-table"><thead><tr><th>Gerät</th><th>Mangel</th><th>Was wurde gemacht</th><th>Behoben</th></tr></thead><tbody>'+fixed.map(function(r){ var x=r.x;
+    return '<tr class="click" data-go-cat="'+esc(x.cat)+'" data-go-sid="'+x.sheet.id+'"><td>'+esc(x.cat.replace(/\s*\(.*\)\s*$/,''))+'<br><small style="color:var(--muted)">Blatt '+esc(x.sheet.sheetNo)+(sheetIdent(x.sheet)?' · '+esc(sheetIdent(x.sheet)):'')+'</small></td><td>'+esc(r.f.label)+'</td><td>'+esc(r.f.fix.txt)+'</td><td style="white-space:nowrap">'+esc(fmtDate2(r.f.fix.datum))+(r.f.fix.von?'<br><small>'+esc(r.f.fix.von)+'</small>':'')+'</td></tr>'; }).join('')+'</tbody></table>';
   bindGoRows(panel);
 }
 
@@ -2701,7 +2726,8 @@ function renderCategoryPanel(panel){
     if(it.sec!==lastSec){ lastSec=it.sec; if(it.sec) checks+='<div class="chk-card-sec">'+esc(it.sec)+'</div>'; }
     var v=(sheet.vals[it.key]||[])[rA]||'';
     var txt=v.indexOf('t:')===0?v.slice(2):'';
-    checks+='<div class="chk-card'+(v==='M'?' has-m':'')+'"><span>'+(it.label?esc(it.label):'<em style="color:var(--muted)">(Leerzeile – freier Eintrag)</em>')+'</span><div class="chk-toggle">'+
+    var fx=v==='M'?fixEntry(sheet,rA,it.key):null;
+    checks+='<div class="chk-card'+(v==='M'?(fx&&fx.erledigt?' has-m fixed':' has-m'):'')+'"><span>'+(v==='M'?'<a href="#mfix-box" class="m-flag'+(fx&&fx.erledigt?' ok':'')+'" title="Zur Mängelbehebung">'+(fx&&fx.erledigt?'✓ behoben':'🔖 offen')+'</a> ':'')+(it.label?esc(it.label):'<em style="color:var(--muted)">(Leerzeile – freier Eintrag)</em>')+'</span><div class="chk-toggle">'+
       '<button type="button" data-mk="'+idx+'" data-v="OK" class="'+(v==='OK'?'is-ok':'')+'">✓ OK</button>'+
       '<button type="button" data-mk="'+idx+'" data-v="M" class="'+(v==='M'?'is-m':'')+'">✗ Mangel</button>'+
       '<button type="button" data-mk="'+idx+'" data-v="NA" class="'+(v==='NA'?'is-na':'')+'" title="nicht durchgeführt / nicht zutreffend">–</button>'+
@@ -2709,6 +2735,19 @@ function renderCategoryPanel(panel){
       '<button type="button" data-mk="'+idx+'" data-v="" title="leeren">⌫</button></div></div>';
   });
 
+  function mfixHtml(){
+    var list=keys.filter(function(it){ return ((sheet.vals[it.key]||[])[rA]||'')==='M'; });
+    if(!list.length) return '';
+    var offen=list.filter(function(it){ var f=fixEntry(sheet,rA,it.key); return !(f&&f.erledigt); }).length;
+    return '<div id="mfix-box" class="mfix-box'+(offen?'':' done')+'"><h3>🔖 Mängelbehebung – Prüfung '+(rA+1)+(sheet.dates[rA]?' vom '+esc(fmtDate2(sheet.dates[rA])):'')+' <span class="badge '+(offen?'badge-warn':'')+'">'+(offen?offen+' offen':'alle behoben')+'</span></h3>'+
+      list.map(function(it){ var f=fixEntry(sheet,rA,it.key)||{}, id=esc(it.key);
+        if(f.erledigt) return '<div class="mfix ok"><div class="mfix-l">✓ '+esc(it.label||'Leerzeile')+'</div><div class="mfix-t"><strong>Behoben am '+esc(fmtDate2(f.datum))+(f.von?' von '+esc(f.von):'')+':</strong> '+esc(f.txt)+'</div><button type="button" class="btn-ghost" data-mreopen="'+id+'">Wieder öffnen</button></div>';
+        return '<div class="mfix"><div class="mfix-l">🔖 '+esc(it.label||'Leerzeile')+'</div>'+
+          '<textarea data-mtxt="'+id+'" rows="2" placeholder="Was wurde gemacht? z. B. Gurtband getauscht, Firma XY repariert">'+esc(f.txt||'')+'</textarea>'+
+          '<div class="row" style="gap:8px;flex-wrap:wrap"><label class="field-grp" style="margin:0">Datum<input type="date" data-mdat="'+id+'" value="'+esc(f.datum||todayIso())+'"></label><label class="field-grp" style="margin:0;flex:1">Erledigt von<input data-mvon="'+id+'" value="'+esc(f.von||sheet.names[rA]||'')+'" placeholder="Name"></label>'+
+          '<button type="button" class="btn-green" data-mdone="'+id+'">✓ Mangel behoben</button></div></div>'; }).join('')+
+      '<small style="color:var(--muted)">Das Gerät bleibt als „Mangel“ markiert, bis hier eingetragen ist, was gemacht wurde.</small></div>';
+  }
   var sigCmd = hasCmdSig(spec);
   panel.innerHTML=
     '<div class="row" style="justify-content:space-between;margin-bottom:10px;">'+
@@ -2731,7 +2770,7 @@ function renderCategoryPanel(panel){
     '<div class="row" style="margin-bottom:10px;"><button type="button" id="all-ok" class="btn-green">Alle leeren Punkte = ✓ OK</button><button type="button" id="copy-last" class="btn-ghost">Werte der letzten Prüfung übernehmen</button></div>'+
     '<div class="sig-box"><div class="row" style="justify-content:space-between;margin-bottom:6px;"><strong>Unterschrift Geräteprüfer (Prüfung '+(rA+1)+')</strong><button type="button" id="sig-clear" class="btn-ghost" style="padding:4px 10px;">Löschen</button></div><canvas id="sig-canvas" class="sig-canvas" width="520" height="110"></canvas></div>'+
     (sigCmd?'<div class="sig-box"><div class="row" style="justify-content:space-between;margin-bottom:6px;"><strong>Unterschrift Feuerwehrkommandant (Prüfung '+(rA+1)+')</strong>'+(isCmd()?'<button type="button" id="sig2-clear" class="btn-ghost" style="padding:4px 10px;">Löschen</button>':'')+'</div>'+(isCmd()?'<canvas id="sig2-canvas" class="sig-canvas" width="520" height="110"></canvas>':(sheet.cmdSigs[rA]?'<img src="'+sheet.cmdSigs[rA]+'" style="height:60px;background:#fff;border-radius:6px;">':'<span style="color:var(--muted);font-size:13px;">Nur der Kommandant kann hier unterschreiben.</span>'))+'</div>':'')+
-    checks+
+    checks+mfixHtml()+
     ((spec.notes||[]).length?'<div style="margin-top:10px;font-size:12px;color:#fcd34d;">'+spec.notes.map(esc).join('<br>')+'</div>':'');
 
   function sync(){
@@ -2751,8 +2790,20 @@ function renderCategoryPanel(panel){
   panel.querySelectorAll('[data-mk]').forEach(function(b){ b.onclick=function(){
     sync(); var v=b.dataset.v; var cur=(sheet.vals[keys[+b.dataset.mk].key]||[])[rA]||'';
     setVal(+b.dataset.mk, cur===v?'':v);
-    if(v==='M' && cur!=='M') toast('Mangel eingetragen – bitte Befund ausfüllen');
+    if(v==='M' && cur!=='M') toast('Mangel eingetragen – 🔖 Markierung gesetzt. Unten bei „Mängelbehebung“ später eintragen, was gemacht wurde');
     saveState(); renderCategoryPanel(panel); }; });
+  function mget(key){ var k=rA+'¦'+key; if(!sheet.mfix[k]) sheet.mfix[k]={txt:'',datum:'',von:'',erledigt:false}; return sheet.mfix[k]; }
+  function mfind(attr,key){ return [].slice.call(panel.querySelectorAll('['+attr+']')).filter(function(e){ return e.getAttribute(attr)===key; })[0]; }
+  panel.querySelectorAll('[data-mtxt],[data-mdat],[data-mvon]').forEach(function(el){ el.addEventListener('change',function(){
+    var key=el.dataset.mtxt||el.dataset.mdat||el.dataset.mvon, f=mget(key);
+    f.txt=mfind('data-mtxt',key).value.trim(); f.datum=mfind('data-mdat',key).value; f.von=mfind('data-mvon',key).value.trim(); saveState(); }); });
+  panel.querySelectorAll('[data-mdone]').forEach(function(b){ b.onclick=function(){
+    var key=b.dataset.mdone, f=mget(key);
+    f.txt=mfind('data-mtxt',key).value.trim(); f.datum=mfind('data-mdat',key).value||todayIso(); f.von=mfind('data-mvon',key).value.trim();
+    if(!f.txt) return toast('Bitte eintragen, was gemacht wurde', true);
+    f.erledigt=true; f.am=localIso(); saveState('Mangel als behoben eingetragen'); renderCategoryPanel(panel); renderSidebarCats(); }; });
+  panel.querySelectorAll('[data-mreopen]').forEach(function(b){ b.onclick=function(){ var f=mget(b.dataset.mreopen); f.erledigt=false; saveState('Mangel wieder offen'); renderCategoryPanel(panel); renderSidebarCats(); }; });
+  panel.querySelectorAll('a.m-flag').forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var bx=$('mfix-box'); if(bx) bx.scrollIntoView({behavior:'smooth',block:'start'}); }; });
   panel.querySelectorAll('[data-sid]').forEach(function(b){ b.onclick=function(){ sync(); state.activeSheet[cat]=b.dataset.sid; saveState(); renderCategoryPanel(panel); renderSidebarCats(); }; });
   panel.querySelectorAll('[data-run]').forEach(function(b){ b.onclick=function(){ sync(); sheet.activeRun=+b.dataset.run; saveState(); renderCategoryPanel(panel); }; });
   $('all-ok').onclick=function(){ sync(); keys.forEach(function(it,idx){ var cur=(sheet.vals[it.key]||[])[rA]||''; if(!cur) setVal(idx,'OK'); }); if(!sheet.dates[rA]) sheet.dates[rA]=todayIso(); saveState('Alle leeren Punkte auf OK gesetzt'); renderCategoryPanel(panel); };
@@ -3093,7 +3144,7 @@ function tvPruefHtml(){
     '<div class="tv-cols">'+
       '<div class="tv-col c-red"><h2>⏰ Überfällig <span class="n">'+s.over.length+'</span></h2>'+rows(s.over,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+' · '+esc(x.due.what.replace(' (noch nie geprüft)',''))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'Nichts überfällig')+'</div>'+
       '<div class="tv-col c-amber"><h2>📅 Bald fällig <span class="n">'+s.soon.length+'</span></h2>'+rows(s.soon,function(x){ return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+' · '+esc(fmtDObj(x.due.date))+'</small></div><div class="pill">'+esc(pill(x.due))+'</div></div>'; },'In den nächsten 60 Tagen nichts fällig')+'</div>'+
-      '<div class="tv-col '+(s.def.length?'c-red':'c-green')+'"><h2>🛠️ Mängel / gesperrt <span class="n">'+s.def.length+'</span></h2>'+rows(s.def,function(x){ var k=lastRunIndex(x.sheet), d=runDefects(x.cat,x.sheet,k), st=sheetStatus(x.cat,x.sheet); return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+(d.length?' · '+esc(d.slice(0,2).join('; ')):'')+(k>=0&&x.sheet.findings[k]?' · '+esc(x.sheet.findings[k]):'')+'</small></div><div class="pill">'+esc(st.code)+'</div></div>'; },'Keine offenen Mängel')+'</div>'+
+      '<div class="tv-col '+(s.def.length?'c-red':'c-green')+'"><h2>🛠️ Mängel / gesperrt <span class="n">'+s.def.length+'</span></h2>'+rows(s.def,function(x){ var k=lastRunIndex(x.sheet), d=openDefects(x.cat,x.sheet,k), st=sheetStatus(x.cat,x.sheet); return '<div class="tv-row"><div class="ico">'+tvIcon(x.cat)+'</div><div class="txt"><div class="nm">'+tvTitle(x)+'</div><small>'+sub(x)+(d.length?' · '+esc(d.slice(0,2).join('; ')):'')+(k>=0&&x.sheet.findings[k]?' · '+esc(x.sheet.findings[k]):'')+'</small></div><div class="pill">'+esc(st.code)+'</div></div>'; },'Keine offenen Mängel')+'</div>'+
     '</div>';
 }
 function tvTermine(n){
