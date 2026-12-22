@@ -40,6 +40,24 @@ Achtung: Mit KI geht das Rechnungsfoto an den jeweiligen Anbieter.
 
 ## Drucker einstellen
 
+### Brother P-touch per USB (PT-P710BT, PT-P750W, PT-P700, PT-E550W)
+
+1. Drucker mit dem USB-Kabel am Home-Assistant-Rechner anstecken und einschalten.
+2. In den App-Optionen `drucker: ptouch` wählen und die App neu starten.
+3. Im Inventar steht oben „✔ PT-P710BT bereit · 12 mm Band“.
+
+Die Bandbreite wird automatisch erkannt (6, 9, 12, 18 oder 24 mm). Auf das Etikett kommen
+QR-Code (nur Inventarnummer), Nummer, Bezeichnung und Garantie-Ende. Empfohlen: TZe-231 oder
+TZe-S231 (12 mm, laminiert, abriebfest). Der Drucker kann zwischen den Häusern umgesteckt werden.
+
+„Alle jetzt drucken“ auf der Startseite druckt alle Etiketten, die noch nie gedruckt wurden.
+
+### Gerätefoto mit KI
+
+Wird beim Erfassen ein Foto vom Gerät oder Typenschild gemacht, erkennt die KI Bezeichnung,
+Seriennummer und Kategorie und trägt sie in leere Felder ein.
+
+
 ### Brother QL (Netzwerk)
 - `drucker: brother`
 - `brother_ip`: IP des Druckers (am besten eine feste IP im Router vergeben)

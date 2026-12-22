@@ -59,24 +59,26 @@
     <div style="height:14px"></div>
     <h2>Gerätefoto (optional)</h2>
     <label class="cam" id="camFoto" style="min-height:110px">
-      <input type="file" name="foto" accept="image/*" capture="environment" onchange="vorschau(this,'camFoto')">
+      <input type="file" name="foto" id="fotoInput" accept="image/*" capture="environment" onchange="vorschau(this,'camFoto');fotoLesen(this)">
       {% if it.foto and not neu %}<img src="{{ base }}/datei/{{ it.foto }}"><span class="s">Tippen zum Ersetzen</span>
-      {% else %}<span class="ic">🖼️</span><span class="s">Foto vom Gerät / Typenschild</span>{% endif %}
+      {% else %}<span class="ic">🖼️</span><span class="s">Foto vom Gerät / Typenschild · KI erkennt das Gerät</span>{% endif %}
     </label>
+    <input type="hidden" name="foto_datei" id="fotoDatei">
+    <div id="fotoStatus" class="scanst" style="display:none"></div>
   </div>
   <div class="panel">
     <h2>2 · Stammdaten</h2>
     <div class="f"><label>Bezeichnung *</label><input name="name" id="fName" required value="{{ it.name or '' }}" placeholder="z.B. Bosch Akkuschrauber GSR 18V"></div>
     <div class="grid cols" style="gap:10px">
-      <div class="f"><label>Kategorie</label><select name="kategorie"><option value=""></option>{% for k in kategorien %}<option {% if it.kategorie==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
+      <div class="f"><label>Kategorie</label><select name="kategorie" id="fKat"><option value=""></option>{% for k in kategorien %}<option {% if it.kategorie==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
       <div class="f"><label>Standort</label><input name="standort" list="orte" value="{{ it.standort or '' }}" placeholder="Haus 51 · Keller"><datalist id="orte"><option>Haus 51</option><option>Haus 27</option></datalist></div>
       <div class="f"><label>Kaufdatum</label><input type="date" name="kaufdatum" id="fDatum" value="{{ it.kaufdatum or '' }}"></div>
       <div class="f"><label>Garantie (Monate)</label><input type="number" min="0" max="240" name="garantie_monate" value="{{ it.garantie_monate if it.garantie_monate is defined and it.garantie_monate is not none else '' }}"></div>
       <div class="f"><label>Preis (€)</label><input name="preis" id="fPreis" inputmode="decimal" value="{{ ('%.2f'|format(it.preis)).replace('.',',') if it.preis is defined and it.preis is not none else '' }}" placeholder="199,90"></div>
       <div class="f"><label>Händler</label><input name="haendler" id="fHaendler" value="{{ it.haendler or '' }}" placeholder="MediaMarkt, Amazon …"></div>
     </div>
-    <div class="f"><label>Seriennummer</label><input name="seriennummer" class="mono" value="{{ it.seriennummer or '' }}"></div>
-    <div class="f"><label>Notiz</label><textarea name="notiz" rows="2">{{ it.notiz or '' }}</textarea></div>
+    <div class="f"><label>Seriennummer</label><input name="seriennummer" id="fSN" class="mono" value="{{ it.seriennummer or '' }}"></div>
+    <div class="f"><label>Notiz</label><textarea name="notiz" id="fNotiz" rows="2">{{ it.notiz or '' }}</textarea></div>
     {% if neu %}
     <h2 style="margin-top:6px">3 · Etikett</h2>
     <label class="chk"><input type="checkbox" name="sofort_drucken" value="1" {% if o.drucker != 'keiner' %}checked{% endif %}> <span>QR-Etikett nach dem Speichern sofort drucken <span class="sub mono" style="color:var(--dim)">({{ o.drucker }})</span></span></label>
@@ -162,6 +164,27 @@ function extrasAnhaengen(){
   const f=document.getElementById('kaufForm');
   ['name','haendler','preis','kaufdatum','garantie_monate'].forEach(n=>f[n]&&f[n].addEventListener('input',()=>liveSenden()));
 });{% endif %}
+async function fotoLesen(inp){
+  const f=inp.files&&inp.files[0]; if(!f||!f.type.startsWith('image/')) return;
+  const st=document.getElementById('fotoStatus'); st.className='scanst'; st.style.display='block';
+  st.innerHTML='<span class="spin"></span>KI erkennt das Gerät … (ca. 10–30 Sek.)';
+  const fd=new FormData(); fd.append('foto',f);
+  try{
+    const r=await fetch(BASE+'/foto_scan',{method:'POST',body:fd}); const j=await r.json();
+    if(j.foto_datei){document.getElementById('fotoDatei').value=j.foto_datei; inp.value='';}
+    if(j.fehler){st.className='scanst warn'; st.textContent='⚠ '+j.fehler+' – Foto wird trotzdem gespeichert.'; return;}
+    const n=document.getElementById('fName'), sn=document.getElementById('fSN'), k=document.getElementById('fKat'), no=document.getElementById('fNotiz');
+    const esc=t=>String(t).replace(/</g,'&lt;'); const teile=[];
+    if(j.bezeichnung){ if(!n.value.trim()){n.value=j.bezeichnung;} else if(n.value.trim()!==j.bezeichnung){
+        teile.push('<a href="#" id="kiName" style="color:var(--cyan)">Name „'+esc(j.bezeichnung)+'“ übernehmen</a>'); } }
+    if(j.seriennummer&&!sn.value.trim()){ sn.value=j.seriennummer; teile.push('Seriennummer'); }
+    if(j.kategorie&&!k.value){ k.value=j.kategorie; teile.push('Kategorie'); }
+    if(j.beschreibung&&!no.value.trim()){ no.value=j.beschreibung; }
+    st.className='scanst ok'; st.innerHTML='✔ Erkannt: <b>'+esc(j.bezeichnung||'Gerät')+'</b>'+(teile.length?' · '+teile.join(' · '):'')+' – bitte kurz prüfen.';
+    const a=document.getElementById('kiName'); if(a) a.onclick=e=>{e.preventDefault(); n.value=j.bezeichnung; a.remove();};
+    if(typeof liveSenden==='function'&&document.getElementById('belegDatei')) try{liveSenden();}catch(e){}
+  }catch(e){st.className='scanst warn'; st.textContent='⚠ Erkennung fehlgeschlagen – Foto wird trotzdem gespeichert.';}
+}
 function vorschau(inp,id){
   const f=inp.files&&inp.files[0]; if(!f) return;
   const box=document.getElementById(id);

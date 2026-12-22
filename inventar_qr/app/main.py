@@ -89,6 +89,7 @@ def opts():
         "brother_etikett": "62", "niimbot_device_id": "", "niimbot_breite": 400,
         "niimbot_hoehe": 240, "qr_basis_url": "", "lan_lesezugriff": True,
         "warnung_tage": 30, "archiv_monate": 6, "ki_erkennung": True, "ki_entity": "",
+        "ptouch_band": "auto",
     }
     try:
         with open(OPTIONS_PATH) as f:
@@ -401,17 +402,67 @@ def label_bild(it, width, height):
     return img
 
 
+def band_bild(it, punkte):
+    """Schmales P-touch-Etikett: QR (nur Inventarnummer) links, Text rechts. Hoehe = punkte."""
+    import qrcode
+    h = punkte
+    qr = qrcode.QRCode(border=1, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=1)
+    qr.add_data(it["nr"])
+    qr.make(fit=True)
+    m = qr.get_matrix()
+    modul = max(1, h // len(m))
+    q = modul * len(m)
+    qimg = Image.new("1", (q, q), 1)
+    qd = ImageDraw.Draw(qimg)
+    for y, reihe in enumerate(m):
+        for x, v in enumerate(reihe):
+            if v:
+                qd.rectangle((x * modul, y * modul, x * modul + modul - 1, y * modul + modul - 1), fill=0)
+    tmp = ImageDraw.Draw(Image.new("1", (1, 1)))
+    gap = max(4, h // 10)
+    f_nr = _font(FONT_MONO, max(10, int(h * 0.30)))
+    f_name = _font(FONT_BOLD, max(9, int(h * 0.27)))
+    f_klein = _font(FONT_REG, max(8, int(h * 0.20)))
+    zeilen = [(it["nr"], f_nr), (it["name"][:40], f_name)]
+    if it.get("garantie_ende"):
+        zeilen.append((f"Garantie bis {de_datum(it['garantie_ende'])}", f_klein))
+    elif it.get("kaufdatum"):
+        zeilen.append((f"Kauf {de_datum(it['kaufdatum'])}", f_klein))
+    hoehe_text = sum(f.size for _, f in zeilen) + 2 * (len(zeilen) - 1)
+    while hoehe_text > h and len(zeilen) > 2:
+        zeilen.pop()
+        hoehe_text = sum(f.size for _, f in zeilen) + 2 * (len(zeilen) - 1)
+    breite_text = int(max(tmp.textlength(t, font=f) for t, f in zeilen)) + 2
+    breite_text = min(breite_text, 900)
+    w = q + gap + breite_text
+    img = Image.new("1", (w, h), 1)
+    img.paste(qimg, (0, (h - q) // 2))
+    d = ImageDraw.Draw(img)
+    y = max(0, (h - hoehe_text) // 2)
+    for t, f in zeilen:
+        d.text((q + gap, y - f.getbbox("Ag")[1] // 2), t, font=f, fill=0)
+        y += f.size + 2
+    return img
+
+
 def label_masse():
     o = opts()
     if o["drucker"] == "niimbot":
         return int(o["niimbot_breite"]), int(o["niimbot_hoehe"])
     if o["drucker"] == "brother":
         return BROTHER_LABELS.get(o["brother_etikett"], (696, None))
+    if o["drucker"] == "ptouch":
+        return "band", None
     return 696, 300
 
 
 def drucke(it):
     o = opts()
+    if o["drucker"] == "ptouch":
+        import ptouch
+        r = ptouch.drucken(lambda mm, punkte: band_bild(it, punkte))
+        log(f"{it['nr']} auf {r['modell']} gedruckt ({r['band_mm']} mm Band, {r['laenge_mm']} mm lang)")
+        return
     if o["drucker"] == "brother":
         if not o.get("brother_ip"):
             raise RuntimeError("Keine Brother-IP in den Add-on-Optionen eingetragen.")
@@ -546,6 +597,7 @@ def dashboard():
         "abgelaufen": sum(1 for i in alle if i["status"] == "abgelaufen"),
         "ohne_beleg": sum(1 for i in alle if not i["beleg"]),
         "archiv": sum(1 for i in alle_inkl if i["status"] == "archiv"),
+        "offen": sum(1 for i in alle if not i.get("gedruckt")),
     }
     naechste = sorted([i for i in alle if i["status"] in ("aktiv", "bald")],
                       key=lambda i: i["rest_tage"])[:5]
@@ -567,6 +619,9 @@ def neu():
         if not beleg and vorab and os.path.exists(os.path.join(UPLOAD_DIR, vorab)):
             beleg = vorab
         foto = save_upload(request.files.get("foto"), "foto")
+        vorab_f = os.path.basename(request.form.get("foto_datei", ""))
+        if not foto and vorab_f and os.path.exists(os.path.join(UPLOAD_DIR, vorab_f)):
+            foto = vorab_f
         cur = db().execute(
             """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
                garantie_monate, seriennummer, notiz, beleg, foto, erstellt)
@@ -641,6 +696,9 @@ def bearbeiten(item_id):
             delete_file(beleg)
             beleg = neu_beleg
         neu_foto = save_upload(request.files.get("foto"), "foto")
+        vorab_f = os.path.basename(request.form.get("foto_datei", ""))
+        if not neu_foto and vorab_f and vorab_f != foto and os.path.exists(os.path.join(UPLOAD_DIR, vorab_f)):
+            neu_foto = vorab_f
         if neu_foto:
             delete_file(foto)
             foto = neu_foto
@@ -810,14 +868,27 @@ def ki_entity():
         return None
 
 
-def ki_lesen(pfad):
-    """Liest den Beleg mit der KI von Home Assistant (AI Task). Liefert dict oder None."""
+KI_GERAET = (
+    "Das Bild zeigt ein Gerät, ein Werkzeug oder einen Gegenstand, oft mit Typenschild oder Verpackung. "
+    "Erkenne, was es ist. Lies Hersteller, Modell bzw. Typenbezeichnung und Seriennummer (S/N, SN, Serial), "
+    "wenn sie sichtbar sind. Erfinde nichts: Was nicht lesbar ist, als null. "
+    "Wähle die Kategorie aus: Elektronik, Haushalt, Werkzeug, Garten, Smart Home, PV / Energie, "
+    "Fahrzeug, Moebel, Sport, Sonstiges. "
+    "Antworte NUR mit JSON in genau dieser Form: "
+    '{"bezeichnung": "Hersteller Produktart Modell, z. B. Bosch Akkuschrauber GSR 18V-55", '
+    '"hersteller": "...", "modell": "...", "seriennummer": "...", "kategorie": "...", '
+    '"beschreibung": "ein kurzer Satz, was man sieht"}'
+)
+
+
+def ki_anfrage(pfad, anweisung, titel):
+    """Schickt ein Bild an die KI von Home Assistant (AI Task). Liefert dict oder None."""
     ent = ki_entity()
     media = os.environ.get("INVENTAR_MEDIA", "/media")
     if not ent or not os.path.isdir(media):
         return None
     os.makedirs(os.path.join(media, "inventar"), exist_ok=True)
-    name = f"scan_{uuid.uuid4().hex[:10]}.jpg"
+    name = f"ki_{uuid.uuid4().hex[:10]}.jpg"
     ziel = os.path.join(media, "inventar", name)
     try:
         img = ImageOps.exif_transpose(Image.open(pfad)).convert("RGB")
@@ -826,7 +897,7 @@ def ki_lesen(pfad):
         r = requests.post(
             f"{HA_API}/services/ai_task/generate_data?return_response", timeout=90,
             headers={"Authorization": f"Bearer {_token()}"},
-            json={"entity_id": ent, "task_name": "Rechnung lesen", "instructions": KI_ANWEISUNG,
+            json={"entity_id": ent, "task_name": titel, "instructions": anweisung,
                   "attachments": [{"media_content_id": f"media-source://media_source/local/inventar/{name}",
                                    "media_content_type": "image/jpeg"}]})
         if r.status_code >= 300:
@@ -838,28 +909,10 @@ def ki_lesen(pfad):
             import re as _re
             m = _re.search(r"\{.*\}", daten, _re.S)
             daten = json.loads(m.group(0)) if m else None
-        if not isinstance(daten, dict):
-            return None
-        art = []
-        for a in daten.get("artikel") or []:
-            try:
-                if a.get("name"):
-                    art.append({"name": str(a["name"])[:80],
-                                "preis": round(float(str(a.get("preis") or 0).replace(",", ".")), 2)})
-            except (TypeError, ValueError):
-                continue
-        summe = daten.get("summe")
-        try:
-            summe = round(float(str(summe).replace(",", ".")), 2) if summe not in (None, "") else None
-        except ValueError:
-            summe = None
-        datum = str(daten.get("kaufdatum") or "")[:10]
-        try:
-            date.fromisoformat(datum)
-        except ValueError:
-            datum = ""
-        return {"haendler": str(daten.get("haendler") or "")[:40], "kaufdatum": datum,
-                "summe": summe, "artikel": art, "quelle_ki": ent}
+        if isinstance(daten, dict):
+            daten["_entity"] = ent
+            return daten
+        return None
     except Exception as e:
         print(f"[Inventar] KI-Fehler: {e}", flush=True)
         return None
@@ -868,6 +921,96 @@ def ki_lesen(pfad):
             os.remove(ziel)
         except OSError:
             pass
+
+
+def ki_lesen(pfad):
+    """Liest den Beleg mit der KI von Home Assistant (AI Task). Liefert dict oder None."""
+    daten = ki_anfrage(pfad, KI_ANWEISUNG, "Rechnung lesen")
+    if not daten:
+        return None
+    art = []
+    for a in daten.get("artikel") or []:
+        try:
+            if a.get("name"):
+                art.append({"name": str(a["name"])[:80],
+                            "preis": round(float(str(a.get("preis") or 0).replace(",", ".")), 2)})
+        except (TypeError, ValueError, AttributeError):
+            continue
+    summe = daten.get("summe")
+    try:
+        summe = round(float(str(summe).replace(",", ".")), 2) if summe not in (None, "") else None
+    except ValueError:
+        summe = None
+    datum = str(daten.get("kaufdatum") or "")[:10]
+    try:
+        date.fromisoformat(datum)
+    except ValueError:
+        datum = ""
+    return {"haendler": str(daten.get("haendler") or "")[:40], "kaufdatum": datum,
+            "summe": summe, "artikel": art, "quelle_ki": daten["_entity"]}
+
+
+@app.route("/foto_scan", methods=["POST"])
+@admin_only
+def foto_scan():
+    """Geraetefoto: speichern und von der KI erkennen lassen (Bezeichnung, Seriennummer, Kategorie)."""
+    datei = save_upload(request.files.get("foto"), "foto")
+    if not datei:
+        return {"fehler": "Kein Bild empfangen"}, 400
+    if not ki_entity():
+        return {"foto_datei": datei, "fehler": "Keine KI eingerichtet"}
+    d = ki_anfrage(os.path.join(UPLOAD_DIR, datei), KI_GERAET, "Gerät erkennen")
+    if not d:
+        return {"foto_datei": datei, "fehler": "KI hat das Gerät nicht erkannt"}
+
+    def txt(k, n=80):
+        v = d.get(k)
+        return "" if v in (None, "null") else str(v).strip()[:n]
+    kat = txt("kategorie")
+    r = {"foto_datei": datei, "bezeichnung": txt("bezeichnung"), "hersteller": txt("hersteller", 40),
+         "modell": txt("modell", 60), "seriennummer": txt("seriennummer", 60),
+         "kategorie": kat if kat in KATEGORIEN else "", "beschreibung": txt("beschreibung", 160)}
+    print(f"[Inventar] Gerätefoto erkannt: {r['bezeichnung'] or '?'}"
+          f"{' · S/N ' + r['seriennummer'] if r['seriennummer'] else ''}", flush=True)
+    return r
+
+
+@app.route("/drucken_offen", methods=["POST"])
+@admin_only
+def drucken_offen():
+    """Alle Etiketten drucken, die noch nie gedruckt wurden."""
+    rows = [enrich(r) for r in db().execute(
+        "SELECT * FROM items WHERE gedruckt = 0 ORDER BY id").fetchall()]
+    rows = [i for i in rows if i["status"] != "archiv"]
+    ok = 0
+    for it in rows:
+        try:
+            drucke(it)
+        except Exception as e:
+            db().commit()
+            flash(f"{ok} gedruckt, dann Fehler bei {it['nr']}: {e}", "fehler")
+            return redirect(f"{g.base}/")
+        db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (it["id"],))
+        db().commit()
+        ok += 1
+    flash(f"{ok} Etiketten gedruckt." if ok else "Alle Etiketten sind schon gedruckt.", "ok")
+    return redirect(f"{g.base}/")
+
+
+@app.route("/drucker_test")
+@admin_only
+def drucker_test():
+    """Zeigt, ob der P-touch per USB erkannt wird."""
+    if opts().get("drucker") != "ptouch":
+        return {"ok": False, "text": f"Drucker in den App-Optionen: {opts().get('drucker')}"}
+    try:
+        import ptouch
+        s = ptouch.status()
+        if s["fehler"]:
+            return {"ok": False, "text": f"{s['modell']}: " + ", ".join(s["fehler"])}
+        return {"ok": True, "text": f"{s['modell']} bereit · {s['band_mm']} mm Band"}
+    except Exception as e:
+        return {"ok": False, "text": str(e)}
 
 
 @app.route("/scan", methods=["POST"])
@@ -988,7 +1131,14 @@ def archiv_umschalten(item_id):
 def etikett(item_id):
     it = hole(item_id)
     w, h = label_masse()
-    img = label_bild(it, w, h)
+    if w == "band":
+        mm = opts().get("ptouch_band") or "auto"
+        punkte = {"6": 32, "9": 50, "12": 70, "18": 112, "24": 128}.get(str(mm), 70)
+        klein = band_bild(it, punkte).convert("L")
+        img = ImageOps.expand(klein, border=(12, 10), fill=255).resize(
+            ((klein.size[0] + 24) * 4, (klein.size[1] + 20) * 4), Image.NEAREST)
+    else:
+        img = label_bild(it, w, h)
     buf = io.BytesIO()
     img.save(buf, "PNG")
     dl = request.args.get("download")
