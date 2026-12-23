@@ -1048,6 +1048,23 @@ def haendler_garantie(haendler):
     return None
 
 
+def netto_korrigieren(artikel, summe):
+    """Stehen nur Nettopreise auf der Rechnung, auf brutto umrechnen.
+    Erkennung: Summe aller Zeilen (inkl. Versand) x Steuersatz ergibt den Rechnungsbetrag."""
+    try:
+        summe = float(summe)
+    except (TypeError, ValueError):
+        return artikel
+    roh = sum(float(a.get("preis") or 0) for a in artikel)
+    if not artikel or roh <= 0 or summe <= 0 or abs(roh - summe) <= max(0.05, summe * 0.005):
+        return artikel  # passt schon (brutto)
+    for satz in (1.20, 1.10, 1.13, 1.19, 1.07):
+        if abs(roh * satz - summe) <= max(0.10, summe * 0.01):
+            print(f"[Inventar] Nettopreise erkannt, rechne mit {round((satz - 1) * 100)} % MwSt. auf brutto um", flush=True)
+            return [dict(a, preis=round(float(a.get("preis") or 0) * satz, 2)) for a in artikel]
+    return artikel
+
+
 def beleg_lesen(pfad):
     """Rechnung lesen: zuerst KI, sonst lokal. Kassen-QR korrigiert Datum und Summe."""
     import belegleser
@@ -1062,6 +1079,7 @@ def beleg_lesen(pfad):
     else:
         r = belegleser.lies_beleg(pfad)
     r.pop("text", None)
+    r["artikel"] = netto_korrigieren(r.get("artikel") or [], r.get("summe"))
     weg = re.compile(r"versand|porto|liefer|fracht|pfand|geb(ü|ue)hr|rabatt|gutschein|nachlass|skonto|trinkgeld|"
                      r"zustell|verpackung|service ?pauschale|mwst|ust\b|umsatzsteuer", re.I)
     r["artikel"] = sorted([a for a in (r.get("artikel") or []) if not weg.search(a.get("name", ""))],
