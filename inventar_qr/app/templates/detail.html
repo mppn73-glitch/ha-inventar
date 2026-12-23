@@ -41,7 +41,7 @@
       <div class="kv">
         <div class="k">Kategorie</div><div>{{ it.kategorie or '–' }}</div>
         <div class="k">Standort</div><div>{{ it.standort or '–' }}</div>
-        <div class="k">Händler</div><div>{{ it.haendler or '–' }}</div>
+        <div class="k">Händler</div><div>{{ it.haendler or '–' }}{% if it.adresse %}<div class="sub" style="color:var(--dim);font-size:13px;margin-top:2px">📍 {{ it.adresse }}</div>{% endif %}</div>
         <div class="k">Kaufdatum</div><div class="mono">{{ it.kaufdatum|datum }}</div>
         <div class="k">Kaufpreis</div><div class="mono">{{ it.preis|euro }}</div>
         <div class="k">Garantie</div><div class="mono">{% if it.garantie_monate %}{{ it.garantie_monate }} Monate · bis {{ it.garantie_ende|datum }}{% else %}–{% endif %}</div>

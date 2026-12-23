@@ -90,6 +90,7 @@ def opts():
         "niimbot_hoehe": 240, "qr_basis_url": "", "lan_lesezugriff": True,
         "warnung_tage": 30, "archiv_monate": 6, "ki_erkennung": True, "ki_entity": "",
         "ptouch_band": "auto",
+        "haendler_garantie": ["Zgonc=60"],
     }
     try:
         with open(OPTIONS_PATH) as f:
@@ -147,6 +148,8 @@ def init_db():
         conn.execute("ALTER TABLE items ADD COLUMN archiviert TEXT")
     if "archiv_aus" not in spalten:
         conn.execute("ALTER TABLE items ADD COLUMN archiv_aus INTEGER DEFAULT 0")
+    if "adresse" not in spalten:
+        conn.execute("ALTER TABLE items ADD COLUMN adresse TEXT")
     conn.commit()
     conn.close()
 
@@ -558,6 +561,7 @@ def form_werte():
         "kategorie": f.get("kategorie", "").strip(),
         "standort": f.get("standort", "").strip(),
         "haendler": f.get("haendler", "").strip(),
+        "adresse": f.get("adresse", "").strip()[:120],
         "kaufdatum": f.get("kaufdatum", "").strip() or None,
         "preis": float(preis) if preis else None,
         "garantie_monate": int(monate) if monate.isdigit() else None,
@@ -623,10 +627,10 @@ def neu():
         if not foto and vorab_f and os.path.exists(os.path.join(UPLOAD_DIR, vorab_f)):
             foto = vorab_f
         cur = db().execute(
-            """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
+            """INSERT INTO items (name, kategorie, standort, haendler, adresse, kaufdatum, preis,
                garantie_monate, seriennummer, notiz, beleg, foto, erstellt)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["kaufdatum"],
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["kaufdatum"],
              w["preis"], w["garantie_monate"], w["seriennummer"], w["notiz"], beleg, foto,
              datetime.now().isoformat(timespec="seconds")))
         db().commit()
@@ -642,9 +646,9 @@ def neu():
             except ValueError:
                 p_x = None
             c2 = db().execute(
-                """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
-                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                (name_x, w["kategorie"], w["standort"], w["haendler"], w["kaufdatum"], p_x,
+                """INSERT INTO items (name, kategorie, standort, haendler, adresse, kaufdatum, preis,
+                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (name_x, w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["kaufdatum"], p_x,
                  w["garantie_monate"], f"Gleiche Rechnung wie {inv_nr(item_id)}", beleg,
                  datetime.now().isoformat(timespec="seconds")))
             weitere.append(c2.lastrowid)
@@ -668,7 +672,13 @@ def neu():
         if ENTWURF["zeit"]:
             import time
             ENTWURF["zeit"] = time.time()
-            entwurf_senden("gespeichert", {"name": w["name"], "nr": inv_nr(item_id), "anzahl": 1 + len(weitere)})
+            liste = [hole(i) for i in [item_id] + weitere]
+            entwurf_senden("gespeichert", {"name": w["name"], "nr": inv_nr(item_id), "anzahl": len(liste),
+                                           "haendler": w["haendler"], "adresse": w["adresse"],
+                                           "kaufdatum": w["kaufdatum"],
+                                           "garantie_ende": liste[0].get("garantie_ende") if liste[0] else None,
+                                           "geraete": [{"nr": x["nr"], "name": x["name"], "preis": x["preis"]}
+                                                       for x in liste if x]})
             entwurf_aus(12)
         return redirect(f"{g.base}/item/{item_id}")
     vorlage = {"kaufdatum": date.today().isoformat(), "garantie_monate": 24}
@@ -703,9 +713,9 @@ def bearbeiten(item_id):
             delete_file(foto)
             foto = neu_foto
         db().execute(
-            """UPDATE items SET name=?, kategorie=?, standort=?, haendler=?, kaufdatum=?,
+            """UPDATE items SET name=?, kategorie=?, standort=?, haendler=?, adresse=?, kaufdatum=?,
                preis=?, garantie_monate=?, seriennummer=?, notiz=?, beleg=?, foto=? WHERE id=?""",
-            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["kaufdatum"], w["preis"],
+            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["kaufdatum"], w["preis"],
              w["garantie_monate"], w["seriennummer"], w["notiz"], beleg, foto, item_id))
         db().commit()
         log(f"{it['nr']} geändert")
@@ -834,7 +844,8 @@ def entwurf():
     geraet = request.headers.get("X-Remote-User-Display-Name") or request.headers.get("X-Remote-User-Name") or ""
     ENTWURF["zeit"] = time.time()
     entwurf_senden("aktiv", {
-        "name": str(d.get("name", ""))[:80], "haendler": str(d.get("haendler", ""))[:40], "preis": preis,
+        "name": str(d.get("name", ""))[:80], "haendler": str(d.get("haendler", ""))[:40],
+        "adresse": str(d.get("adresse", ""))[:120], "preis": preis,
         "kaufdatum": d.get("kaufdatum") or "", "garantie_ende": garantie_ende, "artikel": artikel,
         "foto": entwurf_foto(d.get("beleg_datei")), "geraet": geraet[:30]})
     return {"ok": True}
@@ -843,10 +854,11 @@ def entwurf():
 KI_ANWEISUNG = (
     "Das Bild zeigt eine Rechnung oder einen Kassenbon (meist aus Österreich). "
     "Lies daraus: den Händler bzw. die Firma (kurzer Markenname, z. B. 'Eisenstark', 'MediaMarkt'), "
+    "die Adresse der Filiale (Straße Hausnummer, PLZ Ort – nur wenn sie auf dem Beleg steht), "
     "das Kaufdatum, die Gesamtsumme in Euro und alle gekauften Artikel mit Endpreis. "
     "Artikelnamen vollständig und sauber schreiben, ohne Menge, Einheit oder Werbetext wie ***AKTION***. "
     "Antworte NUR mit JSON in genau dieser Form: "
-    '{"haendler": "...", "kaufdatum": "JJJJ-MM-TT", "summe": 0.00, '
+    '{"haendler": "...", "adresse": "Straße 1, 1234 Ort", "kaufdatum": "JJJJ-MM-TT", "summe": 0.00, '
     '"artikel": [{"name": "...", "preis": 0.00}]} '
     "Unbekannte Werte als null."
 )
@@ -946,7 +958,9 @@ def ki_lesen(pfad):
         date.fromisoformat(datum)
     except ValueError:
         datum = ""
-    return {"haendler": str(daten.get("haendler") or "")[:40], "kaufdatum": datum,
+    adr = daten.get("adresse")
+    adr = "" if adr in (None, "null") else " ".join(str(adr).split())[:120]
+    return {"haendler": str(daten.get("haendler") or "")[:40], "adresse": adr, "kaufdatum": datum,
             "summe": summe, "artikel": art, "quelle_ki": daten["_entity"]}
 
 
@@ -1013,6 +1027,22 @@ def drucker_test():
         return {"ok": False, "text": str(e)}
 
 
+def haendler_garantie(haendler):
+    """Garantie in Monaten laut Haendler-Regel (App-Option haendler_garantie, z. B. "Zgonc=60")."""
+    h = (haendler or "").lower().replace(" ", "")
+    if not h:
+        return None
+    for regel in opts().get("haendler_garantie") or []:
+        name, _, monate = str(regel).partition("=")
+        name = name.strip().lower().replace(" ", "")
+        if name and name in h:
+            try:
+                return int(monate.strip())
+            except ValueError:
+                continue
+    return None
+
+
 def beleg_lesen(pfad):
     """Rechnung lesen: zuerst KI, sonst lokal. Kassen-QR korrigiert Datum und Summe."""
     import belegleser
@@ -1028,6 +1058,7 @@ def beleg_lesen(pfad):
         r = belegleser.lies_beleg(pfad)
     r.pop("text", None)
     r["artikel"] = sorted(r.get("artikel") or [], key=lambda a: -a["preis"])[:15]
+    r["garantie_monate"] = haendler_garantie(r.get("haendler"))
     return r
 
 
@@ -1053,9 +1084,9 @@ def weitere_artikel(item_id):
             except (ValueError, IndexError):
                 p_x = None
             c2 = db().execute(
-                """INSERT INTO items (name, kategorie, standort, haendler, kaufdatum, preis,
-                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?)""",
-                (name_x[:80], it["kategorie"], it["standort"], it["haendler"], it["kaufdatum"], p_x,
+                """INSERT INTO items (name, kategorie, standort, haendler, adresse, kaufdatum, preis,
+                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                (name_x[:80], it["kategorie"], it["standort"], it["haendler"], it.get("adresse"), it["kaufdatum"], p_x,
                  it["garantie_monate"], f"Gleiche Rechnung wie {it['nr']}", it["beleg"],
                  datetime.now().isoformat(timespec="seconds")))
             neue.append(c2.lastrowid)

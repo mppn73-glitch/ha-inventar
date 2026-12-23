@@ -26,8 +26,9 @@
 .art .n{flex:1}
 .art .p{font-family:var(--mono);color:var(--cyan)}
 .art .mit{display:flex;align-items:center;gap:8px;padding:8px 12px;margin:-6px -8px -6px 0;border-left:1px solid var(--line);font:700 11px var(--mono);color:var(--dim);letter-spacing:.06em;cursor:pointer;white-space:nowrap}
-.art .mit input{appearance:auto;-webkit-appearance:checkbox;width:26px;height:26px;padding:0;margin:0;border:0;background:none;accent-color:#22d3ee;flex:none}
-.art.haupt .mit{opacity:.35}
+.art .mit input{appearance:auto;-webkit-appearance:checkbox;width:30px;height:30px;padding:0;margin:0;border:0;background:none;accent-color:#22c55e;flex:none}
+.art.extra-an .mit{color:#34d399}
+.art.haupt .mit{color:#34d399}
 .art.extra-an{border-color:#34d39999;background:#34d39910}
 </style>
 {% endblock %}
@@ -77,6 +78,7 @@
       <div class="f"><label>Garantie (Monate)</label><input type="number" min="0" max="240" name="garantie_monate" value="{{ it.garantie_monate if it.garantie_monate is defined and it.garantie_monate is not none else '' }}"></div>
       <div class="f"><label>Preis (€)</label><input name="preis" id="fPreis" inputmode="decimal" value="{{ ('%.2f'|format(it.preis)).replace('.',',') if it.preis is defined and it.preis is not none else '' }}" placeholder="199,90"></div>
       <div class="f"><label>Händler</label><input name="haendler" id="fHaendler" value="{{ it.haendler or '' }}" placeholder="MediaMarkt, Amazon …"></div>
+      <div class="f" style="grid-column:1/-1"><label>Adresse des Geschäfts</label><input name="adresse" id="fAdresse" value="{{ it.adresse or '' }}" placeholder="wird von der Rechnung gelesen"></div>
     </div>
     <div class="f"><label>Seriennummer</label><input name="seriennummer" id="fSN" class="mono" value="{{ it.seriennummer or '' }}"></div>
     <div class="f"><label>Notiz</label><textarea name="notiz" id="fNotiz" rows="2">{{ it.notiz or '' }}</textarea></div>
@@ -99,7 +101,9 @@ function hauptSetzen(i){
   HAUPT=i; const a=ARTIKEL[i]; setTimeout(()=>liveSenden(),0);
   document.getElementById('fName').value=a.name;
   document.getElementById('fPreis').value=euroTxt(a.preis);
-  document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); if(j===i){c.checked=false;c.disabled=true;el.classList.remove('extra-an');}else{c.disabled=false;}});
+  document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); const t=el.querySelector('.mit span');
+    if(j===i){c.checked=true;el.classList.add('extra-an');t.textContent='HAUPTGERÄT';}else{t.textContent='EIGENES GERÄT';}});
+  if(typeof zaehlen==='function') zaehlen();
 }
 function liste(){
   const box=document.getElementById('artikelListe'); box.innerHTML='';
@@ -109,7 +113,11 @@ function liste(){
     d.querySelector('.n').textContent=a.name;
     const lb=d.querySelector('.mit'), cb=d.querySelector('input');
     lb.onclick=e=>e.stopPropagation();
-    cb.onchange=()=>{d.classList.toggle('extra-an',cb.checked); zaehlen(); liveSenden();};
+    cb.onchange=()=>{
+      if(i===HAUPT&&!cb.checked){ // Hauptgeraet abgewaehlt: naechsten angehakten Artikel zum Hauptgeraet machen
+        const alle=[...document.querySelectorAll('.art')]; const n=alle.findIndex((el,j)=>j!==i&&el.querySelector('input').checked);
+        if(n<0){cb.checked=true;return;} d.classList.remove('extra-an'); hauptSetzen(n); return;}
+      d.classList.toggle('extra-an',cb.checked); zaehlen(); liveSenden();};
     d.onclick=()=>hauptSetzen(i);
     box.appendChild(d);
   });
@@ -125,12 +133,14 @@ async function lesen(inp){
     if(j.beleg_datei){document.getElementById('belegDatei').value=j.beleg_datei; inp.value='';}
     if(j.fehler){st.className='scanst warn'; st.textContent='⚠ '+j.fehler+' – bitte Daten selbst eintragen.'; return;}
     const h=document.getElementById('fHaendler'); if(j.haendler&&!h.value) h.value=j.haendler;
+    const ad=document.getElementById('fAdresse'); if(j.adresse&&ad&&!ad.value) ad.value=j.adresse;
+    if(j.garantie_monate){document.querySelector('#kaufForm [name=garantie_monate]').value=j.garantie_monate;}
     if(j.kaufdatum) document.getElementById('fDatum').value=j.kaufdatum;
     ARTIKEL=j.artikel||[]; liste();
     if(ARTIKEL.length){hauptSetzen(0); if(ARTIKEL.length>1) alleAnlegen();}
     else if(j.summe&&!document.getElementById('fPreis').value){document.getElementById('fPreis').value=euroTxt(j.summe);}
     const teile=[]; if(j.haendler) teile.push(j.haendler); if(j.kaufdatum) teile.push(j.kaufdatum.split('-').reverse().join('.'));
-    if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel');
+    if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel'); if(j.garantie_monate) teile.push(j.garantie_monate+' Mon. Garantie ('+(j.haendler||'Händler')+')');
     liveSenden(true);
     st.className='scanst ok'; st.textContent='✔ Erkannt: '+teile.join(' · ')+(j.quelle_ki?' · KI':' · lokal')+(j.quelle_qr?' · Kassen-QR':'')+' – bitte kurz prüfen.';
   }catch(e){st.className='scanst warn'; st.textContent='⚠ Lesen fehlgeschlagen – bitte Daten selbst eintragen.';}
@@ -142,7 +152,7 @@ function liveSenden(sofort){
   LIVE_T=setTimeout(()=>{
     const f=document.getElementById('kaufForm');
     const art=ARTIKEL.map((a,i)=>({name:a.name,preis:a.preis,extra:(i!==HAUPT)&&!!(document.querySelectorAll('.art')[i]||{querySelector:()=>null}).querySelector('input')?.checked}));
-    const d={name:f.name.value,haendler:f.haendler.value,preis:f.preis.value,kaufdatum:f.kaufdatum.value,
+    const d={name:f.name.value,haendler:f.haendler.value,adresse:(f.adresse||{}).value||'',preis:f.preis.value,kaufdatum:f.kaufdatum.value,
       garantie_monate:f.garantie_monate.value,beleg_datei:document.getElementById('belegDatei').value,artikel:art};
     fetch(BASE+'/entwurf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});
   }, sofort?0:700);
@@ -169,7 +179,7 @@ function extrasAnhaengen(){
 }
 {% if neu %}document.addEventListener('DOMContentLoaded',()=>{
   const f=document.getElementById('kaufForm');
-  ['name','haendler','preis','kaufdatum','garantie_monate'].forEach(n=>f[n]&&f[n].addEventListener('input',()=>liveSenden()));
+  ['name','haendler','adresse','preis','kaufdatum','garantie_monate'].forEach(n=>f[n]&&f[n].addEventListener('input',()=>liveSenden()));
 });{% endif %}
 async function fotoLesen(inp){
   const f=inp.files&&inp.files[0]; if(!f||!f.type.startsWith('image/')) return;

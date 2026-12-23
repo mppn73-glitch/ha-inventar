@@ -14,7 +14,7 @@ from datetime import date
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 HAENDLER = [
-    "Eisenstark", "MediaMarkt", "Media Markt", "Saturn", "Hornbach", "OBI", "Bauhaus",
+    "Zgonc", "Eisenstark", "MediaMarkt", "Media Markt", "Saturn", "Hornbach", "OBI", "Bauhaus",
     "Lagerhaus", "Hagebau", "Hofer", "Aldi", "Billa", "Spar", "Interspar", "Eurospar",
     "Lidl", "Penny", "Merkur", "dm", "Bipa", "Müller", "XXXLutz", "Lutz", "Möbelix",
     "Mömax", "IKEA", "Kika", "Leiner", "Amazon", "Conrad", "electronic4you", "Hartlauer",

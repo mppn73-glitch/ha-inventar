@@ -1,5 +1,5 @@
 name: "Inventar & Garantie"
-version: "1.7.1"
+version: "1.7.2"
 slug: inventar_qr
 description: "Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick"
 arch:
@@ -38,6 +38,8 @@ options:
   ki_erkennung: true
   ki_entity: ""
   ptouch_band: auto
+  haendler_garantie:
+    - Zgonc=60
 schema:
   hauskennung: match(^[A-Za-z0-9]{1,6}$)
   drucker: list(keiner|ptouch|brother|niimbot)
@@ -54,3 +56,5 @@ schema:
   ki_erkennung: bool
   ki_entity: str?
   ptouch_band: list(auto|6|9|12|18|24)
+  haendler_garantie:
+    - str
