@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -854,9 +855,13 @@ def entwurf():
 KI_ANWEISUNG = (
     "Das Bild zeigt eine Rechnung oder einen Kassenbon (meist aus Österreich). "
     "Lies daraus: den Händler bzw. die Firma (kurzer Markenname, z. B. 'Eisenstark', 'MediaMarkt'), "
-    "die Adresse der Filiale (Straße Hausnummer, PLZ Ort – nur wenn sie auf dem Beleg steht), "
-    "das Kaufdatum, die Gesamtsumme in Euro und alle gekauften Artikel mit Endpreis. "
-    "Artikelnamen vollständig und sauber schreiben, ohne Menge, Einheit oder Werbetext wie ***AKTION***. "
+    "die Adresse der Filiale bzw. des Verkäufers (Straße Hausnummer, PLZ Ort – nur wenn sie auf dem Beleg steht, "
+    "NICHT die Adresse des Kunden), das Kaufdatum, die Gesamtsumme (Rechnungsbetrag inkl. MwSt.) in Euro "
+    "und alle gekauften Waren mit ihrem BRUTTO-Endpreis inklusive Mehrwertsteuer. "
+    "Stehen auf der Rechnung nur Nettopreise, rechne sie mit dem angegebenen Steuersatz (meist 20 %) auf brutto um, "
+    "sodass die Summe der Artikel zum Rechnungsbetrag passt. Bei Menge > 1 den Gesamtbetrag der Zeile nehmen. "
+    "Keine Artikel sind: Versandkosten, Porto, Lieferung, Pfand, Gebühren, Rabatte, Gutscheine, Trinkgeld, Steuern. "
+    "Artikelnamen vollständig und sauber schreiben, ohne Menge, Einheit, Artikelnummer oder Werbetext wie ***AKTION***. "
     "Antworte NUR mit JSON in genau dieser Form: "
     '{"haendler": "...", "adresse": "Straße 1, 1234 Ort", "kaufdatum": "JJJJ-MM-TT", "summe": 0.00, '
     '"artikel": [{"name": "...", "preis": 0.00}]} '
@@ -1057,7 +1062,10 @@ def beleg_lesen(pfad):
     else:
         r = belegleser.lies_beleg(pfad)
     r.pop("text", None)
-    r["artikel"] = sorted(r.get("artikel") or [], key=lambda a: -a["preis"])[:15]
+    weg = re.compile(r"versand|porto|liefer|fracht|pfand|geb(ü|ue)hr|rabatt|gutschein|nachlass|skonto|trinkgeld|"
+                     r"zustell|verpackung|service ?pauschale|mwst|ust\b|umsatzsteuer", re.I)
+    r["artikel"] = sorted([a for a in (r.get("artikel") or []) if not weg.search(a.get("name", ""))],
+                          key=lambda a: -a["preis"])[:15]
     r["garantie_monate"] = haendler_garantie(r.get("haendler"))
     return r
 
