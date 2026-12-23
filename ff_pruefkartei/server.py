@@ -18,12 +18,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import auth
+import kiosk
 import lage
 
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
+KIOSK_PORT = int(os.environ.get("FF_KIOSK_PORT", "8097"))
 PORT = int(os.environ.get("FF_PORT", "8099"))  # im Container; nach außen 8098
 GEMINI_URL = os.environ.get("FF_GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
 INGRESS_IP = "172.30.32.2"
@@ -513,6 +515,17 @@ class Handler(BaseHTTPRequestHandler):
                 DB["rev"] += 1
                 save_db()
                 return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
+        if path == "/api/kiosk":
+            with LOCK:
+                aid, actor = auth.user_for(DB["state"], token)
+            if not actor or actor.get("rolle") != "admin":
+                return self._send(403, {"error": "Nur der Administrator verwaltet Kiosk-Freigaben", "login": not actor})
+            a = body.get("aktion")
+            if a == "neu":
+                kiosk.anlegen(body.get("name"), body.get("namen"))
+            elif a == "weg":
+                kiosk.loeschen(str(body.get("id") or ""))
+            return self._send(200, {"ok": True, "links": kiosk.liste(), "port": KIOSK_PORT})
         if path == "/api/qr":
             return self._send(200, qr_lesen(body.get("bild") or ""))
         if path == "/api/erkennen":
@@ -540,6 +553,10 @@ def main():
         log("ACHTUNG: Kein Zugangscode gesetzt – jeder im Netzwerk kann die Daten sehen.")
     log("blaulichtSMS: " + ("eingerichtet" if OPT["bl_kunde"] else "nicht eingerichtet") + " · Kalender: " + ("ja" if OPT["kalender_url"] else "nein"))
     log("KI-Erkennung: " + ("Gemini-Schlüssel (" + OPT["gemini_model"] + ")" if OPT["gemini_api_key"] else ("Home-Assistant-KI: " + str(ki_entity()) if ki_entity() else "aus – keine KI gefunden")))
+    kiosk.init(DATA_DIR)
+    kh = kiosk.make_handler({"db": DB, "lock": LOCK, "www_dir": WWW_DIR, "version": VERSION, "lage": lage.lage, "opt": OPT})
+    threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", KIOSK_PORT), kh).serve_forever, daemon=True).start()
+    log(f"Kiosk-Freigaben (nur Fernseher-Ansicht) auf Port {KIOSK_PORT}: {len(kiosk.K['links'])} Links")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
 

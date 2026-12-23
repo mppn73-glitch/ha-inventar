@@ -59,3 +59,11 @@ dann hier in der Prüfkartei „📂 Backup laden“ (als Kommandant) und die Da
 
 - Jeden Tag eine Sicherung im Ordner `share/ff_pruefkartei` (über Samba erreichbar).
 - Die Home-Assistant-Backups enthalten die Prüfkartei ebenfalls.
+
+## Kiosk-Freigaben (nur Fernseher-Ansicht teilen)
+
+Verwaltung → 📺 Kiosk → Name eintragen → „Kiosk-Link anlegen“. Der Link läuft über Port **8097** und zeigt
+ausschließlich die Fernseher-Ansicht. Mit „Sperren“ ist ein Link sofort ungültig.
+
+Für Personen außerhalb: in Tailscale den Lenovo teilen und in der Zugriffsregel (Access controls) geteilten
+Personen nur Port 8097 erlauben, dem Kommandanten zusätzlich Port 8098 für die Prüfkartei.

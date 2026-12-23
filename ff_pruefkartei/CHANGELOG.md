@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.3.0
+- Kiosk-Freigaben (Verwaltung → 📺 Kiosk): Links, die ausschließlich die Fernseher-Ansicht zeigen – eigener Port 8097, nur lesen, ohne Inventar, Benutzer, Fotos und Unterschriften, Namen wahlweise ausgeblendet, jederzeit sperrbar
+
 ## 1.2.2
 - QR-Etiketten scannen (Start, Inventar, Prüfkarteiblätter): mit https eingebaute Live-Kamera, sonst Foto über die Kamera-App, der Server liest den Code (zbar)
 - Eingebaute Kamera mit Auslöser, Licht und Galerie für Geräte- und Rechnungsfotos, wenn https da ist

@@ -345,7 +345,7 @@ body.tv:not(.tv-alarm) #tv-screen .tv-brand .t1{font-size:calc(1.95*var(--u))}
 .cal-ev.ueber,.tvk-e.ueber{outline:2px solid #fecaca}
 @media(max-width:700px){.cal-cell{min-height:58px;padding:3px}.cal-ev{font-size:0;padding:0;height:6px;border-radius:3px}.cal-src{display:none}.cal-legend .cal-ev{font-size:11px;height:auto;padding:2px 5px}.lage-card input{min-width:0}}
 /* ---------- App: Lage ---------- */
-.lage-card .ki-grid label{color:var(--text);font-size:13px}
+.lage-card .ki-grid label,#vw-body .ki-grid label{color:var(--text);font-size:13px}
 .lage-card .btn-blue,.lage-card .btn-red,.lage-card .btn-green{white-space:nowrap}
 
 .lage-card{border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 14px;background:rgba(148,163,184,.06)}
@@ -2047,7 +2047,7 @@ function idbPut(val){ return openDb().then(function(db){ return new Promise(func
 var useLs = false, saveTimer = null;
 /* ======================= SERVER-BETRIEB (Home-Assistant-Add-on) ======================= */
 var SRV = { tok:(function(){ try{ return localStorage.getItem('ff_tok')||''; }catch(_){ return ''; } })(), needLogin:false, on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false };
-var UI_KEYS = ['activeCategory','activeView','activeSheet','lastSaved'];
+var UI_KEYS = ['activeCategory','activeView','activeSheet','lastSaved','vwTab','blFilter','invFilter'];
 var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz','users','standorte'];
 var URLQ = new URLSearchParams(location.search);
 var TVMODE = URLQ.has('tv') || /\/tv\/?$/.test(location.pathname);
@@ -3226,6 +3226,32 @@ function lockPanel(panel, msg, allow){
   panel.insertBefore(b, panel.firstChild);
 }
 
+
+/* ---- Verwaltung: Kiosk-Freigaben (nur Fernseher-Ansicht) ---- */
+function renderKiosk(panel){
+  if(!SRV.on){ panel.innerHTML='<h3 style="margin-top:0">📺 Kiosk-Freigaben</h3><p>Nur am Server (Home Assistant) möglich.</p>'; return; }
+  panel.innerHTML='<h3 style="margin-top:0">📺 Kiosk-Freigaben</h3><p>Lade …</p>';
+  var host=lsGet('ff_kiosk_host')||location.hostname;
+  function show(r){
+    if(!r||!r.ok){ if(r&&r.login) needRelogin(); panel.innerHTML='<p style="color:#b91c1c">'+esc((r&&r.error)||'Fehler')+'</p>'; return; }
+    var port=r.port||8097;
+    function link(t){ return 'http://'+host+':'+port+'/tv?key='+t; }
+    panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">📺 Kiosk-Freigaben</h3></div>'+
+      '<p style="color:var(--muted);font-size:13px">Ein Kiosk-Link zeigt <strong>ausschließlich die Fernseher-Ansicht</strong>: keine Anmeldung, kein Eintragen, kein Inventar, keine Benutzer, keine Fotos oder Unterschriften. Er läuft über einen eigenen Port ('+port+'). Sperren wirkt sofort.</p>'+
+      '<div class="ki-grid"><label>Name der Freigabe<input id="ks-n" placeholder="z. B. Fernseher FF-Haus"></label><label style="flex-direction:row;align-items:center;gap:8px"><input id="ks-nm" type="checkbox" style="width:auto"> Namen anzeigen („zuletzt geprüft von …“)</label></div>'+
+      '<div class="row" style="margin:10px 0 16px"><button type="button" class="btn-green" id="ks-add">+ Kiosk-Link anlegen</button></div>'+
+      (r.links.length?'<table class="inv-table"><thead><tr><th>Freigabe</th><th>Link</th><th>Zuletzt benutzt</th><th></th></tr></thead><tbody>'+r.links.map(function(l){
+        return '<tr><td><strong>'+esc(l.name)+'</strong><br><small style="color:var(--muted)">angelegt '+esc(l.angelegt||'')+' · Namen '+(l.namen?'sichtbar':'ausgeblendet')+'</small></td><td><code style="font-size:12px;word-break:break-all">'+esc(link(l.token))+'</code><div class="row" style="gap:6px;margin-top:4px"><button type="button" class="btn-ghost" data-ks-copy="'+esc(l.token)+'" style="padding:4px 9px">📋 Kopieren</button><button type="button" class="btn-ghost" data-ks-qr="'+esc(l.token)+'" style="padding:4px 9px">QR</button></div></td><td>'+esc(l.zuletzt||'noch nie')+'</td><td><button type="button" class="btn-red" data-ks-del="'+esc(l.id)+'" style="padding:5px 10px">Sperren</button></td></tr>'; }).join('')+'</tbody></table>':'<p style="color:var(--muted)">Noch keine Kiosk-Links.</p>')+
+      '<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--muted)">Adresse im Link ändern (jetzt: '+esc(host)+')</summary><div class="row" style="gap:8px;margin-top:8px"><input id="ks-host" value="'+esc(host)+'" style="flex:1"><button type="button" class="btn-ghost" id="ks-host-ok">Übernehmen</button></div><small style="color:var(--muted)">Für Personen über Tailscale die Tailscale-Adresse des Lenovo eintragen (z. B. 100.x.y.z oder der ts.net-Name).</small></details>';
+    $('ks-add').onclick=function(){ var n=$('ks-n').value.trim(); if(!n) return toast('Bitte einen Namen eintragen', true); api('kiosk',{aktion:'neu',name:n,namen:$('ks-nm').checked},15000).then(show).catch(function(){ toast('Server nicht erreichbar', true); }); };
+    panel.querySelectorAll('[data-ks-del]').forEach(function(b){ b.onclick=function(){ if(!confirm('Diesen Kiosk-Link sperren? Er funktioniert danach sofort nicht mehr.')) return; api('kiosk',{aktion:'weg',id:b.dataset.ksDel},15000).then(show); }; });
+    panel.querySelectorAll('[data-ks-copy]').forEach(function(b){ b.onclick=function(){ var t=link(b.dataset.ksCopy); try{ navigator.clipboard.writeText(t).then(function(){ toast('Link kopiert'); },function(){ prompt('Link kopieren:',t); }); }catch(_){ prompt('Link kopieren:',t); } }; });
+    panel.querySelectorAll('[data-ks-qr]').forEach(function(b){ b.onclick=function(){ var t=link(b.dataset.ksQr); openModal('KIOSK','Kiosk-Link',labelCard('Kiosk','Fernseher-Ansicht','',t)+'<p style="font-size:12px;word-break:break-all">'+esc(t)+'</p>',''); }; });
+    $('ks-host-ok').onclick=function(){ host=$('ks-host').value.trim()||location.hostname; lsSet('ff_kiosk_host',host); show(r); };
+  }
+  api('kiosk',{aktion:'liste'},15000).then(show).catch(function(){ panel.innerHTML='<p style="color:#b91c1c">Server nicht erreichbar.</p>'; });
+}
+
 /* ---- Reiter Prüfkarteiblätter ---- */
 function catStats(cat){
   var list=state.sheets[cat]||[], used=list.filter(sheetHasData), over=0, soon=0, def=0;
@@ -3251,12 +3277,12 @@ function renderBlaetter(panel){
 
 /* ---- Reiter Verwaltung ---- */
 function renderVerwaltung(panel){
-  var tabs=[]; if(isAdmin()) tabs.push(['benutzer','👥 Benutzer']); if(isCmd()) tabs.push(['standorte','📍 Standorte'],['settings','🔧 Einstellungen'],['categories','⚙ Kategorien']); tabs.push(['backup','💾 Backup']);
+  var tabs=[]; if(isAdmin()) tabs.push(['benutzer','👥 Benutzer']); if(isAdmin()&&SRV.on) tabs.push(['kiosk','📺 Kiosk']); if(isCmd()) tabs.push(['standorte','📍 Standorte'],['settings','🔧 Einstellungen'],['categories','⚙ Kategorien']); tabs.push(['backup','💾 Backup']);
   var cur=state.vwTab; if(!tabs.some(function(t){ return t[0]===cur; })) cur=tabs[0][0];
   panel.innerHTML='<h2 style="margin-top:0">⚙ Verwaltung</h2><div class="run-tabs vw-tabs">'+tabs.map(function(t){ return '<button type="button" class="run-tab'+(t[0]===cur?' active':'')+'" data-vw="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div><div id="vw-body"></div>';
   panel.querySelectorAll('[data-vw]').forEach(function(b){ b.onclick=function(){ state.vwTab=b.dataset.vw; renderVerwaltung(panel); }; });
   var body=$('vw-body');
-  if(cur==='benutzer') renderBenutzer(body); else if(cur==='standorte') renderStandorte(body); else if(cur==='settings') renderSettings(body); else if(cur==='categories') renderCategoriesManager(body);
+  if(cur==='benutzer') renderBenutzer(body); else if(cur==='kiosk') renderKiosk(body); else if(cur==='standorte') renderStandorte(body); else if(cur==='settings') renderSettings(body); else if(cur==='categories') renderCategoriesManager(body);
   else {
     body.innerHTML='<h3 style="margin-top:0">💾 Backup</h3><p style="color:var(--muted);font-size:14px">'+(SRV.on?'Der Server macht jeden Tag selbst eine Sicherung. Hier kannst du zusätzlich eine Datei speichern.':'Bitte regelmäßig eine Sicherung speichern – die Daten liegen nur in diesem Browser.')+(state.lastBackup?' Letzte Sicherung: '+esc(fmtDate2(String(state.lastBackup).slice(0,10))):'')+'</p>'+
       '<div class="row"><button type="button" class="btn-green" id="vw-exp">💾 Backup speichern</button>'+(isAdmin()?'<button type="button" class="btn-ghost" id="vw-imp">📂 Backup laden</button>':'')+'</div>';
