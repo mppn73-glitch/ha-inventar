@@ -63,6 +63,19 @@ button.ro,input.ro,select.ro,textarea.ro{opacity:.45;cursor:not-allowed}
 .login-users{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
 .back-link{background:transparent;border:0;color:#93c5fd;font-weight:600;padding:4px 0;margin-bottom:6px;font-size:14px}
 .bl-h{margin:16px 0 8px}
+#lcam{position:fixed;inset:0;z-index:9999;background:#000;display:none;flex-direction:column}
+#lcam.an{display:flex}
+#lcam video{flex:1;width:100%;height:100%;object-fit:cover;min-height:0}
+#lcam .rahmen{position:absolute;inset:12% 8% 22%;border:2px solid #f87171;border-radius:14px;box-shadow:0 0 0 100vmax #0007,0 0 24px #f8717188;pointer-events:none}
+#lcam.qr .rahmen{inset:auto;width:62vmin;height:62vmin;left:50%;top:42%;transform:translate(-50%,-50%)}
+#lcam .linie{position:absolute;left:0;right:0;height:2px;background:#f87171;box-shadow:0 0 12px #f87171;animation:lscan 2s linear infinite}
+@keyframes lscan{0%{top:0}100%{top:100%}}
+#lcam .txt{position:absolute;top:18px;left:0;right:0;text-align:center;color:#fff;font:700 15px system-ui;letter-spacing:.06em;text-shadow:0 1px 4px #000}
+#lcam .leiste{position:absolute;bottom:0;left:0;right:0;height:22%;display:flex;align-items:center;justify-content:space-around;background:linear-gradient(#0000,#000c)}
+#lcam .ausl{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#dc2626;box-shadow:0 0 24px #dc2626}
+#lcam .neben{min-width:90px;padding:12px 16px;border-radius:12px;border:1px solid #ffffff44;background:#0008;color:#fff;font-weight:700;font-size:15px}
+#lcam .galerie{position:absolute;top:52px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:20px;border:1px solid #ffffff55;background:#0009;color:#fff;font-size:14px}
+#lcam .blitz{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .inv-bereich{margin:18px 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .inv-grp{border:1px solid var(--border);border-radius:12px;padding:6px 12px;margin-bottom:8px;background:rgba(148,163,184,.04)}
 .inv-grp summary{cursor:pointer;padding:6px 0;font-size:15px}
@@ -536,6 +549,7 @@ body.tv{background:#000;overflow:hidden}
 
 <input id="manual-file-input" type="file" accept="application/pdf,image/*" class="hidden" />
 <input id="img-file-input" type="file" accept="image/*" class="hidden" />
+<input id="qr-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
 <input id="bg-file-input" type="file" accept="image/*" class="hidden" />
 
 <div id="qr-modal" class="qr-modal hidden" role="dialog" aria-modal="true">
@@ -2359,7 +2373,7 @@ function readImageFile(file,maxW,quality,done){
   r.readAsDataURL(file);
 }
 var pendingImg=null;
-function pickImage(cb){ pendingImg=cb; $('img-file-input').click(); }
+$('qr-file-input').onchange=function(e){ var f=e.target.files&&e.target.files[0]; if(f) qrFromFile(f); };
 $('img-file-input').onchange=function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=''; var cb=pendingImg; pendingImg=null; if(f&&cb) readImageFile(f,1400,0.8,cb); };
 
 /* ---------- QR ---------- */
@@ -2370,8 +2384,8 @@ function qrSvg(text){
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+size+' '+size+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>';
   }catch(e){ return '<div style="font-size:11px;color:#64748b">QR nicht möglich (Text zu lang)</div>'; }
 }
-function labelCard(code,title,loc){
-  var payload = ffName()+' | '+code+' | '+title+(loc?' | '+loc:'');
+function labelCard(code,title,loc,payload){
+  payload = payload || (/^FF-INV-\d+/.test(code) ? qrPayload('I',code) : ffName()+' | '+code+' | '+title+(loc?' | '+loc:''));
   return '<div class="label-card"><div style="font-size:11px;color:#475569;font-weight:700;">'+esc(ffName())+'</div><div class="qr-box-holder">'+qrSvg(payload)+'</div><div class="label-code">'+esc(code)+'</div><div style="font-weight:700;font-size:14px;">'+esc(title)+'</div><div style="font-size:12px;color:#334155;margin-top:4px;">Ort: '+esc(loc||'-')+'</div></div>';
 }
 var activeBlobUrl='';
@@ -2712,12 +2726,13 @@ function renderInventory(panel){
     body+='<details class="inv-grp"'+(g.items.length?' open':'')+'><summary><strong>'+esc(g.n)+'</strong> <span class="badge'+(g.items.length?'':' badge-gray')+'">'+g.items.length+'</span>'+(g===ohne?' <small style="color:var(--muted)">– bitte einem Standort zuordnen</small>':'')+'</summary>'+
       (g.items.length?'<div style="overflow:auto"><table class="inv-table"><thead><tr><th>Nr.</th><th>Artikel / Standort</th><th>Menge</th><th>Garantie bis</th><th>Rechnung</th><th>Foto</th><th>Aktion</th></tr></thead><tbody>'+g.items.map(function(i){ return row(inv[i],i); }).join('')+'</tbody></table></div>':'<p style="color:var(--muted);margin:6px 0 10px">Hier steht noch nichts.</p>')+'</details>';
   });
-  panel.innerHTML='<div class="row" style="justify-content:space-between;"><h2 style="margin:0;">Inventar &amp; Garantie</h2><div class="row"><select id="inv-filt" title="Nur einen Standort zeigen"><option value="">Alle Standorte</option>'+bereiche().map(function(b){ return '<option value="B:'+esc(b)+'"'+(filt==='B:'+b?' selected':'')+'>Ganzer Bereich: '+esc(b)+'</option>'; }).join('')+standortOptions(filt.indexOf('B:')===0?'':filt,'')+'</select><button id="btn-lookup" class="btn-blue" type="button">🔍 Suchen</button><button id="btn-all-lbl" class="btn-ghost" type="button">🏷 Alle QR-Etiketten</button></div></div>'+
+  panel.innerHTML='<div class="row" style="justify-content:space-between;"><h2 style="margin:0;">Inventar &amp; Garantie</h2><div class="row"><select id="inv-filt" title="Nur einen Standort zeigen"><option value="">Alle Standorte</option>'+bereiche().map(function(b){ return '<option value="B:'+esc(b)+'"'+(filt==='B:'+b?' selected':'')+'>Ganzer Bereich: '+esc(b)+'</option>'; }).join('')+standortOptions(filt.indexOf('B:')===0?'':filt,'')+'</select><button id="btn-inv-scan" class="btn-blue" type="button">📷 Scannen</button><button id="btn-lookup" class="btn-ghost" type="button">🔍 Suchen</button><button id="btn-all-lbl" class="btn-ghost" type="button">🏷 Alle QR-Etiketten</button></div></div>'+
     '<div class="bulk-box"><strong>Neuen Artikel anlegen</strong> <small style="color:var(--muted)">(nächste Nummer: FF-INV-'+String(state.invCounter+1).padStart(3,'0')+')</small><div class="row" style="margin-top:8px;">'+
       '<input id="inv-name" placeholder="Bezeichnung" style="flex:1;min-width:190px;" /><input id="inv-qty" type="number" min="1" value="1" style="width:78px;" /><input id="inv-unit" value="Stück" style="width:105px;" />'+
       '<select id="inv-loc" style="width:180px;">'+standortOptions(filt&&filt.indexOf('B:')!==0?filt:'','– Standort wählen –')+'</select><label class="field-grp" style="flex-direction:row;align-items:center;gap:6px;">Garantie bis<input id="inv-warr" type="date" /></label>'+
       '<button id="inv-add-btn" class="btn-green" type="button">+ Anlegen</button></div></div>'+
     (inv.length?body:'<p style="color:var(--muted)">Noch keine Artikel angelegt.</p>');
+  $('btn-inv-scan').onclick=scanQR;
   $('inv-filt').onchange=function(){ state.invFilter=$('inv-filt').value; renderInventory(panel); };
   panel.querySelectorAll('[data-move]').forEach(function(sl){ sl.onchange=function(){ var it=inv[+sl.dataset.move]; if(moveItem(it, sl.value)){ saveState('„'+it.name+'“ ist jetzt: '+(sl.value||'ohne Standort')); renderInventory(panel); } }; });
   panel.querySelectorAll('[data-hist]').forEach(function(b){ b.onclick=function(){ var it=inv[+b.dataset.hist]; openModal('TERMIN','Verlauf – '+it.name,'<table class="inv-table"><tbody>'+(it.verlauf||[]).map(function(v){ return '<tr><td style="white-space:nowrap">'+esc(fmtDate2(String(v.d).slice(0,10)))+'</td><td>'+esc(v.von||'ohne Standort')+' → <strong>'+esc(v.nach||'ohne Standort')+'</strong></td><td>'+esc(v.wer||'')+'</td></tr>'; }).join('')+'</tbody></table>',it.id); }; });
@@ -2890,7 +2905,7 @@ function renderCategoryPanel(panel){
   $('prev-blank').onclick=function(){ var b=makeSheet(cat); b.sheetNo=''; showPreview(spec.title+' – Leerblatt', paginateSheet(cat,b)); };
   $('photo-sheet').onclick=function(){ sync(); saveState(); photoNewSheet(cat, sheet); };
   if($('ki-sheet')) $('ki-sheet').onclick=function(){ sync(); saveState(); kiNewSheet(cat); };
-  $('qr-sheet').onclick=function(){ var code=(sheet.meta.inv||sheet.meta.ser||('Blatt '+sheet.sheetNo)); openModal(code, spec.title, labelCard(code, spec.title, sheet.meta.lager||''), ffName()); };
+  $('qr-sheet').onclick=function(){ var code=(sheet.meta.inv||sheet.meta.ser||('Blatt '+sheet.sheetNo)); openModal(code, spec.title, labelCard(code, spec.title, sheet.meta.lager||'', qrPayload('S',sheet.id)), ffName()); };
   $('ph-pick').onclick=function(){ sync(); pickImage(function(u){ sheet.photo=u; saveState('Gerätefoto gespeichert'); renderCategoryPanel(panel); }); };
   if($('ph-rm')) $('ph-rm').onclick=function(){ if(!confirm('Gerätefoto entfernen?')) return; sheet.photo=''; saveState('Foto entfernt'); renderCategoryPanel(panel); };
   if($('ph-view')) $('ph-view').onclick=function(){ openModal('GERÄTEFOTO', (spec.freeTitle?(m.devTitle||cat):spec.title)+' – Blatt '+sheet.sheetNo, '<img class="photo-view" src="'+sheet.photo+'">', [m.herst,m.lager,sheetIdent(sheet)].filter(Boolean).join(' · ')); };
@@ -2914,6 +2929,100 @@ function openManual(sheet,title){
     openModal('BEDIENUNGSANLEITUNG',title,body,'Datei: '+(sheet.manualName||''));
     $('qr-ext-link').href=src; $('qr-ext-link').classList.remove('hidden');
   } else openModal('BEDIENUNGSANLEITUNG',title,'<img class="photo-view" src="'+sheet.manualData+'">','Datei: '+(sheet.manualName||''));
+}
+
+/* ======================= KAMERA & QR-SCANNER ======================= */
+/* Live-Kamera nur mit https (Home Assistant Seitenleiste); sonst Kamera-App + Erkennung am Foto */
+var QR_KENN='FFNK';
+function camOk(){ return window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia; }
+var CAM={strom:null,timer:null,cb:null};
+function camStop(){ if(CAM.timer){ clearInterval(CAM.timer); CAM.timer=null; } if(CAM.strom){ CAM.strom.getTracks().forEach(function(t){ t.stop(); }); CAM.strom=null; } var b=$('lcam'); if(b) b.classList.remove('an','qr'); }
+function camBox(){
+  var b=$('lcam'); if(b) return b;
+  b=document.createElement('div'); b.id='lcam';
+  b.innerHTML='<video playsinline muted autoplay></video><div class="rahmen"><span class="linie"></span></div><div class="txt"></div><div class="blitz"></div>'+
+    '<div class="leiste"><button type="button" class="neben" data-a="weg">✕ Abbruch</button><button type="button" class="ausl" data-a="foto" aria-label="Auslösen"></button><button type="button" class="neben" data-a="licht" style="visibility:hidden">🔦 Licht</button></div>'+
+    '<button type="button" class="galerie" data-a="galerie">🖼 Aus Galerie wählen</button>';
+  document.body.appendChild(b);
+  b.addEventListener('click',function(e){ var a=e.target.closest('[data-a]'); if(!a) return; var w=a.dataset.a;
+    if(w==='weg') camStop();
+    else if(w==='galerie'){ var cb=CAM.cb; camStop(); pendingImg=cb; $('img-file-input').click(); }
+    else if(w==='licht'&&CAM.strom){ CAM.licht=!CAM.licht; CAM.strom.getVideoTracks()[0].applyConstraints({advanced:[{torch:CAM.licht}]}).catch(function(){}); }
+    else if(w==='foto') camShot(); });
+  window.addEventListener('pagehide',camStop);
+  return b;
+}
+function camStart(qr, text, cb){
+  var b=camBox(), vid=b.querySelector('video'); CAM.cb=cb; CAM.qr=qr; CAM.licht=false;
+  b.classList.add('an'); b.classList.toggle('qr',!!qr); b.querySelector('.txt').textContent=text;
+  b.querySelector('.ausl').style.visibility=qr?'hidden':'visible'; b.querySelector('.galerie').style.display=qr?'none':'';
+  navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}}}).then(function(s){
+    CAM.strom=s; vid.srcObject=s; var p=vid.play(); if(p&&p.catch) p.catch(function(){});
+    var tr=s.getVideoTracks()[0], cap=tr.getCapabilities?tr.getCapabilities():{};
+    b.querySelector('[data-a=licht]').style.visibility=cap.torch?'visible':'hidden';
+    if(qr){
+      if(!('BarcodeDetector' in window)){ b.querySelector('.ausl').style.visibility='visible'; b.querySelector('.txt').textContent='QR-ETIKETT IN DEN RAHMEN · AUSLÖSEN'; return; }
+      var det; try{ det=new BarcodeDetector({formats:['qr_code']}); }catch(_){ return; }
+      CAM.timer=setInterval(function(){ if(vid.readyState<2) return; det.detect(vid).then(function(r){ var t=(r||[]).map(function(x){ return x.rawValue; }).filter(Boolean)[0]; if(t){ var c=CAM.cb; camStop(); if(navigator.vibrate) navigator.vibrate(80); c(t,true); } }).catch(function(){}); },300);
+    }
+  }).catch(function(){ camStop(); toast('Kamera nicht erlaubt – bitte der App den Kamera-Zugriff erlauben (Android: Einstellungen → Apps → Home Assistant → Berechtigungen → Kamera)', true); });
+}
+function camShot(){
+  var b=$('lcam'), vid=b.querySelector('video'); if(!CAM.strom) return;
+  var c=document.createElement('canvas'); c.width=vid.videoWidth; c.height=vid.videoHeight; c.getContext('2d').drawImage(vid,0,0);
+  var bl=b.querySelector('.blitz'); bl.style.opacity=.8; setTimeout(function(){ bl.style.opacity=0; },120);
+  var cb=CAM.cb, qr=CAM.qr;
+  c.toBlob(function(blob){ camStop(); var f=new File([blob],'kamera_'+Date.now()+'.jpg',{type:'image/jpeg'}); if(qr) qrFromFile(f); else readImageFile(f,1400,0.8,cb); },'image/jpeg',0.9);
+}
+/* Foto aufnehmen: eingebaute Kamera mit https, sonst Kamera-App / Galerie */
+function pickImage(cb){ if(camOk()) camStart(false,'GERÄT / RECHNUNG IN DEN RAHMEN · AUSLÖSEN',cb); else { pendingImg=cb; $('img-file-input').click(); } }
+
+/* ---- QR-Code lesen ---- */
+function scanQR(){
+  if(camOk()) camStart(true,'QR-ETIKETT IN DEN RAHMEN HALTEN · ERKENNT AUTOMATISCH',function(t){ handleScan(t); });
+  else { var i=$('qr-file-input'); i.value=''; i.click(); }
+}
+function qrFromFile(f){
+  toast('QR-Code wird gelesen …');
+  function viaServer(){
+    if(!SRV.on){ toast('Kein QR-Code erkannt. Bitte näher ran und scharf fotografieren.', true); return; }
+    readImageFile(f,1600,0.9,function(u){ api('qr',{bild:u},30000).then(function(r){ if(r&&r.ok&&r.text) handleScan(r.text); else toast((r&&r.error)||'Kein QR-Code erkannt. Bitte näher ran und scharf fotografieren.', true); }).catch(function(){ toast('Server nicht erreichbar', true); }); });
+  }
+  if('BarcodeDetector' in window && window.createImageBitmap){
+    try{ var det=new BarcodeDetector({formats:['qr_code']});
+      createImageBitmap(f).then(function(bm){ return det.detect(bm); }).then(function(r){ var t=(r||[]).map(function(x){ return x.rawValue; }).filter(Boolean)[0]; if(t) handleScan(t); else viaServer(); }).catch(viaServer);
+      return; }catch(_){}
+  }
+  viaServer();
+}
+function qrPayload(kind,id){ return 'FFPK:'+QR_KENN+':'+kind+':'+String(id).replace(/-/g,'.'); }
+function handleScan(text){
+  text=String(text||'').trim(); if(!text) return;
+  var m=text.match(/^FFPK:([A-Z0-9]+):([SI]):(.+)$/i);
+  if(m){
+    if(m[1].toUpperCase()!==QR_KENN) return toast('Dieses Etikett gehört zu einer anderen Feuerwehr ('+m[1]+').', true);
+    var id=m[3].replace(/\./g,'-');
+    if(m[2].toUpperCase()==='S'){ var hit=null; allSheets().forEach(function(x){ if(x.sheet.id===id) hit=x; }); if(hit){ toast('📋 '+hit.cat+' · Blatt '+hit.sheet.sheetNo); go('category',hit.cat,hit.sheet.id); } else toast('Dieses Prüfkarteiblatt gibt es nicht mehr.', true); return; }
+    var base=id.replace(/^(FF-INV-\d+)-\d+$/,'$1'), it=state.inventory.filter(function(x){ return x.id===base; })[0];
+    if(it){ state.invFilter=''; go('inventory'); setTimeout(function(){ invShow(it, id!==base?id:''); },50); } else toast('Artikel '+base+' nicht gefunden.', true);
+    return;
+  }
+  /* Etiketten aus dem Haus-Inventar (Inventar-App): Daten bleiben getrennt */
+  var h=text.match(/[?&]nr=([A-Za-z0-9]{1,6})-\d{3,6}/)||text.match(/^([A-Za-z0-9]{1,6})-\d{5}$/);
+  if(h||/\/item\/\d+/.test(text)){
+    openModal('TERMIN','Etikett aus einem Haus-Inventar','<p style="font-size:16px">🏠 Dieses Etikett gehört <strong>nicht zur Feuerwehr</strong>, sondern zum Inventar '+(h?'mit der Kennung <strong>'+esc(h[1].toUpperCase())+'</strong>':'eines Hauses')+'.</p><p>Bitte dort in der Inventar-App scannen. Die Daten der Häuser und der Feuerwehr sind bewusst getrennt.</p>','');
+    return;
+  }
+  openLookup(); if($('lk-in')){ $('lk-in').value=text; $('lk-btn').click(); }
+}
+function invShow(it, unit){
+  var vl=(it.verlauf||[])[0];
+  openModal(it.id,(unit?unit+' · ':'')+it.name,
+    (it.itemPhoto?'<img class="photo-view" src="'+it.itemPhoto+'" style="max-height:220px">':'')+
+    '<table class="inv-table" style="text-align:left"><tbody><tr><td>Standort</td><td><strong>'+esc(it.location||'ohne Standort')+'</strong></td></tr><tr><td>Menge</td><td>'+esc(it.qty)+' '+esc(it.unit)+'</td></tr><tr><td>Garantie bis</td><td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'–')+'</td></tr>'+(vl?'<tr><td>Zuletzt verschoben</td><td>'+esc(fmtDate2(String(vl.d).slice(0,10)))+': '+esc(vl.von||'–')+' → '+esc(vl.nach||'–')+'</td></tr>':'')+'</tbody></table>'+
+    (canWrite()?'<div class="row" style="justify-content:center;margin-top:12px;gap:8px;flex-wrap:wrap"><select id="is-so">'+standortOptions(it.location,'– ohne Standort –')+'</select><button type="button" class="btn-green" id="is-mv">📍 Hierher verschieben</button></div>':''),
+    ffName());
+  if($('is-mv')) $('is-mv').onclick=function(){ if(moveItem(it,$('is-so').value)){ saveState('„'+it.name+'“ ist jetzt: '+(it.location||'ohne Standort')); } closeModal(); renderApp(); };
 }
 
 /* ======================= STANDORTE ======================= */
@@ -3130,13 +3239,14 @@ function renderBlaetter(panel){
     return '<button type="button" class="bl-tile'+(st.def||st.over?' bad':st.soon?' warn':st.n?' good':'')+'" data-bl="'+esc(c)+'"><span class="bl-ic">'+tvIcon(c)+'</span><span class="bl-tx"><strong>'+esc(c)+'</strong><small>'+(st.n?st.n+(st.n===1?' Blatt':' Blätter'):'noch keine Blätter')+(ed?'':' · 👁 nur ansehen')+'</small>'+
       '<span class="bl-badges">'+(st.def?'<span class="badge badge-err">'+st.def+' Mangel</span>':'')+(st.over?'<span class="badge badge-err">'+st.over+' überfällig</span>':'')+(st.soon?'<span class="badge badge-warn">'+st.soon+' bald fällig</span>':'')+(st.n&&!st.def&&!st.over&&!st.soon?'<span class="badge">alles in Ordnung</span>':'')+'</span></span></button>'; }
   var used=cats.filter(function(c){ return catStats(c).n; }), rest=cats.filter(function(c){ return !catStats(c).n; });
-  panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">📋 Prüfkarteiblätter</h2><input id="bl-q" type="search" placeholder="Suchen, z. B. Gurt, Leiter, Lampe …" value="'+esc(q)+'" style="max-width:360px;flex:1"></div>'+
+  panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">📋 Prüfkarteiblätter</h2><div class="row" style="gap:8px;flex:1;justify-content:flex-end;flex-wrap:nowrap"><input id="bl-q" type="search" placeholder="Suchen, z. B. Gurt, Leiter, Lampe …" value="'+esc(q)+'" style="max-width:360px;flex:1"><button type="button" class="btn-blue" id="bl-scan" title="QR-Etikett scannen">📷</button></div></div>'+
     (SRV.ai&&canWrite()?'<div class="row" style="margin-bottom:12px"><button type="button" class="btn-blue" id="bl-ki">🤖 Gerät per Foto erkennen und Blatt anlegen</button></div>':'')+
     '<h3 class="bl-h">In Verwendung <span style="color:var(--muted);font-weight:400">('+used.length+')</span></h3>'+(used.length?'<div class="bl-grid">'+used.map(tile).join('')+'</div>':'<p style="color:var(--muted)">'+(q?'Nichts gefunden.':'Noch keine Blätter angelegt.')+'</p>')+
     (rest.length?'<details class="bl-more"'+(q?' open':'')+'><summary>Weitere ÖBFV-Vorlagen ('+rest.length+') – zum Anlegen eines neuen Blatts antippen</summary><div class="bl-grid small">'+rest.map(tile).join('')+'</div></details>':'');
   var qi=$('bl-q'); qi.oninput=function(){ state.blFilter=qi.value; var pos=qi.selectionStart; renderBlaetter(panel); var n=$('bl-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
   panel.querySelectorAll('[data-bl]').forEach(function(b){ b.onclick=function(){ go('category',b.dataset.bl); }; });
   if($('bl-ki')) $('bl-ki').onclick=function(){ kiNewSheet(''); };
+  $('bl-scan').onclick=scanQR;
 }
 
 /* ---- Reiter Verwaltung ---- */
@@ -3170,11 +3280,13 @@ function renderDesktop(panel){
     '</div>'+
     (state.einsatz&&state.einsatz.aktiv?'<div class="ro-banner" style="background:rgba(220,38,38,.2);border-color:#dc2626;cursor:pointer" id="st-ein">🚨 EINSATZ LÄUFT: '+esc(state.einsatz.stichwort)+' – antippen</div>':'')+
     '<div class="st-row"><div class="st-search"><h3>🔍 Schnellsuche</h3><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="st-q" type="search" placeholder="Inventarnummer, Ser. Nr., Gerät …" style="flex:1"><button type="button" class="btn-green" id="st-go">Suchen</button></div>'+
+      '<button type="button" class="btn-blue" id="st-scan" style="margin-top:10px;width:100%;font-size:16px;padding:12px">📷 QR-Etikett scannen</button>'+
       (SRV.ai&&canWrite()?'<button type="button" class="btn-blue" id="tile-ki" style="margin-top:10px;width:100%">🤖 Gerät per Foto erkennen</button>':'')+'</div>'+
     '<div class="st-recent"><h3>🕘 Zuletzt geprüft</h3>'+(recent.length?recent.slice(0,6).map(function(r){ var x=r.x; return '<button type="button" class="st-rec" data-go-cat="'+esc(x.cat)+'" data-go-sid="'+x.sheet.id+'"><span>'+tvIcon(x.cat)+'</span><span><strong>'+esc(getSpec(x.cat).freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,''))+'</strong><small>Blatt '+esc(x.sheet.sheetNo)+' · '+esc(fmtDObj(r.d))+(r.n?' · '+esc(r.n):'')+'</small></span><span class="badge '+sheetStatus(x.cat,x.sheet).cls+'">'+esc(sheetStatus(x.cat,x.sheet).code)+'</span></button>'; }).join(''):'<p style="color:var(--muted)">Noch keine Prüfungen eingetragen.</p>')+'</div></div>';
   applyBackground();
   panel.querySelectorAll('[data-view]').forEach(function(b){ b.onclick=function(){ go(b.dataset.view); }; });
   if($('st-ein')) $('st-ein').onclick=function(){ go('lage'); };
+  $('st-scan').onclick=scanQR;
   if($('tile-ki')) $('tile-ki').onclick=function(){ kiNewSheet(''); };
   function search(){ var v=$('st-q').value.trim(); openLookup(); if(v&&$('lk-in')){ $('lk-in').value=v; $('lk-btn').click(); } }
   $('st-go').onclick=search; $('st-q').onkeydown=function(e){ if(e.key==='Enter') search(); };
@@ -3188,7 +3300,7 @@ function wrapViews(){
     var b=document.createElement('button'); b.type='button'; b.className='back-link'; b.textContent='← Alle Prüfkarteiblätter'; b.onclick=function(){ go('blaetter'); }; panel.insertBefore(b,panel.firstChild);
     var lg=$('e-lager'); if(lg){ lg.setAttribute('list','dl-standorte'); var dl=document.createElement('datalist'); dl.id='dl-standorte'; dl.innerHTML=(state.standorte||[]).map(function(o){ return '<option value="'+esc(o.name)+'">'+esc(o.bereich)+'</option>'; }).join(''); panel.appendChild(dl); }
     if(!canEdit(state.activeCategory)) lockPanel(panel, canWrite()?'Nur ansehen – dieses Prüfkarteiblatt darfst du nicht bearbeiten.':'Nur ansehen – du darfst hier nichts ändern.'); };
-  renderInventory=function(panel){ _renderInventory(panel); if(!canWrite()) lockPanel(panel,null,['[data-lbl]','[data-unit-lbl]','#btn-lookup','#btn-all-lbl','#inv-filt','[data-hist]','[data-view-photo]','[data-view-rcpt]']); };
+  renderInventory=function(panel){ _renderInventory(panel); if(!canWrite()) lockPanel(panel,null,['#btn-inv-scan','[data-lbl]','[data-unit-lbl]','#btn-lookup','#btn-all-lbl','#inv-filt','[data-hist]','[data-view-photo]','[data-view-rcpt]']); };
 }
 /* ======================= KALENDER · LAGE · EINSATZ · FERNSEHER ======================= */
 var LAGE=null, LAGE_T=0, LAGE_BUSY=false;
@@ -3726,7 +3838,7 @@ loadState().then(function(){
   wrapViews(); renderLoginUsers();
   applyBackground(); updateCounts(); renderPinDots(); updateStorageInfo(); flushSave();
   if(TVMODE) startTV();
-  window.__ff = { state:function(){return state;}, tv:function(i){ if(i!=null) TV.idx=i; renderTV(); return TV.page; }, lage:function(cb){ LAGE_T=0; lageLoad(function(){ renderTV(); if(cb) cb(TV.page); },true); }, renderApp:function(){ renderApp(); }, paginateSheet:paginateSheet, kontrollPage:kontrollPage, go:go };
+  window.__ff = { scan:function(t){ handleScan(t); }, payload:function(k,i){ return qrPayload(k,i); }, state:function(){return state;}, tv:function(i){ if(i!=null) TV.idx=i; renderTV(); return TV.page; }, lage:function(cb){ LAGE_T=0; lageLoad(function(){ renderTV(); if(cb) cb(TV.page); },true); }, renderApp:function(){ renderApp(); }, paginateSheet:paginateSheet, kontrollPage:kontrollPage, go:go };
 });
 })();
 </script>

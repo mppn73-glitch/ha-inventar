@@ -20,7 +20,7 @@ from urllib.parse import parse_qs, urlparse
 import auth
 import lage
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -233,6 +233,33 @@ def ha_request(method, path, body=None, timeout=20):
                                  headers={"Authorization": "Bearer " + ha_token(), "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
+
+
+def qr_lesen(data_url):
+    """QR-Code aus einem Foto lesen (zbarimg), für Geräte ohne https-Kamera."""
+    import base64, shutil, subprocess, tempfile
+    if not shutil.which("zbarimg"):
+        return {"ok": False, "error": "QR-Leser fehlt am Server – bitte App aktualisieren"}
+    try:
+        raw = base64.b64decode(data_url.split(",", 1)[-1])
+    except Exception:
+        return {"ok": False, "error": "Bild unlesbar"}
+    with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
+        f.write(raw)
+        path = f.name
+    try:
+        out = subprocess.run(["zbarimg", "--raw", "-q", path], capture_output=True, text=True, timeout=25).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+    hits = [z.strip() for z in out.splitlines() if z.strip() and not z.startswith("_R1")]
+    if not hits:
+        return {"ok": False, "error": "Kein QR-Code erkannt. Bitte näher ran und scharf fotografieren."}
+    return {"ok": True, "text": hits[0]}
 
 
 def ki_entity():
@@ -486,6 +513,8 @@ class Handler(BaseHTTPRequestHandler):
                 DB["rev"] += 1
                 save_db()
                 return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
+        if path == "/api/qr":
+            return self._send(200, qr_lesen(body.get("bild") or ""))
         if path == "/api/erkennen":
             with LOCK:
                 uid, user = auth.user_for(DB["state"], token)

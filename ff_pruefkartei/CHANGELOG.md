@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.2.2
+- QR-Etiketten scannen (Start, Inventar, Prüfkarteiblätter): mit https eingebaute Live-Kamera, sonst Foto über die Kamera-App, der Server liest den Code (zbar)
+- Eingebaute Kamera mit Auslöser, Licht und Galerie für Geräte- und Rechnungsfotos, wenn https da ist
+- Neue Etiketten mit eindeutigem Feuerwehr-Code; Etiketten aus den Haus-Inventaren werden erkannt und abgewiesen – Daten bleiben getrennt
+- Nach dem Scan: Prüfkarteiblatt öffnet sich bzw. Artikel mit Standort und „Hierher verschieben“
+
 ## 1.2.1
 - Standorte (Verwaltung → 📍 Standorte): Feuerwehrhaus mit Allgemein, Fahrzeughalle, Gemeinschaftsraum, Versammlungsraum, Küche; Fahrzeuge HLF1 und MTF – frei änderbar
 - Inventar nach Standort gegliedert, Standort direkt beim Gerät umstellbar, mit Verlauf (wann, von wo nach wo, von wem)
