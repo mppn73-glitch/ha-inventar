@@ -1308,13 +1308,27 @@ if __name__ == "__main__":
     def _sensor_schleife():
         import time
         time.sleep(5)
-        while True:  # stuendlich auffrischen (z.B. nach HA-Neustart)
+        letzte = 0
+        while True:
+            # jede Minute pruefen, ob HA die Sensoren noch kennt (nach einem HA-Neustart sind sie weg),
+            # sonst stuendlich auffrischen
             try:
-                archiv_pruefen()
-                sensoren_senden()
+                fehlt = False
+                try:
+                    r = requests.get(f"{HA_API}/states/sensor.inventar_gegenstaende", timeout=10,
+                                     headers={"Authorization": f"Bearer {_token()}"})
+                    fehlt = r.status_code == 404
+                except requests.RequestException:
+                    pass  # HA startet gerade, naechste Minute erneut
+                if fehlt or time.time() - letzte >= 3600:
+                    if fehlt and letzte:
+                        print("[Inventar] Home Assistant wurde neu gestartet – Sensoren werden neu gemeldet", flush=True)
+                    archiv_pruefen()
+                    sensoren_senden()
+                    letzte = time.time()
             except Exception as e:  # nie die Schleife sterben lassen
                 print(f"[Inventar] Fehler beim Senden der Sensoren: {e}", flush=True)
-            time.sleep(3600)
+            time.sleep(60)
 
     threading.Thread(target=_sensor_schleife, daemon=True).start()
     threading.Thread(target=_entwurf_waechter, daemon=True).start()
