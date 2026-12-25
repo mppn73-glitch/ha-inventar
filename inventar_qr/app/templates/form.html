@@ -85,6 +85,7 @@
     {% if neu %}
     <h2 style="margin-top:6px">3 · Etikett</h2>
     <label class="chk"><input type="checkbox" name="sofort_drucken" value="1" {% if o.drucker != 'keiner' %}checked{% endif %}> <span>QR-Etikett nach dem Speichern sofort drucken <span class="sub mono" style="color:var(--dim)">({{ o.drucker }})</span></span></label>
+    {% if o.a4_drucker_ip %}<label class="chk"><input type="checkbox" name="beleg_a4" value="1"> <span>Rechnung zusätzlich auf A4 drucken</span></label>{% endif %}
     {% endif %}
     <div class="actions">
       <button class="btn primary big" type="submit">{{ '⚡ Speichern & Etikett' if neu else 'Speichern' }}</button>

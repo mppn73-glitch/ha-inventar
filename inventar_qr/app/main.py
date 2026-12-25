@@ -90,7 +90,7 @@ def opts():
         "brother_etikett": "62", "niimbot_device_id": "", "niimbot_breite": 400,
         "niimbot_hoehe": 240, "qr_basis_url": "", "lan_lesezugriff": True,
         "warnung_tage": 30, "archiv_monate": 6, "ki_erkennung": True, "ki_entity": "",
-        "ptouch_band": "auto",
+        "ptouch_band": "auto", "a4_drucker_ip": "",
         "haendler_garantie": ["Zgonc=60"],
     }
     try:
@@ -669,6 +669,12 @@ def neu():
         else:
             flash(f"{1 + len(weitere)} Artikel gespeichert ({it['nr']}"
                   + (f" bis {inv_nr(weitere[-1])}" if weitere else "") + ").", "ok")
+        if request.form.get("beleg_a4") and beleg:
+            try:
+                beleg_drucke(it)
+                flash("Rechnung an den A4-Drucker gesendet.", "ok")
+            except Exception as e:
+                flash(f"Gespeichert, aber A4-Druck fehlgeschlagen: {e}", "fehler")
         sensoren_async()
         if ENTWURF["zeit"]:
             import time
@@ -750,6 +756,27 @@ def drucken(item_id):
         db().commit()
         log(f"{it['nr']} Etikett gedruckt")
         flash("Etikett an den Drucker gesendet.", "ok")
+    except Exception as e:
+        flash(f"Druck fehlgeschlagen: {e}", "fehler")
+    return redirect(f"{g.base}/item/{item_id}")
+
+
+def beleg_drucke(it):
+    """Rechnung/Beleg auf dem A4-Netzwerkdrucker ausgeben."""
+    import a4druck
+    if not it["beleg"]:
+        raise RuntimeError("Kein Beleg hinterlegt.")
+    a4druck.drucken(os.path.join(UPLOAD_DIR, os.path.basename(it["beleg"])), opts().get("a4_drucker_ip"))
+    log(f"{it['nr']} Rechnung auf A4 gedruckt")
+
+
+@app.route("/item/<int:item_id>/beleg_drucken", methods=["POST"])
+@admin_only
+def beleg_drucken(item_id):
+    it = hole(item_id)
+    try:
+        beleg_drucke(it)
+        flash("Rechnung an den A4-Drucker gesendet.", "ok")
     except Exception as e:
         flash(f"Druck fehlgeschlagen: {e}", "fehler")
     return redirect(f"{g.base}/item/{item_id}")

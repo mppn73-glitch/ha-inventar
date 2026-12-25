@@ -73,6 +73,11 @@ Seriennummer und Kategorie und trägt sie in leere Felder ein.
    Die lange ID am Ende der Adresszeile (`…/config/devices/device/XXXXXXXX`) eintragen.
 4. `niimbot_breite` / `niimbot_hoehe`: B1 mit 50×30 mm = `400` × `240`.
 
+### Rechnungen auf A4 drucken (Netzwerkdrucker)
+- `a4_drucker_ip`: feste IP des Druckers, z. B. `192.168.1.81`. Leer = Funktion aus.
+- Auf der Geräteseite erscheint **Rechnung auf A4 drucken**, beim Erfassen ein Häkchen dafür.
+- Der Drucker muss PDF-Direktdruck über Port 9100 können (z. B. Kyocera TASKalfa 5052ci).
+
 ### Ohne Drucker
 `drucker: keiner` → Etikett auf der Detailseite als PNG herunterladen und anders drucken.
 
