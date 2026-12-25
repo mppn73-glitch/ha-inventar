@@ -76,7 +76,9 @@ Seriennummer und Kategorie und trägt sie in leere Felder ein.
 ### Rechnungen auf A4 drucken (Netzwerkdrucker)
 - `a4_drucker_ip`: feste IP des Druckers, z. B. `192.168.1.81`. Leer = Funktion aus.
 - Auf der Geräteseite erscheint **Rechnung auf A4 drucken**, beim Erfassen ein Häkchen dafür.
-- Der Drucker muss PDF-Direktdruck über Port 9100 können (z. B. Kyocera TASKalfa 5052ci).
+- Vor dem Druck kommt eine Vorschau. Fotos werden wie ein Scan aufbereitet: Blatt ausgeschnitten,
+  gerade gezogen, Papier weiß. Mit **Foto unverändert** geht es auch ohne.
+- Gedruckt wird über IPP (Port 631), sonst als PostScript über Port 9100 (z. B. Kyocera TASKalfa 5052ci).
 
 ### Ohne Drucker
 `drucker: keiner` → Etikett auf der Detailseite als PNG herunterladen und anders drucken.

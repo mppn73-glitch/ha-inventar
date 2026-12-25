@@ -761,13 +761,40 @@ def drucken(item_id):
     return redirect(f"{g.base}/item/{item_id}")
 
 
-def beleg_drucke(it):
+def beleg_drucke(it, roh=False):
     """Rechnung/Beleg auf dem A4-Netzwerkdrucker ausgeben."""
     import a4druck
     if not it["beleg"]:
         raise RuntimeError("Kein Beleg hinterlegt.")
-    a4druck.drucken(os.path.join(UPLOAD_DIR, os.path.basename(it["beleg"])), opts().get("a4_drucker_ip"))
-    log(f"{it['nr']} Rechnung auf A4 gedruckt")
+    weg = a4druck.drucken(os.path.join(UPLOAD_DIR, os.path.basename(it["beleg"])), opts().get("a4_drucker_ip"), roh)
+    log(f"{it['nr']} Rechnung auf A4 gedruckt ({weg})")
+
+
+@app.route("/item/<int:item_id>/beleg_vorschau.jpg")
+@admin_only
+def beleg_vorschau(item_id):
+    """So kommt die Rechnung aus dem A4-Drucker (erste Seite)."""
+    import a4druck
+    it = hole(item_id)
+    if not it["beleg"]:
+        abort(404)
+    try:
+        s = a4druck.seiten(os.path.join(UPLOAD_DIR, os.path.basename(it["beleg"])), request.args.get("roh") == "1")[0]
+    except a4druck.A4Fehler:
+        abort(404)
+    s.thumbnail((1240, 1754))
+    buf = io.BytesIO()
+    s.save(buf, "JPEG", quality=85)
+    return Response(buf.getvalue(), mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.route("/item/<int:item_id>/beleg_a4")
+@admin_only
+def beleg_a4(item_id):
+    it = hole(item_id)
+    if not it["beleg"]:
+        abort(404)
+    return render_template("beleg_a4.html", it=it, roh=request.args.get("roh") == "1")
 
 
 @app.route("/item/<int:item_id>/beleg_drucken", methods=["POST"])
@@ -775,7 +802,7 @@ def beleg_drucke(it):
 def beleg_drucken(item_id):
     it = hole(item_id)
     try:
-        beleg_drucke(it)
+        beleg_drucke(it, request.form.get("roh") == "1")
         flash("Rechnung an den A4-Drucker gesendet.", "ok")
     except Exception as e:
         flash(f"Druck fehlgeschlagen: {e}", "fehler")

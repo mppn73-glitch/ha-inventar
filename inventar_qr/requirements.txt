@@ -5,3 +5,4 @@ qrcode>=7.4
 requests>=2.31
 brother_ql_inventree>=1.2
 pyusb
+numpy>=1.26

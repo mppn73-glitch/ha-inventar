@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ it.nr }} · A4-Druck{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:760px;margin:0 auto">
+  <h2>So wird gedruckt · {{ it.nr }}</h2>
+  <form method="post" action="{{ base }}/item/{{ it.id }}/beleg_drucken" onsubmit="this.querySelector('button').disabled=true" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+    {% if roh %}<input type="hidden" name="roh" value="1">{% endif %}
+    <button class="btn primary big">🖨 Jetzt drucken</button>
+    {% if not it.beleg.endswith('.pdf') %}<a class="btn big" href="{{ base }}/item/{{ it.id }}/beleg_a4{% if not roh %}?roh=1{% endif %}">{{ 'Wie ein Scan aufbereiten' if roh else 'Foto unverändert' }}</a>{% endif %}
+    <a class="btn big" href="{{ base }}/item/{{ it.id }}">Zurück</a>
+  </form>
+  <img src="{{ base }}/item/{{ it.id }}/beleg_vorschau.jpg{% if roh %}?roh=1{% endif %}" alt="Vorschau wird erstellt …" style="width:100%;background:#fff;border-radius:6px">
+</div>
+{% endblock %}

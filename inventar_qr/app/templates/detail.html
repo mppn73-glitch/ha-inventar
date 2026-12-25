@@ -70,7 +70,7 @@
       {% if it.beleg %}
         {% if it.beleg.endswith('.pdf') %}<a class="btn" href="{{ base }}/datei/{{ it.beleg }}" target="_blank">📄 PDF öffnen</a>
         {% else %}<a href="{{ base }}/datei/{{ it.beleg }}" target="_blank"><img src="{{ base }}/datei/{{ it.beleg }}" alt="Beleg"></a>{% endif %}
-      {% if admin and o.a4_drucker_ip %}<form method="post" action="{{ base }}/item/{{ it.id }}/beleg_drucken" style="margin-top:10px" onsubmit="this.querySelector('button').disabled=true"><button class="btn primary" style="width:100%;justify-content:center">🖨 Rechnung auf A4 drucken</button></form>{% endif %}
+      {% if admin and o.a4_drucker_ip %}<a class="btn primary" style="margin-top:10px;width:100%;justify-content:center" href="{{ base }}/item/{{ it.id }}/beleg_a4">🖨 Rechnung auf A4 drucken</a>{% endif %}
       {% if admin and not it.beleg.endswith('.pdf') %}<a class="btn" style="margin-top:10px;width:100%;justify-content:center" href="{{ base }}/item/{{ it.id }}/weitere">➕ Weitere Artikel dieser Rechnung anlegen</a>{% endif %}
       {% else %}<div style="color:var(--warn)">⚠ Kein Beleg hinterlegt.</div>{% endif %}
       {% if it.foto %}<h2 style="margin-top:16px">Gerätefoto</h2><img src="{{ base }}/datei/{{ it.foto }}" alt="Foto">{% endif %}
