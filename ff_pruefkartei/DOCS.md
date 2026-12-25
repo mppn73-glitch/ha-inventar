@@ -48,7 +48,11 @@ Zeigt dauerhaft: überfällig, bald fällig, Mängel. Aktualisiert sich alle 30 
   Kundennummer, Dashboard-Benutzer und Passwort hier eintragen. Dann erscheinen Alarm, Einsatzort und die
   Rückmeldungen „kommt / kommt nicht“ automatisch am Fernseher. Telefonnummern werden nie angezeigt.
   Bitte mit dem Kommandanten klären, ob Namen am Fernseher stehen dürfen (Einstellung „Namen bei Rückmeldungen“).
-- LEA und WASTL haben keine offene Schnittstelle, sie können hier nicht angebunden werden.
+- **WASTL-Infoscreen**: als Administrator in „🚨 Einsatz & Lage“ ganz unten → „Einschalten“. Den angezeigten Code im
+  Infoscreen-Adminbereich der Feuerwehr freischalten, dann „Verbindung prüfen“. Voraussetzung ist ein gesetzter
+  Zugangscode. Mit „Probealarm“ sieht man die Anzeige ohne echten Einsatz.
+  Zusatzanzeige: ersetzt weder Sirene, Pager noch LEA. Bei einer Störung steht unten am Fernseher „Infoscreen nicht verbunden“.
+- LEA hat keine offene Schnittstelle und kann hier nicht angebunden werden.
 
 ## 5. Bestehende Daten übernehmen
 

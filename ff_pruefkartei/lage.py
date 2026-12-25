@@ -14,6 +14,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import wastl
+
 UA = "FF-Pruefkartei/1.1 (Home Assistant App einer Freiwilligen Feuerwehr)"
 OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
 WARN_URL = "https://warnungen.zamg.at/wsapp/api/getWarningsForCoords"
@@ -461,4 +463,12 @@ def lage(state, opts):
         res["blaulicht"] = True
         if not b["ok"]:
             res["fehler"]["blaulicht"] = b["err"]
+    # Infoscreen nur mit Zugangscode, sonst könnte jeder im Netzwerk die Einsätze sehen
+    if opts.get("zugangscode"):
+        wastl.abfragen(now_local(), lambda q: geocode(q, lat, lon))
+        res["wastl"] = wastl.info()
+    if opts.get("zugangscode") or not wastl.S["aktiv"]:
+        extra = wastl.alarme(now_local())
+        if extra:
+            res["alarme"] = sorted(extra + (res.get("alarme") or []), key=lambda x: x["start"], reverse=True)
     return res

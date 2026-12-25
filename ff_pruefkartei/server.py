@@ -20,8 +20,9 @@ from urllib.parse import parse_qs, urlparse
 import auth
 import kiosk
 import lage
+import wastl
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -526,6 +527,29 @@ class Handler(BaseHTTPRequestHandler):
             elif a == "weg":
                 kiosk.loeschen(str(body.get("id") or ""))
             return self._send(200, {"ok": True, "links": kiosk.liste(), "port": KIOSK_PORT})
+        if path == "/api/wastl":
+            with LOCK:
+                aid, actor = auth.user_for(DB["state"], token)
+                s = dict((DB["state"] or {}).get("settings") or {})
+            if not actor or actor.get("rolle") != "admin":
+                return self._send(403, {"error": "Nur der Administrator verwaltet den Infoscreen", "login": not actor})
+            a = body.get("aktion")
+            jetzt = lage.now_local()
+            if a == "ein":
+                if not OPT["zugangscode"]:
+                    return self._send(200, {"ok": False, "error": "Bitte zuerst in Home Assistant bei der App einen Zugangscode setzen. Sonst könnte jeder im Netzwerk die Einsätze sehen."})
+                wastl.einschalten(True)
+            elif a == "aus":
+                wastl.einschalten(False)
+            elif a == "trennen":
+                wastl.trennen()
+            elif a == "karte":
+                wastl.karte(body.get("an"))
+            elif a == "test":
+                wastl.test_starten(jetzt)
+            if a in ("ein", "pruefen") and OPT["zugangscode"]:
+                wastl.abfragen(jetzt, lambda q: lage.geocode(q, s.get("lat"), s.get("lon")), sofort=True)
+            return self._send(200, dict(wastl.info(True), ok=True, zugangscode=bool(OPT["zugangscode"])))
         if path == "/api/qr":
             return self._send(200, qr_lesen(body.get("bild") or ""))
         if path == "/api/erkennen":
@@ -554,6 +578,8 @@ def main():
     log("blaulichtSMS: " + ("eingerichtet" if OPT["bl_kunde"] else "nicht eingerichtet") + " · Kalender: " + ("ja" if OPT["kalender_url"] else "nein"))
     log("KI-Erkennung: " + ("Gemini-Schlüssel (" + OPT["gemini_model"] + ")" if OPT["gemini_api_key"] else ("Home-Assistant-KI: " + str(ki_entity()) if ki_entity() else "aus – keine KI gefunden")))
     kiosk.init(DATA_DIR)
+    wastl.init(DATA_DIR)
+    log("WASTL-Infoscreen: " + ("eingeschaltet" if wastl.S["aktiv"] else "ausgeschaltet"))
     kh = kiosk.make_handler({"db": DB, "lock": LOCK, "www_dir": WWW_DIR, "version": VERSION, "lage": lage.lage, "opt": OPT})
     threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", KIOSK_PORT), kh).serve_forever, daemon=True).start()
     log(f"Kiosk-Freigaben (nur Fernseher-Ansicht) auf Port {KIOSK_PORT}: {len(kiosk.K['links'])} Links")

@@ -3492,7 +3492,7 @@ function renderLage(panel){
       '<div id="ei-hits" style="margin-top:6px"></div>'+
       '<div class="row" style="margin-top:12px"><button type="button" class="btn-red" id="ei-go" style="font-size:16px;padding:12px 18px">🚨 Einsatz am Fernseher anzeigen</button></div>';
   }
-  if(alarme.length){ h+='<h4 style="margin:14px 0 4px">Alarme von blaulichtSMS</h4>'+alarme.slice(0,5).map(function(a){ return '<div class="bl-row'+(a.aktiv?' on':'')+'"><strong>'+esc(hm(fromIso(a.start)))+' · '+esc(fmtTag(a.start.slice(0,10)))+'</strong> – '+esc(a.text.split('\n')[0])+' <small>(✔ '+a.komme.length+' · ✖ '+a.kommeNicht.length+' · offen '+a.offen+')</small></div>'; }).join(''); }
+  if(alarme.length){ h+='<h4 style="margin:14px 0 4px">Alarme</h4>'+alarme.slice(0,5).map(function(a){ return '<div class="bl-row'+(a.aktiv?' on':'')+'"><strong>'+esc(hm(fromIso(a.start)))+' · '+esc(fmtTag(a.start.slice(0,10)))+'</strong> – '+esc(a.text.split('\n')[0])+(a.quelle==='WASTL'?(a.adresse?' · '+esc(a.adresse):'')+' <small>(Infoscreen)</small></div>':' <small>(✔ '+a.komme.length+' · ✖ '+a.kommeNicht.length+' · offen '+a.offen+')</small></div>'); }).join(''); }
   if(L&&L.fehler&&L.fehler.blaulicht) h+='<p style="color:#b91c1c;font-size:13px">blaulichtSMS: '+esc(L.fehler.blaulicht)+'</p>';
   h+='</div>';
   /* Lage */
@@ -3520,7 +3520,9 @@ function renderLage(panel){
         '<label style="display:flex;gap:6px;align-items:center">je <input id="lg-sek" type="number" min="8" max="120" value="'+esc(s.tvSek||20)+'" style="width:70px"> Sekunden</label></div>'+
       '<div class="row" style="margin-top:12px"><button type="button" class="btn-green" id="lg-save">Speichern</button></div></div>';
   }
+  if(isAdmin()&&SRV.on) h+='<div class="lage-card" id="wastl-card"></div>';
   panel.innerHTML=h;
+  if($('wastl-card')) wastlCard($('wastl-card'));
   /* Ereignisse */
   var pick=null;
   function search(inp, box, cb){ var q=$(inp).value.trim(); if(!q) return toast('Bitte zuerst eine Adresse eingeben', true);
@@ -3547,6 +3549,35 @@ function renderLage(panel){
     s.waldbrandVO=$('lg-vo').checked; if($('lg-ort').value.trim()) s.ortName=$('lg-ort').value.trim();
     saveState('Gespeichert'); LAGE_T=0; renderLage(panel);
   };
+}
+
+/* ---- WASTL-Infoscreen (nur Administrator) ---- */
+var WASTL=null;
+function wastlCard(box){
+  function call(a, extra){ return api('wastl',Object.assign({aktion:a},extra||{}),40000).then(function(r){
+      if(r.error){ toast(r.error, true); if(!r.ok&&!WASTL) box.innerHTML='<h3>📡 WASTL-Infoscreen</h3><p style="color:#b91c1c">'+esc(r.error)+'</p>'; return; }
+      WASTL=r; if(document.body.contains(box)) show(); if(a!=='status') LAGE_T=0;
+    }).catch(function(){ toast('Server nicht erreichbar', true); }); }
+  function show(){
+    var r=WASTL, t='';
+    if(!r.aktiv) t='<p>Ausgeschaltet. Es werden keine Einsatzdaten abgefragt.</p>'+(r.zugangscode?'':'<p style="color:#b45309;font-weight:700">Vor dem Einschalten in Home Assistant bei der App FF Prüfkartei einen Zugangscode setzen.</p>');
+    else if(r.err) t='<p style="color:#b91c1c;font-weight:700">Infoscreen nicht erreichbar: '+esc(r.err)+'</p>';
+    else if(r.status==='wartet') t='<p style="margin-bottom:4px">Diesen Code im Infoscreen-Adminbereich freischalten:</p><div id="wa-code" style="font-size:30px;font-weight:800;letter-spacing:.08em;margin:0 0 8px">'+esc(r.code||'–')+'</div><p style="color:var(--muted);font-size:13px">Danach „Verbindung prüfen“ antippen. Der Code gehört nur zur Prüfkartei, nicht zum Handy.</p>';
+    else t='<p style="color:#15803d;font-weight:700">✅ Verbunden · '+(r.anzahl?r.anzahl+(r.anzahl===1?' laufender Einsatz':' laufende Einsätze'):'kein laufender Einsatz')+'</p>'+(/^(data|idle)$/i.test(r.roh)?'':'<p style="color:#b45309;font-size:13px">Unbekannter Status vom Infoscreen: „'+esc(r.roh)+'“</p>');
+    box.innerHTML='<h3>📡 WASTL-Infoscreen</h3>'+t+
+      '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="wa-karte" type="checkbox" style="width:auto"'+(r.karte?' checked':'')+'> Einsatzort auf der Karte zeigen (die Adresse geht dafür an OpenStreetMap)</label>'+
+      '<div class="row" style="gap:8px">'+(r.aktiv?'<button type="button" class="btn-blue" id="wa-pr">🔄 Verbindung prüfen</button><button type="button" class="btn-ghost" id="wa-aus">Ausschalten</button>':'<button type="button" class="btn-green" id="wa-ein">Einschalten</button>')+
+      '<button type="button" class="btn-ghost" id="wa-test">📺 Probealarm (3 Min.)</button><button type="button" class="btn-ghost" id="wa-weg">Zugang löschen</button></div>'+
+      '<small style="display:block;color:var(--muted);margin-top:10px">Nur lesen. Name und Telefon des Melders werden nicht übernommen, Einsätze nicht gespeichert. In Kiosk-Links erscheinen sie nie. Zusatzanzeige – ersetzt keine Alarmierung.</small>';
+    if($('wa-ein')) $('wa-ein').onclick=function(){ call('ein'); };
+    if($('wa-aus')) $('wa-aus').onclick=function(){ call('aus'); };
+    if($('wa-pr')) $('wa-pr').onclick=function(){ call('pruefen').then(function(){ toast('Geprüft'); }); };
+    $('wa-karte').onchange=function(){ call('karte',{an:this.checked}); };
+    $('wa-test').onclick=function(){ call('test').then(function(){ toast('Probealarm erscheint gleich am Fernseher'); }); };
+    $('wa-weg').onclick=function(){ if(confirm('Zugang löschen? Danach braucht die Prüfkartei einen neuen Code.')) call('trennen'); };
+  }
+  if(WASTL) show(); else box.innerHTML='<h3>📡 WASTL-Infoscreen</h3><p>wird geladen …</p>';
+  call('status');
 }
 
 /* ======================= Fernseher ======================= */
@@ -3599,7 +3630,7 @@ function renderTV(){
     '<div class="tv-stripe"></div>'+
     '<div class="tv-stage">'+body+'</div>'+
     '<div class="tv-foot"><div>'+(page==='pruef'&&last?'Zuletzt geprüft: <b>'+tvTitle(last.x)+'</b> am <b>'+esc(fmtDObj(last.d))+'</b>'+(last.n?' von <b>'+esc(last.n)+'</b>':''):(page==='einsatz'?'Einsatzanzeige endet automatisch oder über „Einsatz beenden“ in der App':(LAGE?'Wetter: Open-Meteo · Warnungen: GeoSphere Austria · Karte: © OpenStreetMap':'')))+'</div>'+
-      '<div>'+(SRV.on?(SRV.online?'● Server verbunden':'○ Keine Verbindung'):'Offline-Datei')+' · aktualisiert '+hm(now)+'</div></div>';
+      '<div>'+(LAGE&&LAGE.wastl&&LAGE.wastl.aktiv&&(LAGE.wastl.err||LAGE.wastl.status!=='verbunden')?'⚠ Infoscreen nicht verbunden · ':'')+(SRV.on?(SRV.online?'● Server verbunden':'○ Keine Verbindung'):'Offline-Datei')+' · aktualisiert '+hm(now)+'</div></div>';
   if(page==='pruef') tvPaginate();
   drawMaps(); tvFit();
   tvTick();
@@ -3660,17 +3691,20 @@ function tvKalHtml(){
     '<div class="tvl-card tvk-next"><h3>⏭ Als Nächstes</h3><div class="tvt-list">'+tvTermine(8)+'</div></div></div>';
 }
 function tvEinsatzHtml(e){
-  var bl=e.quelle==='blaulichtSMS', st=fromIso(e.start);
-  var lines=String(bl?e.text:e.stichwort).split(/\n+/), head=lines[0]||'EINSATZ', rest=bl?lines.slice(1).join(' · '):(e.info||'');
+  var wa=e.quelle==='WASTL', bl=e.quelle==='blaulichtSMS', st=fromIso(e.start);
+  var lines=String(bl||wa?e.text:e.stichwort).split(/\n+/), head=lines[0]||'EINSATZ', rest=bl?lines.slice(1).join(' · '):(e.info||'');
   var f=state.settings, flat=f.lat||(LAGE&&LAGE.lat), flon=f.lon||(LAGE&&LAGE.lon);
   var now=LAGE&&LAGE.wetter&&LAGE.wetter.jetzt;
   var map=e.lat!=null&&e.lon!=null ? '<div class="tv-map" data-ic="'+(/^\s*b\d|brand|feuer/i.test(head)?'🔥':'🚨')+'" data-lat="'+e.lat+'" data-lon="'+e.lon+'"'+(flat?' data-flat="'+flat+'" data-flon="'+flon+'"':'')+'></div>'
-    : '<div class="tve-nomap"><span>📍</span>'+(e.adresse?esc(e.adresse):'Kein Einsatzort übermittelt')+'<small>'+(bl?'blaulichtSMS hat keinen Kartenpunkt geschickt':'In der App bei „Einsatz“ auf 🔎 Karte tippen, um den Ort zu setzen')+'</small></div>';
+    : '<div class="tve-nomap"><span>📍</span>'+(e.adresse?esc(e.adresse):'Kein Einsatzort übermittelt')+'<small>'+(wa?'Ort nicht auf der Karte gefunden':bl?'blaulichtSMS hat keinen Kartenpunkt geschickt':'In der App bei „Einsatz“ auf 🔎 Karte tippen, um den Ort zu setzen')+'</small></div>';
   var side='';
   if(bl){
     function names(l,cls){ return l.map(function(r){ return '<div class="tve-p '+cls+'">'+(r.name?esc(r.name):'Kamerad/in')+r.fn.map(function(x){ return '<i>'+esc(x)+'</i>'; }).join('')+'</div>'; }).join(''); }
     side='<div class="tve-box"><h3>📲 Rückmeldungen</h3><div class="tve-cnt"><div class="y"><b>'+e.komme.length+'</b>KOMMEN</div><div class="n"><b>'+e.kommeNicht.length+'</b>KOMMEN NICHT</div><div class="o"><b>'+e.offen+'</b>OFFEN</div></div>'+
       '<div class="tve-names">'+names(e.komme,'y')+names(e.kommeNicht,'n')+'</div></div>';
+  } else if(wa){
+    var ff=e.feuerwehren||[];
+    side='<div class="tve-box"><h3>🚒 Feuerwehren</h3><div class="tve-names">'+(ff.map(function(x){ return '<div class="tve-p">'+esc(x.name)+'<i>'+esc(x.status+(x.zeit?' '+x.zeit:''))+'</i></div>'; }).join('')||'Keine Angaben')+'</div>'+(e.ja||e.nein?'<small>Rückmeldungen: '+e.ja+' kommen · '+e.nein+' kommen nicht</small>':'')+'</div>';
   } else {
     side='<div class="tve-box"><h3>ℹ️ Einsatzinfo</h3><div class="tve-info">'+(e.info?esc(e.info):'Keine weiteren Angaben')+'</div><small>Angelegt von '+esc(e.von||'')+'</small></div>';
   }

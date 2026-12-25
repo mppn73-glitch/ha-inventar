@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.4.0
+- WASTL-Infoscreen (Einsatz & Lage, nur Administrator): eigener Aktivierungscode für die Prüfkartei, „Verbindung prüfen“, Probealarm. Beim Update ausgeschaltet
+- Laufende Einsätze der eigenen Feuerwehr erscheinen automatisch groß am Fernseher, mit Karte und alarmierten Feuerwehren
+- Nur lesen; Melder und Telefonnummer werden verworfen, Einsätze nicht gespeichert und nie in Kiosk-Links gezeigt
+- Einschalten nur möglich, wenn ein Zugangscode gesetzt ist
+
 ## 1.3.0
 - Kiosk-Freigaben (Verwaltung → 📺 Kiosk): Links, die ausschließlich die Fernseher-Ansicht zeigen – eigener Port 8097, nur lesen, ohne Inventar, Benutzer, Fotos und Unterschriften, Namen wahlweise ausgeblendet, jederzeit sperrbar
 

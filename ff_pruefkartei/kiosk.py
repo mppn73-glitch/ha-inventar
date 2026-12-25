@@ -152,6 +152,9 @@ def make_handler(core):
                 with core["lock"]:
                     st = json.loads(json.dumps(core["db"]["state"] or {}))
                 d = core["lage"](st, core["opt"])
+                # Einsätze vom Infoscreen gehen nie über einen Kiosk-Link hinaus
+                d["alarme"] = [a for a in d.get("alarme") or [] if a.get("quelle") != "WASTL"]
+                d.pop("wastl", None)
                 if not link.get("namen"):
                     for a in d.get("alarme") or []:
                         a["komme"] = [dict(r, name="") for r in a.get("komme") or []]
