@@ -2186,7 +2186,7 @@ function showOnline(l){
   if(da.length) el.textContent='👥 Online: '+da.slice(0,3).join(', ')+(da.length>3?' +'+(da.length-3):'');
 }
 $('online-info').onclick=function(){
-  openModal('TERMIN','Wer ist online?','<table class="inv-table"><tbody>'+ONLINE.map(function(x){ return '<tr><td>'+(x.geraete?'🟢':'⚪')+' <strong>'+esc(x.name)+'</strong>'+(x.id===CUR_ID?' (du)':'')+(x.geraete>1?' <small>· '+x.geraete+' Geräte</small>':'')+'</td><td style="text-align:right">'+(x.geraete||x.vor==null?'':'zuletzt ')+esc(zuletztTxt(x))+'</td></tr>'; }).join('')+'</tbody></table>','Gespeichert wird nur der letzte Zeitpunkt, kein Verlauf.');
+  openModal('TERMIN','Wer ist online?','<table class="inv-table"><tbody>'+ONLINE.map(function(x){ return '<tr><td>'+(x.geraete?'🟢':'⚪')+' <strong>'+esc(x.name)+'</strong>'+(x.id===CUR_ID?' (du)':'')+(x.geraete>1?' <small>· '+x.geraete+' Geräte</small>':'')+'</td><td style="text-align:right">'+(x.geraete||x.vor==null?'':'zuletzt ')+esc(zuletztTxt(x))+'</td></tr>'; }).join('')+'</tbody></table>','Gespeichert wird nur der letzte Zeitpunkt, kein Verlauf.'); $('qr-id').textContent='BENUTZER';
 };
 /* Zugangscode: großes Eingabefeld statt Browser-Fenster. Das Versprechen wird erst erfüllt, wenn der Server den Code annimmt. */
 function askKey(){
