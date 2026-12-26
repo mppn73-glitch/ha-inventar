@@ -916,9 +916,11 @@ KI_ANWEISUNG = (
     "sodass die Summe der Artikel zum Rechnungsbetrag passt. Bei Menge > 1 den Gesamtbetrag der Zeile nehmen. "
     "Keine Artikel sind: Versandkosten, Porto, Lieferung, Pfand, Gebühren, Rabatte, Gutscheine, Trinkgeld, Steuern. "
     "Artikelnamen vollständig und sauber schreiben, ohne Menge, Einheit, Artikelnummer oder Werbetext wie ***AKTION***. "
+    "Setze bei jedem Artikel verbrauch auf true, wenn es Lebensmittel, Getränke, Süßwaren, Tabak oder Tiernahrung sind, "
+    "sonst auf false (Werkzeug, Geräte, Zubehör und Material sind false). "
     "Antworte NUR mit JSON in genau dieser Form: "
     '{"haendler": "...", "adresse": "Straße 1, 1234 Ort", "kaufdatum": "JJJJ-MM-TT", "summe": 0.00, '
-    '"artikel": [{"name": "...", "preis": 0.00}]} '
+    '"artikel": [{"name": "...", "preis": 0.00, "verbrauch": false}]} '
     "Unbekannte Werte als null."
 )
 
@@ -1004,7 +1006,8 @@ def ki_lesen(pfad):
         try:
             if a.get("name"):
                 art.append({"name": str(a["name"])[:80],
-                            "preis": round(float(str(a.get("preis") or 0).replace(",", ".")), 2)})
+                            "preis": round(float(str(a.get("preis") or 0).replace(",", ".")), 2),
+                            "verbrauch": a.get("verbrauch")})
         except (TypeError, ValueError, AttributeError):
             continue
     summe = daten.get("summe")
@@ -1119,6 +1122,57 @@ def netto_korrigieren(artikel, summe):
     return artikel
 
 
+# Nur ganze Woerter, damit Bierkuehlschrank, Kaffeemaschine oder Wasserkocher normale Geraete bleiben
+VERBRAUCH = re.compile(
+    r"\b(red ?bull|energy ?drink|coca[- ]?cola|cola|fanta|sprite|pepsi|almdudler|eistee|mineralwasser|limonade|"
+    r"bier|wein|sekt|kaffee|milch|br(ö|oe)tchen|semmel|wurstsemmel|leberk(ä|ae)se?semmel|brot|schokolade|"
+    r"schokoriegel|snickers|twix|haribo|kaugummi|chips|kekse|eis|zigaretten|hundefutter|katzenfutter)\b", re.I)
+
+
+def ist_verbrauch(a):
+    """Lebensmittel, Getraenke usw. bekommen kein eigenes Geraet. KI entscheidet, sonst die Wortliste."""
+    v = a.get("verbrauch")
+    if isinstance(v, str):
+        v = {"true": True, "ja": True, "false": False, "nein": False}.get(v.strip().lower())
+    return v if isinstance(v, bool) else bool(VERBRAUCH.search(a.get("name", "")))
+
+
+def doppelte_finden(haendler, kaufdatum, preise):
+    """Schon erfasste Geraete mit gleichem Kaufdatum, gleichem Preis und gleichem Haendler."""
+    def norm(h):
+        return re.sub(r"[^a-z0-9äöüß]", "", str(h or "").lower())
+    cent = set()
+    for p in preise:
+        try:
+            c = round(float(str(p).replace(",", ".")) * 100)
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if c > 0:
+            cent.add(c)
+    h = norm(haendler)
+    if not cent or not kaufdatum:
+        return []
+    treffer = []
+    for r in db().execute("SELECT id, name, haendler, preis FROM items WHERE kaufdatum = ? ORDER BY id",
+                          (str(kaufdatum),)).fetchall():
+        if r["preis"] is None or round(float(r["preis"]) * 100) not in cent:
+            continue
+        hr = norm(r["haendler"])
+        if h and hr and h not in hr and hr not in h:
+            continue
+        treffer.append({"id": r["id"], "nr": inv_nr(r["id"]), "name": r["name"], "preis": r["preis"]})
+    return treffer
+
+
+@app.route("/doppelt", methods=["POST"])
+@admin_only
+def doppelt():
+    d = request.get_json(silent=True) or {}
+    preise = d.get("preise")
+    return {"treffer": doppelte_finden(d.get("haendler"), d.get("kaufdatum"),
+                                       preise[:20] if isinstance(preise, list) else [])}
+
+
 def beleg_lesen(pfad):
     """Rechnung lesen: zuerst KI, sonst lokal. Kassen-QR korrigiert Datum und Summe."""
     import belegleser
@@ -1137,7 +1191,10 @@ def beleg_lesen(pfad):
     weg = re.compile(r"versand|porto|liefer|fracht|pfand|geb(ü|ue)hr|rabatt|gutschein|nachlass|skonto|trinkgeld|"
                      r"zustell|verpackung|service ?pauschale|mwst|ust\b|umsatzsteuer", re.I)
     r["artikel"] = sorted([a for a in (r.get("artikel") or []) if not weg.search(a.get("name", ""))],
-                          key=lambda a: -a["preis"])[:15]
+                          key=lambda a: -a["preis"])
+    for a in r["artikel"]:
+        a["verbrauch"] = ist_verbrauch(a)
+    r["artikel"] = sorted(r["artikel"], key=lambda a: a["verbrauch"])[:15]  # Lebensmittel ans Ende
     r["garantie_monate"] = haendler_garantie(r.get("haendler"))
     return r
 

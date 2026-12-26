@@ -24,6 +24,8 @@ Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cl
 - Österreichische Kassenbons haben einen QR-Code der Registrierkasse – daraus kommen Datum und Summe exakt.
 - Mehrere Artikel auf einer Rechnung: Antippen = übernehmen, Häkchen = zusätzlich als eigenes Gerät anlegen
   (alle bekommen dieselbe Rechnung).
+- **Lebensmittel und Getränke** werden erkannt, aber nicht automatisch angehakt.
+- **Doppelte Käufe:** Gibt es schon ein Gerät mit gleichem Händler, Datum und Preis, warnt die App vor dem Speichern.
 Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
 
 ## KI-Erkennung (optional)

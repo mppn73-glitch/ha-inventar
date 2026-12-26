@@ -35,7 +35,7 @@
 {% block content %}
 <h1 style="margin:6px 0 4px">{{ 'Neuer Kauf erfassen' if neu else 'Asset bearbeiten' }}</h1>
 <div class="mono sub" style="color:var(--dim);margin-bottom:16px">// {{ 'BELEG SCANNEN · DATEN ERFASSEN · ETIKETT DRUCKEN' if neu else it.nr }}</div>
-<form method="post" enctype="multipart/form-data" id="kaufForm" onsubmit="extrasAnhaengen()">
+<form method="post" enctype="multipart/form-data" id="kaufForm" onsubmit="{% if neu %}return absenden(event){% else %}extrasAnhaengen(){% endif %}">
 <div class="grid cols">
   <div class="panel">
     <h2>1 · Rechnung fotografieren</h2>
@@ -87,6 +87,7 @@
     <label class="chk"><input type="checkbox" name="sofort_drucken" value="1" {% if o.drucker != 'keiner' %}checked{% endif %}> <span>QR-Etikett nach dem Speichern sofort drucken <span class="sub mono" style="color:var(--dim)">({{ o.drucker }})</span></span></label>
     {% if o.a4_drucker_ip %}<label class="chk"><input type="checkbox" name="beleg_a4" value="1"> <span>Rechnung zusätzlich auf A4 drucken</span></label>{% endif %}
     {% endif %}
+    <div id="doppeltBox" class="scanst warn" style="display:none"></div>
     <div class="actions">
       <button class="btn primary big" type="submit">{{ '⚡ Speichern & Etikett' if neu else 'Speichern' }}</button>
       <a class="btn big" href="{{ base }}/{% if not neu %}item/{{ it.id }}{% endif %}" {% if neu %}onclick="navigator.sendBeacon(BASE+'/entwurf', new Blob([JSON.stringify({ende:true})],{type:'application/json'}))"{% endif %}>Abbrechen</a>
@@ -138,11 +139,11 @@ async function lesen(inp){
     if(j.garantie_monate){document.querySelector('#kaufForm [name=garantie_monate]').value=j.garantie_monate;}
     if(j.kaufdatum) document.getElementById('fDatum').value=j.kaufdatum;
     ARTIKEL=j.artikel||[]; liste();
-    if(ARTIKEL.length){hauptSetzen(0); if(ARTIKEL.length>1) alleAnlegen();}
+    if(ARTIKEL.length){hauptSetzen(0); if(ARTIKEL.length>1) alleAnlegen(true);}
     else if(j.summe&&!document.getElementById('fPreis').value){document.getElementById('fPreis').value=euroTxt(j.summe);}
     const teile=[]; if(j.haendler) teile.push(j.haendler); if(j.kaufdatum) teile.push(j.kaufdatum.split('-').reverse().join('.'));
     if(j.summe) teile.push('Summe € '+euroTxt(j.summe)); teile.push(ARTIKEL.length+' Artikel'); if(j.garantie_monate) teile.push(j.garantie_monate+' Mon. Garantie ('+(j.haendler||'Händler')+')');
-    liveSenden(true);
+    liveSenden(true); doppeltPruefen().then(t=>doppeltZeigen(t,false));
     st.className='scanst ok'; st.textContent='✔ Erkannt: '+teile.join(' · ')+(j.quelle_ki?' · KI':' · lokal')+(j.quelle_qr?' · Kassen-QR':'')+' – bitte kurz prüfen.';
   }catch(e){st.className='scanst warn'; st.textContent='⚠ Lesen fehlgeschlagen – bitte Daten selbst eintragen.';}
 }
@@ -158,8 +159,8 @@ function liveSenden(sofort){
     fetch(BASE+'/entwurf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).catch(()=>{});
   }, sofort?0:700);
 }
-function alleAnlegen(){
-  document.querySelectorAll('.art').forEach((el,i)=>{const c=el.querySelector('input'); if(i!==HAUPT){c.checked=true; el.classList.add('extra-an');}});
+function alleAnlegen(nurGeraete){ // nurGeraete: Lebensmittel und Getraenke auslassen
+  document.querySelectorAll('.art').forEach((el,i)=>{const c=el.querySelector('input'); if(i!==HAUPT&&!(nurGeraete===true&&ARTIKEL[i].verbrauch)){c.checked=true; el.classList.add('extra-an');}});
   zaehlen(); liveSenden();
 }
 function zaehlen(){
@@ -168,6 +169,42 @@ function zaehlen(){
   if(h){h.style.display=ARTIKEL.length>1?'block':'none'; h.textContent='✔ '+n+' von '+ARTIKEL.length+' Artikeln werden als eigene Geräte angelegt – jedes mit eigenem QR-Etikett.';}
   {% if neu %}if(b) b.textContent=n>1?'⚡ '+n+' Geräte speichern & Etiketten':'⚡ Speichern & Etikett';{% endif %}
 }
+async function doppeltPruefen(){ // gleicher Haendler, gleiches Datum, gleicher Preis schon erfasst?
+  const f=document.getElementById('kaufForm'), preise=[f.preis.value];
+  document.querySelectorAll('.art').forEach((el,i)=>{if(i!==HAUPT&&el.querySelector('input').checked) preise.push(ARTIKEL[i].preis);});
+  const ab=new AbortController(), t=setTimeout(()=>ab.abort(),5000);
+  try{
+    const r=await fetch(BASE+'/doppelt',{method:'POST',headers:{'Content-Type':'application/json'},signal:ab.signal,
+      body:JSON.stringify({haendler:f.haendler.value,kaufdatum:f.kaufdatum.value,preise})});
+    return r.ok?((await r.json()).treffer||[]):[];
+  }catch(e){return [];} finally{clearTimeout(t);}
+}
+function doppeltZeigen(treffer,beimSpeichern){
+  const b=document.getElementById('doppeltBox'); b.innerHTML=''; b.style.display=treffer.length?'block':'none';
+  if(!treffer.length) return;
+  const k=document.createElement('div'); k.textContent='⚠ Schon im Inventar? Gleicher Händler, gleiches Datum, gleicher Preis:'; b.appendChild(k);
+  treffer.forEach(x=>{const a=document.createElement('a'); a.href=BASE+'/item/'+x.id; a.style.cssText='display:block;color:inherit;margin-top:8px';
+    a.textContent=x.nr+' · '+x.name+' · € '+euroTxt(x.preis); b.appendChild(a);});
+  if(beimSpeichern){
+    const n=document.createElement('button'); n.type='button'; n.id='trotzdem'; n.className='btn'; n.style.marginTop='12px';
+    n.textContent='Trotzdem speichern'; n.onclick=()=>endgueltigSpeichern(); b.appendChild(n);
+    b.scrollIntoView({block:'center'});
+  }
+}
+let SPEICHERT=false;
+function endgueltigSpeichern(){
+  if(SPEICHERT) return; SPEICHERT=true;
+  const f=document.getElementById('kaufForm'); extrasAnhaengen();
+  document.querySelectorAll('#kaufForm button[type=submit],#trotzdem').forEach(b=>{b.disabled=true; b.textContent='Wird gespeichert …';});
+  f.submit();
+}
+let PRUEFT=false;
+function absenden(e){
+  e.preventDefault(); if(SPEICHERT||PRUEFT) return false; PRUEFT=true;
+  doppeltPruefen().then(t=>{PRUEFT=false; doppeltZeigen(t,true); if(!t.length) endgueltigSpeichern();});
+  return false;
+}
+window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
 function extrasAnhaengen(){
   const form=document.getElementById('kaufForm');
   form.querySelectorAll('.extra').forEach(e=>e.remove());

@@ -20,7 +20,7 @@
 <form method="post" class="panel" onsubmit="this.querySelector('button[type=submit]').disabled=true">
   {% for a in artikel %}
   <label class="wa{{ ' da' if a.da }}">
-    <input type="checkbox" name="wahl" value="{{ loop.index0 }}" {{ '' if a.da else 'checked' }}>
+    <input type="checkbox" name="wahl" value="{{ loop.index0 }}" {{ '' if a.da or a.verbrauch else 'checked' }}>
     <span class="t"><input name="name" value="{{ a.name }}">{% if a.da %}<span class="sub" style="color:var(--dim);font-size:12px">schon angelegt</span>{% endif %}</span>
     <input class="pr mono" name="preis" value="{{ '%.2f'|format(a.preis)|replace('.', ',') }}" inputmode="decimal">
   </label>
