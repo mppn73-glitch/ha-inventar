@@ -5,6 +5,7 @@ Speichert die Daten der Prüfkartei zentral, damit Handy, Tablet, PC und
 Fernseher denselben Stand sehen. Nur Python-Standardbibliothek.
 """
 import base64
+import copy
 import datetime as dt
 import json
 import os
@@ -20,9 +21,10 @@ from urllib.parse import parse_qs, urlparse
 import auth
 import kiosk
 import lage
+import online
 import wastl
 
-VERSION = "1.4.1"
+VERSION = "1.5.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -429,7 +431,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(401, {"error": "Zugangscode falsch oder fehlt"})
             with LOCK:
                 if path == "/api/rev":
-                    return self._send(200, {"rev": DB["rev"]})
+                    token = self.headers.get("X-FF-Token") or ""
+                    uid, user = auth.user_for(DB["state"], token)
+                    r = {"rev": DB["rev"]}
+                    if user and "tv" not in q:  # nur Angemeldete sehen, wer da ist; Fernseher zählen nicht
+                        online.melden(token, uid)
+                        r["online"] = online.liste(DB["state"].get("users"))
+                    return self._send(200, r)
                 if path == "/api/state":
                     return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
                 st = json.loads(json.dumps(DB["state"] or {}))  # Kopie, Netzabfragen ohne Sperre
@@ -472,6 +480,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(200, {"ok": False, "error": err})
                 uid = str(body.get("id"))
                 return self._send(200, {"ok": True, "token": tok, "id": uid, "standardPin": auth.default_pin(uid)})
+        if path == "/api/abmelden":
+            online.abmelden(token)
+            return self._send(200, {"ok": True})
         if path == "/api/setpin":
             with LOCK:
                 aid, actor = auth.user_for(DB["state"], token)
@@ -494,11 +505,13 @@ class Handler(BaseHTTPRequestHandler):
                 if not user:
                     return self._send(403, {"error": "Bitte neu anmelden", "login": True, "rev": DB["rev"]})
                 patches, rejected = auth.filter_patches(DB["state"], user, patches)
+                vorher = copy.deepcopy(DB["state"])
                 renamed = apply_patches(DB["state"], patches)
                 if any(p.get("k") == "top" and p.get("key") == "users" for p in patches):
                     auth.migrate(DB["state"])
-                DB["rev"] += 1
-                save_db()
+                if DB["state"] != vorher:  # ohne echte Änderung kein neuer Stand und kein Schreiben
+                    DB["rev"] += 1
+                    save_db()
                 return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"]), "renamed": renamed, "abgelehnt": rejected})
         if path == "/api/restore":
             st = body.get("state")
@@ -579,6 +592,7 @@ def main():
     log("KI-Erkennung: " + ("Gemini-Schlüssel (" + OPT["gemini_model"] + ")" if OPT["gemini_api_key"] else ("Home-Assistant-KI: " + str(ki_entity()) if ki_entity() else "aus – keine KI gefunden")))
     kiosk.init(DATA_DIR)
     wastl.init(DATA_DIR)
+    online.init(DATA_DIR)
     log("WASTL-Infoscreen: " + ("eingeschaltet" if wastl.S["aktiv"] else "ausgeschaltet"))
     kh = kiosk.make_handler({"db": DB, "lock": LOCK, "www_dir": WWW_DIR, "version": VERSION, "lage": lage.lage, "opt": OPT})
     threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", KIOSK_PORT), kh).serve_forever, daemon=True).start()

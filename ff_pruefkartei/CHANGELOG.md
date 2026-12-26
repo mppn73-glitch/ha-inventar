@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.5.0
+- Ganz oben steht klein, wer gerade online ist. Antippen zeigt alle Benutzer mit „zuletzt online“. Gespeichert wird nur der letzte Zeitpunkt, kein Verlauf
+- Behoben: Jedes offene Gerät schickte alle 10 Sekunden unveränderte Einstellungen. Dadurch stieg der „Stand“ ständig, und Gerätewarte sahen „Einige Änderungen wurden nicht übernommen“
+
 ## 1.4.1
 - Zugangscode: großes Eingabefeld statt leerer Seite, mit klarer Meldung („Code falsch“ / „Server nicht erreichbar“). Jedes Gerät merkt sich den Code
 - Code aus dem Link (?key=…) wird gemerkt und aus der Adresszeile entfernt
