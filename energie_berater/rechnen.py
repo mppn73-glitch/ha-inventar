@@ -121,6 +121,9 @@ PREIS_NAMEN = {"haupt": "Strom kaufen, Hauptzeit", "neben": "Strom kaufen, Sonne
                "foerderung": "Förderung", "speicher_kwh": "Speicherpreis je kWh", "akku_kwh": "Akkugröße vom Auto", "akku_ziel": "Laden bis"}
 
 
+MONATE = "Jänner Februar März April Mai Juni Juli August September Oktober November Dezember".split()
+
+
 def preise_pruefen(d):
     def z(x, name, hoch):
         try:
@@ -132,8 +135,10 @@ def preise_pruefen(d):
         return round(v, 2)
     if not isinstance(d, dict) or not isinstance(d.get("monate"), list) or len(d["monate"]) != 12:
         raise ValueError("Preise: Eingabe unlesbar")
+    d = {**{k: PREIS_VORGABE[k] for k in ("akku_kwh", "akku_ziel")}, **d}
     aus = {k: z(d.get(k, ""), n, 100 if k not in ("montage", "foerderung", "speicher_kwh") else 20000) for k, n in PREIS_NAMEN.items()}
-    aus["monate"] = [z(x, f"Einspeisung Monat {i}", 100) for i, x in enumerate(d["monate"], 1)]
+    aus["monate"] = [PREIS_VORGABE["monate"][i] if x is None or str(x).strip() == "" else z(x, f"Einspeisung {MONATE[i]}", 100)
+                     for i, x in enumerate(d["monate"])]    # leer = Richtwert
     return aus
 
 

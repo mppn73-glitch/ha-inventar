@@ -52,6 +52,7 @@ input:focus-visible{outline:3px solid var(--gold)}.fl .hr{color:var(--gold);font
 @media(max-width:620px){.zwei{grid-template-columns:1fr}.nurbreit{display:none}.werte span{font-size:17px}}
 .akku{position:relative;height:46px;border:2px solid #748597;border-radius:11px;padding:3px;margin:6px 12px 10px 0}.akku::after{content:"";position:absolute;right:-9px;top:12px;width:5px;height:18px;border-radius:0 4px 4px 0;background:#748597}
 .akku i{display:block;height:100%;border-radius:6px;background:var(--ok);min-width:4px}.akku i.wenig{background:#FF9B6A}.akku u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--gold)}.mgk{display:flex;align-items:baseline;gap:12px}.mgk b{font-size:34px;font-weight:600}.mgk span{font-size:18px;color:var(--mut)}
+#pmon small{font-size:13px;margin-top:3px;color:var(--mut)}#pmon small.neu{color:var(--ok)}
 /* Seiten */
 .seite{display:none;gap:16px}.seite.an{display:grid}main{padding-bottom:110px}
 #leiste{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;background:#0a121c;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -96,7 +97,7 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <details><summary id="nsum"></summary><p>Nur für „Strom teilen“.</p><div class="knopf"><button data-art="bezug" data-haus="nachbar"></button><button data-art="einsp" data-haus="nachbar"></button></div><p id="meld2" class="meld" role="status"></p><p class="mut" id="csv2"></p></details></section>
 <section class="card"><h2>Preise und Auto</h2><p id="pinfo"></p><form id="preise" novalidate>
 <h3 class="z">Strom kaufen, Cent mit Netz und Abgaben</h3><div class="drei"><label>Hauptzeit<input inputmode="decimal" data-p="haupt"></label><label>April bis Sept. 10–16 Uhr<input inputmode="decimal" data-p="neben"></label><label>Davon reine Energie<input inputmode="decimal" data-p="energie"></label></div>
-<h3 class="z">Einspeisung je Monat, Cent</h3><div class="drei" id="pmon"></div>
+<h3 class="z">Einspeisung je Monat, Cent</h3><p class="mut" id="pstand" style="margin-top:4px"></p><div class="drei" id="pmon"></div>
 <h3 class="z">Energiegemeinschaft, Cent</h3><div class="zwo"><label>Du bekommst<input inputmode="decimal" data-p="eeg_ein"></label><label>Du zahlst, mit Netz und Abgaben<input inputmode="decimal" data-p="eeg_bezug"></label></div>
 <h3 class="z">Speicher, Euro</h3><div class="drei"><label>Montage<input inputmode="decimal" data-p="montage"></label><label>Förderung<input inputmode="decimal" data-p="foerderung"></label><label>Preis je kWh, 0 = Liste<input inputmode="decimal" data-p="speicher_kwh"></label></div>
 <h3 class="z">Dein Auto</h3><div class="zwo"><label>Akku nutzbar, kWh<input inputmode="decimal" data-p="akku_kwh"></label><label>Laden bis, Prozent<input inputmode="decimal" data-p="akku_ziel"></label></div>
@@ -189,9 +190,10 @@ function mg(){const M=D.mg||{},p=M.plan;$('mg').hidden=!p;if(!p)return;
 function seite(n){if(!$('s-'+n))n='heute';document.querySelectorAll('.seite').forEach(x=>x.classList.toggle('an',x.id=='s-'+n));document.querySelectorAll('#leiste button').forEach(b=>{b.classList.toggle('an',b.dataset.s==n);b.setAttribute('aria-current',b.dataset.s==n?'page':'false')});try{sessionStorage.setItem('seite',n)}catch(e){}scrollTo(0,0);if(D){profil(D.analyse.profil||[]);geld(D.speicher,D.analyse)}}
 document.querySelectorAll('#leiste button').forEach(b=>b.onclick=()=>seite(b.dataset.s));
 // Preise
-$('pmon').innerHTML=MO.map((m,i)=>`<label>${m}<input inputmode="decimal" data-m="${i}"></label>`).join('');let preisDa=false;
+$('pmon').innerHTML=MO.map((m,i)=>`<label>${m}<input inputmode="decimal" data-m="${i}"><small data-r="${i}"></small></label>`).join('');let preisDa=false;
 function preise(){$('pinfo').textContent=D.preise_eigen?'Ändert sich etwas, hier anpassen und speichern.':'Das sind Vorgaben: EVN-Preise 2026 und Netz NÖ 2027 laut Entwurf. Bitte mit deinen Rechnungen vergleichen.';if(preisDa)return;preisDa=true;const w=v=>String(v).replace('.',',');
- document.querySelectorAll('[data-p]').forEach(i=>i.value=w(D.preise[i.dataset.p]));document.querySelectorAll('[data-m]').forEach(i=>i.value=w(D.preise.monate[i.dataset.m]))}
+ document.querySelectorAll('[data-p]').forEach(i=>i.value=w(D.preise[i.dataset.p]));document.querySelectorAll('[data-m]').forEach(i=>{i.value=w(D.preise.monate[i.dataset.m]);i.placeholder=w(D.richtwerte[i.dataset.m]);i.oninput=richt});richt()}
+function richt(){let n=0;document.querySelectorAll('[data-m]').forEach(i=>{const r=D.richtwerte[i.dataset.m],e=i.value.trim()!==''&&zahl(i.value)!==r,k=document.querySelector(`[data-r="${i.dataset.m}"]`);n+=e;k.className=e?'neu':'';k.textContent=(e?'✓ neu, 2026: ':'Richtwert 2026: ')+f(r,2)});$('pstand').textContent=(n?`${n} von 12 Monaten hast du aktualisiert. `:'')+'Leer lassen heißt: Richtwert von 2026 verwenden.'}
 $('preise').onsubmit=async e=>{e.preventDefault();const o={monate:[...document.querySelectorAll('[data-m]')].map(i=>i.value.trim())};document.querySelectorAll('[data-p]').forEach(i=>o[i.dataset.p]=i.value.trim());await post('api/preise',JSON.stringify(o),'pmeld','Gespeichert. Wird neu gerechnet …');setTimeout(lade,4000);setTimeout(lade,12000)};
 let art='',haus='';const sag=(i,t,x)=>{$(i).textContent=t;$(i).className='meld'+(x?' f':'')},meld=(t,x)=>sag(haus?'meld2':'meld',t,x);
 document.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{art=b.dataset.art;haus=b.dataset.haus||'';$('datei').value='';$('datei').click()});

@@ -561,7 +561,7 @@ class Seite(BaseHTTPRequestHandler):
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
             return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "live": LIVE, "jetzt": time.time(), **ERG,
-                                      "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
+                                      "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
                                       "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"])},
                                       "dach": dach()[0], "dach_eigen": dach()[1]})
         self.antwort(404, {"fehler": "Nicht gefunden"})
