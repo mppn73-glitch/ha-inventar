@@ -94,6 +94,78 @@ def csv_lesen(roh, art):
     return werte
 
 
+def csv_eeg(roh, art):
+    """Anteil der Energiegemeinschaft aus derselben Datei: {t: kWh}. Leer, wenn die Datei keine solche Spalte hat."""
+    text = roh.decode("utf-8-sig", "replace")
+    kopf = text.split("\n", 1)[0].split(";")
+    for i, k in enumerate(kopf):
+        if i > 1 and k.strip().lower().startswith("eigendeckung") and "erneuerb" not in k.lower():
+            zeilen = [z.split(";") for z in text.splitlines()[1:]]
+            ohne = "\n".join([f"Messzeitpunkt;{'Verbrauch' if art == 'bezug' else 'Einspeisung'} (kWh)"] +
+                             [f"{z[0]};{z[i]}" for z in zeilen if len(z) > i])
+            try:
+                return csv_lesen(ohne.encode(), art)
+            except ValueError:
+                return {}
+    return {}
+
+
+# ------------------------------------------------------------ Preise
+# Vorgaben: EVN-Listenpreise (Garant Sonne, SonnenStrom Monat Mega 2026), Netz NÖ 2027 laut Entwurf, Abgaben 2027. Cent je kWh.
+PREIS_VORGABE = {"haupt": 23.9, "neben": 17.8, "energie": 12.6,
+                 "monate": [5.93, 6.31, 4.81, 4.76, 4.06, 4.63, 5.11, 5.99, 7.35, 9.20, 10.93, 12.33],
+                 "eeg_ein": 13.0, "eeg_bezug": 24.3, "montage": 1500.0, "foerderung": 0.0, "speicher_kwh": 0.0,
+                 "akku_kwh": 68.3, "akku_ziel": 80.0}
+PREIS_NAMEN = {"haupt": "Strom kaufen, Hauptzeit", "neben": "Strom kaufen, Sonnenzeit", "energie": "Davon reine Energie",
+               "eeg_ein": "Verkauf an die EEG", "eeg_bezug": "Kauf von der EEG", "montage": "Montage",
+               "foerderung": "Förderung", "speicher_kwh": "Speicherpreis je kWh", "akku_kwh": "Akkugröße vom Auto", "akku_ziel": "Laden bis"}
+
+
+def preise_pruefen(d):
+    def z(x, name, hoch):
+        try:
+            v = float(str(x).replace(",", "."))
+        except ValueError:
+            raise ValueError(f"{name}: Bitte eine Zahl eingeben.")
+        if not 0 <= v <= hoch:
+            raise ValueError(f"{name}: Bitte 0 bis {hoch} eingeben.")
+        return round(v, 2)
+    if not isinstance(d, dict) or not isinstance(d.get("monate"), list) or len(d["monate"]) != 12:
+        raise ValueError("Preise: Eingabe unlesbar")
+    aus = {k: z(d.get(k, ""), n, 100 if k not in ("montage", "foerderung", "speicher_kwh") else 20000) for k, n in PREIS_NAMEN.items()}
+    aus["monate"] = [z(x, f"Einspeisung Monat {i}", 100) for i, x in enumerate(d["monate"], 1)]
+    return aus
+
+
+def anteile(daten):
+    """Wie viel vom Strom über die Energiegemeinschaft läuft: je Monat und im Schnitt, für Kauf und Verkauf."""
+    s = {k: defaultdict(lambda: [0.0, 0.0]) for k in ("bezug", "einsp")}
+    for d in daten:
+        for k, e in (("bezug", "eeg_b"), ("einsp", "eeg_e")):
+            if d.get(e) is not None:
+                for m in (lokal(d["t"]).month, 0):
+                    s[k][m][0] += d[e]
+                    s[k][m][1] += d[k]
+    return {k: {m: min(1.0, a / b) for m, (a, b) in x.items() if b > 0} for k, x in s.items()}
+
+
+def bepreist(daten, preise, ant):
+    """[(t, Monat, bezug, einsp, Cent je gekaufter kWh, Cent je verkaufter kWh)]"""
+    aus = []
+    for d in daten:
+        l = lokal(d["t"])
+        m, b, e = l.month, d["bezug"], d["einsp"]
+        def anteil(k, eeg, menge):
+            if d.get(eeg) is not None and menge > 0:
+                return min(1.0, d[eeg] / menge)
+            return ant[k].get(m, ant[k].get(0, 0.0))
+        ab, ae = anteil("bezug", "eeg_b", b), anteil("einsp", "eeg_e", e)
+        kauf = preise["neben"] if 4 <= m <= 9 and 10 <= l.hour < 16 else preise["haupt"]
+        aus.append((d["t"], m, b, e, (1 - ab) * kauf + ab * preise["eeg_bezug"],
+                    (1 - ae) * preise["monate"][m - 1] + ae * preise["eeg_ein"]))
+    return aus
+
+
 # ------------------------------------------------------------ Speicher
 def schritte(reihe, kap, leistung):
     """Speicher Viertelstunde für Viertelstunde: Überschuss laden, Netzbezug decken.
@@ -113,12 +185,13 @@ def schritte(reihe, kap, leistung):
 
 
 def simuliere(reihe, kap, leistung):
-    """Je Kalendermonat [gesparter Bezug, entgangene Einspeisung, Spitze vorher, Spitze nachher]."""
-    monate = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0])
-    for (_, m, bez, _), (ab, lade) in zip(reihe, schritte(reihe, kap, leistung)):
+    """Je Kalendermonat [gesparter Bezug, entgangene Einspeisung, Spitze vorher, Spitze nachher, Euro]."""
+    monate = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])
+    for (_, m, bez, _, pb, pe), (ab, lade) in zip(reihe, schritte(reihe, kap, leistung)):
         x = monate[m]
         x[0] += ab
         x[1] += lade
+        x[4] += (ab * pb - lade * pe) / 100
         if bez > x[2]:
             x[2] = bez
         if bez - ab > x[3]:
@@ -143,36 +216,33 @@ def preis(kap, je_kwh=0):
     return kap * je_kwh if je_kwh else PREISE[kap]
 
 
-def speicher(daten, opt, wr_kw):
+def _tage_je_monat(reihe):
+    n = defaultdict(int)
+    for x in reihe:
+        n[x[1]] += 1
+    return {m: k / 96 for m, k in n.items()}
+
+
+def speicher(daten, preise, wr_kw, ant=None):
     """Vergleicht alle Speichergrößen. Hochgerechnet wird nur, wenn alle zwölf Monate belegt sind."""
     if not daten:
         return {"status": "leer", "monate": [], "tage": 0}
     ende = daten[-1]["t"]
-    reihe, je_tag = [], defaultdict(int)
-    for d in daten:
-        if d["t"] <= ende - 365 * 86400:
-            continue
-        l = lokal(d["t"])
-        reihe.append((d["t"], l.month, d["bezug"], d["einsp"]))
-        je_tag[(l.month, l.date())] += 1
-    tage = defaultdict(float)
-    for (m, _), n in je_tag.items():
-        tage[m] += n / 96
+    reihe = bepreist([d for d in daten if d["t"] > ende - 365 * 86400], preise, ant or anteile(daten))
+    tage = _tage_je_monat(reihe)
     belegt = sorted(m for m, n in tage.items() if n >= 20)
     jahr = len(belegt) == 12
-    sp, es = opt["strompreis_cent"] / 100, opt["einspeisung_cent"] / 100
     faktor = {m: calendar.monthrange(2027, m)[1] / tage[m] for m in tage} if jahr else {m: 1.0 for m in tage}
-    bez0 = sum(b * faktor[m] for _, m, b, _ in reihe)
-    ein0 = sum(e * faktor[m] for _, m, _, e in reihe)
+    bez0 = sum(b * faktor[m] for _, m, b, *_ in reihe)
+    ein0 = sum(e * faktor[m] for _, m, _, e, *_ in reihe)
     zeilen = []
     for kap in PREISE:
         p = min(kap * 0.5, 10.0, wr_kw)
         mon = simuliere(reihe, kap, p)
         spar = sum(x[0] * faktor[m] for m, x in mon.items())
-        entg = sum(x[1] * faktor[m] for m, x in mon.items())
-        euro = spar * sp - entg * es
+        euro = sum(x[4] * faktor[m] for m, x in mon.items())
         spitze = sum(leistungskosten(x[2] * 4) - leistungskosten(x[3] * 4) for x in mon.values())
-        kosten = max(0, preis(kap, opt["speicher_preis_pro_kwh"]) + opt["montage_euro"] - opt["foerderung_euro"])
+        kosten = max(0, preis(kap, preise["speicher_kwh"]) + preise["montage"] - preise["foerderung"])
         z = {"kwh": kap, "kw": round(p, 1), "kosten": round(kosten), "gespart_kwh": round(spar), "euro": round(euro, 2),
              "spitze_euro": round(spitze), "zyklen": round(spar / WIRKUNGSGRAD ** 0.5 / kap),
              "rest_bezug": round(bez0 - spar)}
@@ -184,6 +254,11 @@ def speicher(daten, opt, wr_kw):
     aus = {"status": "jahr" if jahr else "teil", "monate": belegt, "tage": round(sum(tage.values())),
            "bezug": round(bez0), "einsp": round(ein0), "groessen": zeilen}
     if jahr:
+        geld = {m: [0.0, 0.0] for m in range(1, 13)}
+        for _, m, b, e, pb, pe in reihe:
+            geld[m][0] += b * pb / 100 * faktor[m]
+            geld[m][1] += e * pe / 100 * faktor[m]
+        aus["geld"] = [[round(k), round(v)] for k, v in geld.values()]
         best = beste_groesse(zeilen)
         aus["best"] = best["kwh"]
         aus["lohnt"] = best["gewinn15"] > 0
@@ -272,21 +347,22 @@ def schaetzjahr(daten, strahlung, pv_kw, max_kw, f_last=1.0, f_pv=1.0):
     return reihe, echt
 
 
-def speicher_sofort(daten, strahlung, opt, wr_kw, pv_kw, max_kw):
+def speicher_sofort(daten, strahlung, preise, wr_kw, pv_kw, max_kw):
     """Vorläufige Empfehlung, solange kein ganzes Jahr gemessen ist – mit Bandbreite, wenn Verbrauch oder Sonne 20 % abweichen."""
-    erg = speicher(daten, opt, wr_kw)
+    ant = anteile(daten)
+    erg = speicher(daten, preise, wr_kw, ant)
     if erg["status"] == "jahr" or not strahlung:
         return erg
     mitte = schaetzjahr(daten, strahlung, pv_kw, max_kw)
     if not mitte:
         return erg
-    s = speicher(mitte[0], opt, wr_kw)
+    s = speicher(mitte[0], preise, wr_kw, ant)
     if s["status"] != "jahr":
         return erg
     s.update(status="schaetz", monate=erg["monate"], echt=mitte[1], tage=erg["tage"])
     proben = [s]
     for fl, fp in ((0.8, 1), (1.2, 1), (1, 0.8), (1, 1.2)):
-        proben.append(speicher(schaetzjahr(daten, strahlung, pv_kw, max_kw, fl, fp)[0], opt, wr_kw))
+        proben.append(speicher(schaetzjahr(daten, strahlung, pv_kw, max_kw, fl, fp)[0], preise, wr_kw, ant))
     beste = [p["best"] for p in proben if p["lohnt"]]
     eu = [next(z["euro"] for z in p["groessen"] if z["kwh"] == s["best"]) for p in proben]
     s["band"] = {"lohnt": len(beste), "von": min(beste, default=None), "bis": max(beste, default=None),
@@ -299,66 +375,58 @@ NETZ_CENT = 9.04                      # Netz-Arbeitspreis NÖ 2027 brutto, laut 
 RABATT = {"lokal": 0.49, "regional": 0.22}   # Abschlag für geteilten Strom 2027, laut Entwurf
 
 
-def teil_gewinn(opt, bereich):
+def teil_gewinn(preise, bereich, verkauf):
     """Euro je geteilter kWh für beide Häuser zusammen: gesparte Energie und Netzkosten minus entgangene Einspeisevergütung."""
-    return (opt["energie_cent"] + RABATT[bereich] * NETZ_CENT - opt["einspeisung_cent"]) / 100
+    return (preise["energie"] + RABATT[bereich] * NETZ_CENT - verkauf) / 100
 
 
-def _tage_je_monat(reihe):
-    n = defaultdict(int)
-    for x in reihe:
-        n[x[1]] += 1
-    return {m: k / 96 for m, k in n.items()}
-
-
-def ganzes_jahr(daten, strahlung, opt, wr_kw, pv_kw, max_kw):
+def ganzes_jahr(daten, strahlung, preise, wr_kw, pv_kw, max_kw):
     """(Reihe übers Jahr, geschätzt?) oder None"""
-    if speicher(daten, opt, wr_kw)["status"] == "jahr":
+    if speicher(daten, preise, wr_kw)["status"] == "jahr":
         return daten, False
     x = schaetzjahr(daten, strahlung, pv_kw, max_kw) if strahlung and daten else None
     return (x[0], True) if x else None
 
 
-def teilen(hier, dort, strahlung, opt, wr_kw, pv_kw, max_kw, pv_dort):
+def teilen(hier, dort, strahlung, preise, wr_kw, pv_kw, max_kw, pv_dort):
     """Wie viel Überschuss könnte das andere Haus in derselben Viertelstunde brauchen – und umgekehrt?"""
     if not hier or not dort:
         return {"status": "leer"}
-    a = ganzes_jahr(hier, strahlung, opt, wr_kw, pv_kw, max_kw)
-    b = ganzes_jahr(dort, strahlung, opt, wr_kw, pv_dort, pv_dort)
+    a = ganzes_jahr(hier, strahlung, preise, wr_kw, pv_kw, max_kw)
+    b = ganzes_jahr(dort, strahlung, preise, wr_kw, pv_dort, pv_dort)
     aus = None
     for x, y, art in ((a, b, "jahr"), ((hier, False), (dort, False), "teil")):
         if not x or not y:
             continue
         m = {d["t"]: d for d in y[0]}
         ende = min(x[0][-1]["t"], y[0][-1]["t"])
-        r = []
-        for d in x[0]:
-            if ende - 365 * 86400 < d["t"] <= ende and d["t"] in m:
-                n = m[d["t"]]
-                r.append((d["t"], lokal(d["t"]).month, d["bezug"], d["einsp"], n["bezug"], n["einsp"]))
+        gemeinsam = [d for d in x[0] if ende - 365 * 86400 < d["t"] <= ende and d["t"] in m]
+        # Verkaufspreis im anderen Haus: dieselben Monatspreise
+        r = [q + (m[q[0]]["bezug"], m[q[0]]["einsp"], preise["monate"][q[1] - 1]) for q in bepreist(gemeinsam, preise, anteile(hier))]
         tage = _tage_je_monat(r)
         if art == "jahr" and sum(n >= 20 for n in tage.values()) < 12:
             continue
         if sum(tage.values()) < 3:
             return {"status": "leer"}
         fak = {k: calendar.monthrange(2027, k)[1] / n if art == "jahr" else 1.0 for k, n in tage.items()}
-        hin = sum(min(q[3], q[4]) * fak[q[1]] for q in r)
-        her = sum(min(q[5], q[2]) * fak[q[1]] for q in r)
+        hin = sum(min(q[3], q[6]) * fak[q[1]] for q in r)
+        her = sum(min(q[7], q[2]) * fak[q[1]] for q in r)
         aus = {"status": ("schaetz" if x[1] or y[1] else "jahr") if art == "jahr" else "teil", "tage": round(sum(tage.values())),
                "hin": round(hin), "her": round(her),
-               "euro": {k: round((hin + her) * teil_gewinn(opt, k)) for k in RABATT}}
+               "euro": {k: round(sum((min(q[3], q[6]) * teil_gewinn(preise, k, q[5]) + min(q[7], q[2]) * teil_gewinn(preise, k, q[8])) * fak[q[1]]
+                                     for q in r)) for k in RABATT}}
         break
     if not aus or aus["status"] == "teil":
         return aus or {"status": "leer"}
     # Speicher hier: was er einlagert oder deckt, kann nicht mehr geteilt werden
-    sp, es, g = opt["strompreis_cent"] / 100, opt["einspeisung_cent"] / 100, teil_gewinn(opt, "regional")
     zeilen = []
     for kap in PREISE:
-        euro = -(hin + her) * g
+        euro = 0.0
         for q, (ab, lade) in zip(r, schritte(r, kap, min(kap * 0.5, 10.0, wr_kw))):
-            geteilt = min(q[3] - lade, q[4]) + min(q[5], q[2] - ab)
-            euro += (ab * sp - lade * es + geteilt * g) * fak[q[1]]
-        kosten = max(0, preis(kap, opt["speicher_preis_pro_kwh"]) + opt["montage_euro"] - opt["foerderung_euro"])
+            weg = (min(q[3] - lade, q[6]) - min(q[3], q[6])) * teil_gewinn(preise, "regional", q[5]) \
+                + (min(q[7], q[2] - ab) - min(q[7], q[2])) * teil_gewinn(preise, "regional", q[8])
+            euro += ((ab * q[4] - lade * q[5]) / 100 + weg) * fak[q[1]]
+        kosten = max(0, preis(kap, preise["speicher_kwh"]) + preise["montage"] - preise["foerderung"])
         zeilen.append({"kwh": kap, "euro": round(euro), "gewinn15": euro * JAHRE * ALTERUNG - kosten})
     best = beste_groesse(zeilen)
     aus["speicher"] = {"kwh": best["kwh"], "lohnt": best["gewinn15"] > 0, "euro": best["euro"]}
@@ -412,7 +480,7 @@ def spitze_monat(daten):
     return {"kw": round(d["bezug"] * 4, 1), "t": d["t"], "auto_kw": round((d["auto"] or 0) * 4, 1)}
 
 
-def analyse(daten, opt):
+def analyse(daten, preise, ant):
     """Kennzahlen und Tipps aus den letzten 30 Tagen."""
     if not daten:
         return {"tipps": [], "profil": [], "tage": 0}
@@ -422,7 +490,11 @@ def analyse(daten, opt):
     aus = {"tage": round(tage, 1), "profil": tagesprofil(daten), "tipps": []}
     if tage < 3:
         return aus
-    sp, es = opt["strompreis_cent"] / 100, opt["einspeisung_cent"] / 100
+    pr = bepreist(d30, preise, ant)
+    mb, me = sum(x[2] for x in pr), sum(x[3] for x in pr)
+    sp = sum(x[2] * x[4] for x in pr) / mb / 100 if mb else preise["haupt"] / 100
+    es = sum(x[3] * x[5] for x in pr) / me / 100 if me else 0.0
+    aus["geld30"] = {"kosten": round(mb * sp / tage * 30), "erloes": round(me * es / tage * 30)}
     tipps = aus["tipps"]
 
     gl = grundlast(daten, ende - 30 * 86400, ende)
@@ -485,6 +557,23 @@ def analyse(daten, opt):
     return aus
 
 
+# ------------------------------------------------------------ Auto
+LADE_MIN = 1.4          # darunter lädt die Wallbox nicht (6 A, einphasig)
+LADE_ETA = 0.90         # Verlust beim Laden
+
+
+def auto_plan(stand, preise, prog):
+    """Was fehlt bis zum Ziel, was kostet das mit Sonne oder Netz, und wie weit kommt die Sonne heute und morgen?"""
+    if stand is None or not 0 <= stand <= 100 or preise["akku_kwh"] <= 0:
+        return None
+    fehlt = max(0.0, preise["akku_ziel"] - stand) / 100 * preise["akku_kwh"] / LADE_ETA
+    aus = {"stand": round(stand), "ziel": round(preise["akku_ziel"]), "fehlt": round(fehlt, 1), "euro_netz": round(fehlt * preise["haupt"] / 100, 1), "tage": []}
+    for p in prog or []:
+        plus = min(fehlt, p.get("laden_kwh", 0)) * LADE_ETA / preise["akku_kwh"] * 100
+        aus["tage"].append({"name": p["name"], "kwh": p.get("laden_kwh", 0), "prozent": round(plus)})
+    return aus
+
+
 # ------------------------------------------------------------ Prognose
 def prognose(daten, strahlung, jetzt):
     """strahlung: {t der vollen Stunde (Beginn): W/m²}, Vergangenheit und Zukunft.
@@ -520,7 +609,8 @@ def prognose(daten, strahlung, jetzt):
             std.append((l.hour, e, e - (median(v) if v else 0.4)))
         if not std:
             continue
-        erg = {"name": name, "pv_kwh": round(sum(e for _, e, _ in std), 1), "von": None}
+        erg = {"name": name, "pv_kwh": round(sum(e for _, e, _ in std), 1), "von": None,
+               "uebrig_kwh": round(sum(max(0.0, u) for _, _, u in std), 1), "laden_kwh": round(sum(u for _, _, u in std if u >= LADE_MIN), 1)}
         fenster = [((a[2] + b[2]) / 2, a[0]) for a, b in zip(std, std[1:]) if b[0] == a[0] + 1]
         if fenster:
             u, h = max(fenster)

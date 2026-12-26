@@ -29,15 +29,14 @@ HAEUSER = {
             "zaehler": "sensor.haus_51_stromzahler_wirkleistung",
             "pv_1": "sensor.haus_51_wechselrichter_wirkleistung", "pv_2": "sensor.wechselrichter_wirkleistung_2",
             "auto": "sensor.goe_344168_nrg_11",
-            "nachbar": "H27", "zaehler_ende": "haus_51_stromzahler_wirkleistung", "pv_ende": "pv_51"},
+            "akku": "sensor.mg_zs_ev_state_of_charge", "reichweite": "sensor.mg_zs_ev_electric_range", "nachbar": "H27", "zaehler_ende": "haus_51_stromzahler_wirkleistung", "pv_ende": "pv_51"},
     "H27": {"name": "Haus 27", "wr_kw": 10.0, "pv_kw": 20.0,
             "zaehler": "sensor.haus_27_stromzahler_haus_27_wirkleistung",
             "pv_1": "sensor.haus_27_wechselrichter_rechts_wirkleistung", "pv_2": "sensor.wechselrichter_wirkleistung_3",
             "auto": "sensor.goe_348231_nrg_11",
-            "nachbar": "H51", "zaehler_ende": "haus_27_stromzahler_haus_27_wirkleistung", "pv_ende": "pv_27"},
+            "akku": "", "reichweite": "", "nachbar": "H51", "zaehler_ende": "haus_27_stromzahler_haus_27_wirkleistung", "pv_ende": "pv_27"},
 }
-STANDARD = {"haus": "H51", "strompreis_cent": 28.0, "einspeisung_cent": 5.0, "energie_cent": 15.0, "montage_euro": 1500,
-            "foerderung_euro": 0, "speicher_preis_pro_kwh": 0, "wetter_prognose": True}
+STANDARD = {"haus": "H51", "wetter_prognose": True}
 
 
 def optionen():
@@ -52,7 +51,7 @@ def optionen():
 
 OPT = optionen()
 HAUS = dict(HAEUSER.get(OPT["haus"], HAEUSER["H51"]))
-for _k in ("zaehler", "pv_1", "pv_2", "auto"):
+for _k in ("zaehler", "pv_1", "pv_2", "auto", "akku", "reichweite"):
     if OPT.get("sensor_" + _k):
         HAUS[_k] = OPT["sensor_" + _k].strip()
 SENS = {k: HAUS[k] for k in ("zaehler", "pv_1", "pv_2", "auto")}
@@ -70,6 +69,12 @@ with DB_LOCK, DB:
     DB.execute("CREATE TABLE IF NOT EXISTS n_messung(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL, pv REAL, auto REAL)")
     DB.execute("CREATE TABLE IF NOT EXISTS n_netz(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL)")
 
+    for _t in ("netz", "n_netz"):          # ab 1.1: Anteil der Energiegemeinschaft
+        _da = {x[1] for x in DB.execute(f"PRAGMA table_info({_t})")}
+        for _s in ("eeg_bezug", "eeg_einsp"):
+            if _s not in _da:
+                DB.execute(f"ALTER TABLE {_t} ADD COLUMN {_s} REAL")
+
 
 # vor = "" dieses Haus, "n_" das andere Haus
 def speichern(zeilen, vor=""):
@@ -86,10 +91,10 @@ def messwerte(vor=""):
 def alle_werte(mess, vor=""):
     """Netzbetreiber-Daten gehen vor, die eigene Messung füllt den Rest."""
     with DB_LOCK:
-        netz = {t: (b, e) for t, b, e in DB.execute(f"SELECT t,bezug,einsp FROM {vor}netz WHERE bezug IS NOT NULL AND einsp IS NOT NULL")}
+        netz = {t: r for t, *r in DB.execute(f"SELECT t,bezug,einsp,eeg_bezug,eeg_einsp FROM {vor}netz WHERE bezug IS NOT NULL AND einsp IS NOT NULL")}
     d = {x["t"]: x for x in mess}
-    for t, (b, e) in netz.items():
-        d[t] = {**d.get(t, {"pv": None, "auto": None}), "t": t, "bezug": b, "einsp": e}
+    for t, (b, e, gb, ge) in netz.items():
+        d[t] = {**d.get(t, {"pv": None, "auto": None}), "t": t, "bezug": b, "einsp": e, "eeg_b": gb, "eeg_e": ge}
     return [d[t] for t in sorted(d)]
 
 
@@ -220,6 +225,11 @@ def datei_schreiben(name, wert):
 
 
 NACHRICHT = {**melder.STANDARD, **datei_lesen("nachricht.json", {})}
+PREISE = datei_lesen("preise.json", None)
+try:
+    PREISE = rechnen.preise_pruefen(PREISE) if PREISE else None
+except ValueError:
+    PREISE = None
 MELDER = melder.Melder(datei_lesen("gemeldet.json", {}))
 HANDYS = []
 
@@ -268,6 +278,29 @@ def mitmessen():
         except Exception as e:
             LIVE.update(fehler=f"Home Assistant antwortet nicht ({type(e).__name__})", netz=None, pv=None, auto=None, nachbar=None)
         time.sleep(max(1, TAKT - (time.time() - jetzt)))
+
+
+MG = {"stand": None, "km": None, "t": None}
+
+
+def auto_lesen():
+    """Akkustand und Reichweite. Das Auto meldet sich nur ab und zu, darum bleibt der letzte Wert samt Uhrzeit stehen."""
+    for k, ent in (("stand", HAUS["akku"]), ("km", HAUS["reichweite"])):
+        if not ent:
+            continue
+        try:
+            s = ha("/states/" + urllib.parse.quote(ent), timeout=8)
+            MG[k] = float(s["state"])
+            if k == "stand":
+                MG["t"] = datetime.fromisoformat((s.get("last_updated") or s["last_changed"]).replace("Z", "+00:00")).timestamp()
+        except (urllib.error.URLError, KeyError, ValueError, OSError):
+            pass
+
+
+def auto_schleife():
+    while True:
+        auto_lesen()
+        time.sleep(60)
 
 
 def umsehen():
@@ -395,7 +428,9 @@ def wetterjahr(aktuell, flaechen):
 
 def rechne():
     mess = messwerte()
-    ERG["analyse"] = rechnen.analyse(mess, OPT)
+    pr, werte = PREISE or rechnen.PREIS_VORGABE, alle_werte(mess)
+    ant = rechnen.anteile(werte)
+    ERG["analyse"] = rechnen.analyse(mess, pr, ant)
     sonne, jahr = {}, {}
     flaechen, _ = dach()
     if OPT["wetter_prognose"]:
@@ -407,10 +442,11 @@ def rechne():
             print("Prognose:", e)
             ERG["prognose"], ERG["prognose_fehler"] = None, "Sonnenvorhersage gerade nicht erreichbar."
         jahr = wetterjahr(sonne, flaechen)
-    kwp, werte = sum(x["kwp"] for x in flaechen), alle_werte(mess)
-    sp = rechnen.speicher_sofort(werte, jahr, OPT, HAUS["wr_kw"], kwp, HAUS["pv_kw"])
+    kwp = sum(x["kwp"] for x in flaechen)
+    sp = rechnen.speicher_sofort(werte, jahr, pr, HAUS["wr_kw"], kwp, HAUS["pv_kw"])
     sp["csv"] = csv_stand()
-    te = rechnen.teilen(werte, alle_werte(messwerte("n_"), "n_"), jahr, OPT, HAUS["wr_kw"], kwp, HAUS["pv_kw"], NACHBAR["pv_kw"])
+    te = rechnen.teilen(werte, alle_werte(messwerte("n_"), "n_"), jahr, pr, HAUS["wr_kw"], kwp, HAUS["pv_kw"], NACHBAR["pv_kw"])
+    sp["eeg"] = {k: round(v[0] * 100) for k, v in ant.items() if 0 in v}
     te["csv"] = csv_stand("n_")
     ERG["teilen"] = te
     ERG["speicher"] = sp
@@ -525,8 +561,9 @@ class Seite(BaseHTTPRequestHandler):
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
             return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "live": LIVE, "jetzt": time.time(), **ERG,
-                                      "opt": {k: OPT[k] for k in STANDARD}, "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
-                                      "nachricht": {**NACHRICHT, "handys": HANDYS}, "dach": dach()[0], "dach_eigen": dach()[1]})
+                                      "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
+                                      "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"])},
+                                      "dach": dach()[0], "dach_eigen": dach()[1]})
         self.antwort(404, {"fehler": "Nicht gefunden"})
 
     def do_POST(self):
@@ -545,18 +582,29 @@ class Seite(BaseHTTPRequestHandler):
                 return self.antwort(400, {"fehler": "Art fehlt"})
             try:
                 w = rechnen.csv_lesen(roh, art)
+                g = rechnen.csv_eeg(roh, art)
             except ValueError as e:
                 return self.antwort(400, {"fehler": str(e)})
             with DB_LOCK, DB:
-                DB.executemany(f"INSERT INTO {vor}netz(t,{art}) VALUES(?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}", list(w.items()))
+                DB.executemany(f"INSERT INTO {vor}netz(t,{art},eeg_{art}) VALUES(?,?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}, eeg_{art}=excluded.eeg_{art}",
+                               [(t, v, g.get(t)) for t, v in w.items()])
             RECHNEN.set()
-            return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "warnung": vergleich(w, art, vor)})
+            return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "eeg": round(sum(g.values())), "warnung": vergleich(w, art, vor)})
         if u.path == "/api/dach":
             try:
                 d = rechnen.dach_pruefen(json.loads(roh.decode()))
             except ValueError as e:
                 return self.antwort(400, {"fehler": str(e) if "Fläche" in str(e) else "Eingabe unlesbar"})
             datei_schreiben("dach.json", d)
+            RECHNEN.set()
+            return self.antwort(200, {"ok": True})
+        if u.path == "/api/preise":
+            global PREISE
+            try:
+                PREISE = rechnen.preise_pruefen(json.loads(roh.decode()))
+            except ValueError as e:
+                return self.antwort(400, {"fehler": "Eingabe unlesbar" if isinstance(e, (json.JSONDecodeError, UnicodeDecodeError)) else str(e)})
+            datei_schreiben("preise.json", PREISE)
             RECHNEN.set()
             return self.antwort(200, {"ok": True})
         if u.path == "/api/nachricht":
@@ -582,5 +630,7 @@ class Seite(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     print(f"Energie-Berater für {HAUS['name']}:", ", ".join(SENS.values()))
     threading.Thread(target=mitmessen, daemon=True).start()
+    if HAUS["akku"]:
+        threading.Thread(target=auto_schleife, daemon=True).start()
     threading.Thread(target=rechenwerk, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("EB_PORT", 8099))), Seite).serve_forever()
