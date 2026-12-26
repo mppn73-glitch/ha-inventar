@@ -1,5 +1,5 @@
 name: "Energie-Berater"
-version: "1.2.0"
+version: "1.2.1"
 slug: energie_berater
 description: "Rechnet laufend mit: Strom sparen, beste Zeit für Geräte, welcher Speicher sich lohnt"
 url: "https://github.com/mppn73-glitch/ha-inventar"
