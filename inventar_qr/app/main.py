@@ -151,6 +151,8 @@ def init_db():
         conn.execute("ALTER TABLE items ADD COLUMN archiv_aus INTEGER DEFAULT 0")
     if "adresse" not in spalten:
         conn.execute("ALTER TABLE items ADD COLUMN adresse TEXT")
+    if "etikett_aus" not in spalten:  # 1 = bewusst ohne QR-Etikett (z. B. Tiefpumpe im Wasser)
+        conn.execute("ALTER TABLE items ADD COLUMN etikett_aus INTEGER DEFAULT 0")
     conn.commit()
     conn.close()
 
@@ -602,7 +604,7 @@ def dashboard():
         "abgelaufen": sum(1 for i in alle if i["status"] == "abgelaufen"),
         "ohne_beleg": sum(1 for i in alle if not i["beleg"]),
         "archiv": sum(1 for i in alle_inkl if i["status"] == "archiv"),
-        "offen": sum(1 for i in alle if not i.get("gedruckt")),
+        "offen": sum(1 for i in alle if not i.get("gedruckt") and not i.get("etikett_aus")),
     }
     naechste = sorted([i for i in alle if i["status"] in ("aktiv", "bald")],
                       key=lambda i: i["rest_tage"])[:5]
@@ -656,19 +658,8 @@ def neu():
             log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x}")
         db().commit()
         it = hole(item_id)
-        if request.form.get("sofort_drucken"):
-            try:
-                for iid in [item_id] + weitere:
-                    drucke(hole(iid))
-                    db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (iid,))
-                    log(f"{inv_nr(iid)} Etikett gedruckt")
-                db().commit()
-                flash(f"{1 + len(weitere)} Artikel gespeichert und Etiketten gedruckt.", "ok")
-            except Exception as e:
-                flash(f"{it['nr']} gespeichert, Druck fehlgeschlagen: {e}", "fehler")
-        else:
-            flash(f"{1 + len(weitere)} Artikel gespeichert ({it['nr']}"
-                  + (f" bis {inv_nr(weitere[-1])}" if weitere else "") + ").", "ok")
+        flash(f"{1 + len(weitere)} Artikel gespeichert ({it['nr']}"
+              + (f" bis {inv_nr(weitere[-1])}" if weitere else "") + ").", "ok")
         if request.form.get("beleg_a4") and beleg:
             try:
                 beleg_drucke(it)
@@ -687,7 +678,7 @@ def neu():
                                            "geraete": [{"nr": x["nr"], "name": x["name"], "preis": x["preis"]}
                                                        for x in liste if x]})
             entwurf_aus(12)
-        return redirect(f"{g.base}/item/{item_id}")
+        return redirect(f"{g.base}/etiketten?ids=" + ",".join(str(i) for i in [item_id] + weitere))
     vorlage = {"kaufdatum": date.today().isoformat(), "garantie_monate": 24}
     return render_template("form.html", it=vorlage, neu=True)
 
@@ -695,7 +686,9 @@ def neu():
 @app.route("/item/<int:item_id>")
 def detail(item_id):
     it = hole(item_id)
-    return render_template("detail.html", it=it, qr=qr_inhalt(it))
+    geschwister = [enrich(r) for r in db().execute(
+        "SELECT * FROM items WHERE beleg = ? AND id != ? ORDER BY id", (it["beleg"], item_id)).fetchall()] if it["beleg"] else []
+    return render_template("detail.html", it=it, qr=qr_inhalt(it), geschwister=geschwister)
 
 
 @app.route("/item/<int:item_id>/bearbeiten", methods=["GET", "POST"])
@@ -752,7 +745,7 @@ def drucken(item_id):
     it = hole(item_id)
     try:
         drucke(it)
-        db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (item_id,))
+        db().execute("UPDATE items SET gedruckt = gedruckt + 1, etikett_aus = 0 WHERE id = ?", (item_id,))
         db().commit()
         log(f"{it['nr']} Etikett gedruckt")
         flash("Etikett an den Drucker gesendet.", "ok")
@@ -1051,12 +1044,58 @@ def foto_scan():
     return r
 
 
+@app.route("/etiketten", methods=["GET", "POST"])
+@admin_only
+def etiketten():
+    """Liste: fuer welche Geraete soll ein QR-Etikett gedruckt werden, fuer welche nicht?"""
+    if request.method == "POST":
+        def zahlen(k):
+            return list(dict.fromkeys(int(x) for x in request.form.getlist(k) if x.isdigit()))[:500]
+        alle = zahlen("id")
+        wahl = [i for i in zahlen("wahl") if i in alle]
+        for i in alle:
+            db().execute("UPDATE items SET etikett_aus = ? WHERE id = ?", (0 if i in wahl else 1, i))
+        db().commit()
+        ohne = len(alle) - len(wahl)
+        zusatz = f" {ohne} ohne Etikett." if ohne else ""
+        if request.form.get("aktion") != "drucken":
+            flash(f"Auswahl gemerkt.{zusatz}", "ok")
+            return redirect(f"{g.base}/")
+        ok = 0
+        for i in wahl:
+            row = db().execute("SELECT * FROM items WHERE id = ?", (i,)).fetchone()
+            if not row:
+                continue
+            it = enrich(row)
+            try:
+                drucke(it)
+            except Exception as e:
+                flash(f"{ok} gedruckt, dann Fehler bei {it['nr']}: {e}", "fehler")
+                rest = ",".join(str(x) for x in wahl[wahl.index(i):])
+                return redirect(f"{g.base}/etiketten?ids={rest}")
+            db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (i,))
+            db().commit()
+            log(f"{it['nr']} Etikett gedruckt")
+            ok += 1
+        flash(f"{ok} Etikett{'en' if ok != 1 else ''} gedruckt.{zusatz}", "ok")
+        return redirect(f"{g.base}/")
+    ids = [int(x) for x in request.args.get("ids", "").split(",") if x.strip().isdigit()][:500]
+    if ids:
+        rows = db().execute(f"SELECT * FROM items WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", ids).fetchall()
+    else:
+        rows = db().execute("SELECT * FROM items WHERE gedruckt = 0 AND COALESCE(etikett_aus,0) = 0 ORDER BY id").fetchall()
+    liste = [enrich(r) for r in rows]
+    if not ids:
+        liste = [i for i in liste if i["status"] != "archiv"]
+    return render_template("etiketten.html", liste=liste)
+
+
 @app.route("/drucken_offen", methods=["POST"])
 @admin_only
 def drucken_offen():
     """Alle Etiketten drucken, die noch nie gedruckt wurden."""
     rows = [enrich(r) for r in db().execute(
-        "SELECT * FROM items WHERE gedruckt = 0 ORDER BY id").fetchall()]
+        "SELECT * FROM items WHERE gedruckt = 0 AND COALESCE(etikett_aus,0) = 0 ORDER BY id").fetchall()]
     rows = [i for i in rows if i["status"] != "archiv"]
     ok = 0
     for it in rows:
@@ -1229,21 +1268,10 @@ def weitere_artikel(item_id):
             neue.append(c2.lastrowid)
             log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x} (gleiche Rechnung wie {it['nr']})")
         db().commit()
-        gedruckt = 0
-        if neue and request.form.get("sofort_drucken") and opts().get("drucker") != "keiner":
-            for iid in neue:
-                try:
-                    drucke(hole(iid))
-                    db().execute("UPDATE items SET gedruckt = gedruckt + 1 WHERE id = ?", (iid,))
-                    db().commit()
-                    gedruckt += 1
-                except Exception as e:
-                    flash(f"Druckfehler bei {inv_nr(iid)}: {e}", "fehler")
-                    break
-        sensoren_senden()
+        sensoren_async()
         if neue:
-            flash(f"{len(neue)} weitere Geräte angelegt: {inv_nr(neue[0])} bis {inv_nr(neue[-1])}"
-                  + (f" · {gedruckt} Etiketten gedruckt" if gedruckt else " · Etiketten unter „noch zu drucken“"), "ok")
+            flash(f"{len(neue)} weitere Geräte angelegt: {inv_nr(neue[0])} bis {inv_nr(neue[-1])}", "ok")
+            return redirect(f"{g.base}/etiketten?ids=" + ",".join(str(i) for i in neue))
         else:
             flash("Kein Artikel ausgewählt.", "fehler")
         return redirect(f"{g.base}/")

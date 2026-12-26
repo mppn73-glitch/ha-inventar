@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Etiketten{% endblock %}
+{% block head %}
+<style>
+.et{display:flex;align-items:center;gap:14px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;margin-bottom:10px;background:#0a111c;cursor:pointer}
+.et input{appearance:auto;-webkit-appearance:checkbox;width:34px;height:34px;padding:0;margin:0;border:0;background:none;accent-color:#22c55e;flex:none}
+.et .t{flex:1;min-width:0}
+.et .nr{font:700 13px var(--mono);color:var(--cyan)}
+.et .n{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.et .w{font:700 11px var(--mono);letter-spacing:.06em;color:var(--dim);margin-top:4px}
+.et img{width:150px;max-height:90px;object-fit:contain;background:#fff;border-radius:6px;padding:4px;flex:none}
+.et:has(input:checked){border-color:#34d39999;background:#34d39910}
+.et:has(input:checked) .w{color:#34d399}
+.et:not(:has(input:checked)) img{opacity:.25}
+@media(max-width:560px){.et{flex-wrap:wrap}.et img{width:100%;max-height:120px}}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+{% endblock %}
+{% block content %}
+<h1 style="margin:6px 0 4px">Welche Etiketten drucken?</h1>
+<div class="sub" style="color:var(--dim);margin-bottom:14px">Haken = QR-Etikett drucken. Ohne Haken = dieses Gerät bekommt kein Etikett, bleibt aber samt Rechnung im Inventar. Nachdrucken geht jederzeit auf der Geräteseite.</div>
+{% if not liste %}
+<div class="panel">✔ Keine Etiketten offen.</div>
+<div style="margin-top:14px"><a class="btn big" href="{{ base }}/">Zur Übersicht</a></div>
+{% else %}
+<form method="post" action="{{ base }}/etiketten" id="etForm">
+  {% if liste|length > 1 %}<div class="zeile"><button type="button" class="btn" onclick="alle(true)">☑ Alle</button><button type="button" class="btn" onclick="alle(false)">☐ Keine</button></div>{% endif %}
+  {% for i in liste %}
+  <label class="et">
+    <input type="hidden" name="id" value="{{ i.id }}">
+    <input type="checkbox" name="wahl" value="{{ i.id }}" {{ '' if i.etikett_aus else 'checked' }}>
+    <span class="t"><span class="nr">{{ i.nr }}</span><div class="n">{{ i.name }}</div><div class="w"></div></span>
+    <img src="{{ base }}/item/{{ i.id }}/etikett.png" alt="Etikett {{ i.nr }}" loading="lazy">
+  </label>
+  {% endfor %}
+  {% if o.drucker == 'keiner' %}<div class="panel" style="color:var(--warn);margin:12px 0">⚠ In diesem Haus ist kein Drucker eingestellt. Du kannst die Auswahl merken und später drucken. Drucker einstellen: Einstellungen → Apps → Inventar &amp; Garantie → Konfiguration → drucker: ptouch.</div>{% endif %}
+  <div class="zeile" style="margin-top:14px">
+    {% if o.drucker != 'keiner' %}<button class="btn primary big" name="aktion" value="drucken" id="druck">🖨 Drucken</button>{% endif %}
+    <button class="btn big" name="aktion" value="merken">✔ Nur Auswahl merken</button>
+    <a class="btn big" href="{{ base }}/">Später entscheiden</a>
+  </div>
+</form>
+<script>
+const F=document.getElementById('etForm'), K=[...F.querySelectorAll('[name=wahl]')], D=document.getElementById('druck');
+function stand(){
+  const n=K.filter(k=>k.checked).length;
+  K.forEach(k=>k.closest('.et').querySelector('.w').textContent=k.checked?'WIRD GEDRUCKT':'KEIN ETIKETT');
+  if(D){D.disabled=!n; D.textContent='🖨 '+n+(n===1?' Etikett drucken':' Etiketten drucken');}
+}
+function alle(an){K.forEach(k=>k.checked=an); stand();}
+K.forEach(k=>k.addEventListener('change',stand)); stand();
+let LAEUFT=false;
+F.addEventListener('submit',e=>{ if(LAEUFT){e.preventDefault();return;} LAEUFT=true; if(D&&e.submitter===D) D.textContent='Druckt …'; });
+window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
+</script>
+{% endif %}
+{% endblock %}

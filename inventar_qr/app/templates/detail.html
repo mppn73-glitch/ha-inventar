@@ -47,7 +47,7 @@
         <div class="k">Garantie</div><div class="mono">{% if it.garantie_monate %}{{ it.garantie_monate }} Monate · bis {{ it.garantie_ende|datum }}{% else %}–{% endif %}</div>
         <div class="k">Seriennr.</div><div class="mono">{{ it.seriennummer or '–' }}</div>
         <div class="k">Notiz</div><div>{{ it.notiz or '–' }}</div>
-        <div class="k">Etiketten</div><div class="mono">{{ it.gedruckt }}× gedruckt</div>
+        <div class="k">Etiketten</div><div class="mono">{{ it.gedruckt }}× gedruckt{% if it.etikett_aus %} · bewusst ohne Etikett{% endif %}</div>
       </div>
     </div>
   </div>
@@ -65,6 +65,11 @@
       <div class="mono" style="font-size:11px;color:var(--dim);margin-top:8px;word-break:break-all">QR → {{ qr }}</div>
       <div class="actions" style="margin-top:10px"><a class="btn" href="{{ base }}/item/{{ it.id }}/etikett.png?download=1">⇩ Als PNG</a></div>
     </div>
+    {% if geschwister and admin %}<div class="panel">
+      <h2>Von derselben Rechnung</h2>
+      {% for x in geschwister %}<a class="btn" style="display:flex;justify-content:flex-start;gap:10px;margin-bottom:8px" href="{{ base }}/item/{{ x.id }}"><span class="mono" style="color:var(--cyan)">{{ x.nr }}</span><span style="flex:1;text-align:left;white-space:normal">{{ x.name }}</span>›</a>{% endfor %}
+      <a class="btn primary" style="width:100%;justify-content:center" href="{{ base }}/etiketten?ids={{ it.id }}{% for x in geschwister %},{{ x.id }}{% endfor %}">🖨 Etiketten dieser Rechnung wählen</a>
+    </div>{% endif %}
     <div class="panel beleg">
       <h2>Rechnung / Beleg</h2>
       {% if it.beleg %}

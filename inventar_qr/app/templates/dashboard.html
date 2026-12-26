@@ -59,9 +59,9 @@ tr.row{cursor:pointer}
 {% if o.drucker != 'keiner' %}
 <div class="panel" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px">
   <span style="font-size:22px">🖨</span>
-  <span style="flex:1;min-width:180px"><b>{% if stats.offen %}{{ stats.offen }} Etikett{{ 'en' if stats.offen != 1 }} noch zu drucken{% else %}Alle Etiketten gedruckt{% endif %}</b>
+  <span style="flex:1;min-width:180px"><b>{% if stats.offen %}{{ stats.offen }} Etikett{{ 'en' if stats.offen != 1 }} noch zu drucken{% else %}Keine Etiketten offen{% endif %}</b>
     <span class="sub mono" id="druckerStatus" style="display:block;color:var(--dim);font-size:12px">{{ o.drucker|upper }}{% if o.drucker == 'ptouch' %} · wird gesucht …{% endif %}</span></span>
-  {% if stats.offen %}<form method="post" action="{{ base }}/drucken_offen" style="margin:0" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Druckt …'"><button class="btn primary">Alle {{ stats.offen }} jetzt drucken</button></form>{% endif %}
+  {% if stats.offen %}<a class="btn primary" href="{{ base }}/etiketten">Auswählen &amp; drucken</a>{% endif %}
 </div>
 {% if o.drucker == 'ptouch' %}<script>fetch('{{ base }}/drucker_test').then(r=>r.json()).then(j=>{const e=document.getElementById('druckerStatus');e.textContent=(j.ok?'✔ ':'⚠ ')+j.text;e.style.color=j.ok?'var(--ok)':'var(--warn)';}).catch(()=>{});</script>{% endif %}
 {% endif %}

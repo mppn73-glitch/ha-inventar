@@ -52,7 +52,8 @@ Die Bandbreite wird automatisch erkannt (6, 9, 12, 18 oder 24 mm). Auf das Etike
 QR-Code (nur Inventarnummer), Nummer, Bezeichnung und Garantie-Ende. Empfohlen: TZe-231 oder
 TZe-S231 (12 mm, laminiert, abriebfest). Der Drucker kann zwischen den Häusern umgesteckt werden.
 
-„Alle jetzt drucken“ auf der Startseite druckt alle Etiketten, die noch nie gedruckt wurden.
+Nach dem Speichern kommt eine Liste mit allen neuen Geräten: Haken = Etikett drucken, ohne Haken = kein Etikett.
+„Auswählen & drucken“ auf der Startseite zeigt dieselbe Liste für alle noch offenen Etiketten.
 
 ### Gerätefoto mit KI
 

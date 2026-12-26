@@ -84,12 +84,12 @@
     <div class="f"><label>Notiz</label><textarea name="notiz" id="fNotiz" rows="2">{{ it.notiz or '' }}</textarea></div>
     {% if neu %}
     <h2 style="margin-top:6px">3 · Etikett</h2>
-    <label class="chk"><input type="checkbox" name="sofort_drucken" value="1" {% if o.drucker != 'keiner' %}checked{% endif %}> <span>QR-Etikett nach dem Speichern sofort drucken <span class="sub mono" style="color:var(--dim)">({{ o.drucker }})</span></span></label>
+    <div class="sub" style="color:var(--dim);margin-bottom:10px">Nach dem Speichern kommt eine Liste: Dort wählst du, welche QR-Etiketten gedruckt werden.</div>
     {% if o.a4_drucker_ip %}<label class="chk"><input type="checkbox" name="beleg_a4" value="1"> <span>Rechnung zusätzlich auf A4 drucken</span></label>{% endif %}
     {% endif %}
     <div id="doppeltBox" class="scanst warn" style="display:none"></div>
     <div class="actions">
-      <button class="btn primary big" type="submit">{{ '⚡ Speichern & Etikett' if neu else 'Speichern' }}</button>
+      <button class="btn primary big" type="submit">{{ '⚡ Speichern & Etikett wählen' if neu else 'Speichern' }}</button>
       <a class="btn big" href="{{ base }}/{% if not neu %}item/{{ it.id }}{% endif %}" {% if neu %}onclick="navigator.sendBeacon(BASE+'/entwurf', new Blob([JSON.stringify({ende:true})],{type:'application/json'}))"{% endif %}>Abbrechen</a>
     </div>
   </div>
@@ -167,7 +167,7 @@ function zaehlen(){
   let n=1; document.querySelectorAll('.art').forEach((el,i)=>{if(i!==HAUPT&&el.querySelector('input').checked)n++;});
   const h=document.getElementById('anzahlHinweis'), b=document.querySelector('#kaufForm button[type=submit]');
   if(h){h.style.display=ARTIKEL.length>1?'block':'none'; h.textContent='✔ '+n+' von '+ARTIKEL.length+' Artikeln werden als eigene Geräte angelegt – jedes mit eigenem QR-Etikett.';}
-  {% if neu %}if(b) b.textContent=n>1?'⚡ '+n+' Geräte speichern & Etiketten':'⚡ Speichern & Etikett';{% endif %}
+  {% if neu %}if(b) b.textContent=n>1?'⚡ '+n+' Geräte speichern & Etiketten wählen':'⚡ Speichern & Etikett wählen';{% endif %}
 }
 async function doppeltPruefen(){ // gleicher Haendler, gleiches Datum, gleicher Preis schon erfasst?
   const f=document.getElementById('kaufForm'), preise=[f.preis.value];
