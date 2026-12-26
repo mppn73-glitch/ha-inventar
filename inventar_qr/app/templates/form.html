@@ -71,6 +71,7 @@
   <div class="panel">
     <h2>2 · Stammdaten</h2>
     <div class="f"><label>Bezeichnung *</label><input name="name" id="fName" required value="{{ it.name or '' }}" placeholder="z.B. Bosch Akkuschrauber GSR 18V"></div>
+    <div class="f"><label>Genaue Type / Modell</label><input name="modell" id="fModell" class="mono" maxlength="80" value="{{ it.modell or '' }}" placeholder="vom Typenschild, z. B. Protec FK110"></div>
     <div class="f"><label>Was ist das?</label><input name="info" id="fInfo" maxlength="160" value="{{ it.info or '' }}" placeholder="schreibt die KI, z. B. Faltbares Fahrradschloss mit Schlüssel"></div>
     <div class="grid cols" style="gap:10px">
       <div class="f"><label>Kategorie</label><select name="kategorie" id="fKat"><option value=""></option>{% for k in kategorien %}<option {% if it.kategorie==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
@@ -98,11 +99,11 @@
 </form>
 <script>
 const BASE = "{{ base }}";
-let ARTIKEL = [], HAUPT = -1;
+let ARTIKEL = [], HAUPT = -1, TYP_FOTO = ''; // TYP_FOTO: vom Geraetefoto gelesen, geht vor
 function euroTxt(v){return v==null?'':v.toFixed(2).replace('.',',');}
 function hauptSetzen(i){
   HAUPT=i; const a=ARTIKEL[i]; setTimeout(()=>liveSenden(),0);
-  document.getElementById('fName').value=a.name; document.getElementById('fInfo').value=a.info||'';
+  document.getElementById('fName').value=a.name; document.getElementById('fInfo').value=a.info||''; document.getElementById('fModell').value=TYP_FOTO||a.modell||'';
   document.getElementById('fPreis').value=euroTxt(a.preis);
   document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); const t=el.querySelector('.mit span');
     if(j===i){c.checked=true;el.classList.add('extra-an');t.textContent='HAUPTGERÄT';}else{t.textContent='EIGENES GERÄT';}});
@@ -212,7 +213,7 @@ function extrasAnhaengen(){
   form.querySelectorAll('.extra').forEach(e=>e.remove());
   document.querySelectorAll('.art').forEach((el,i)=>{
     if(i===HAUPT||!el.querySelector('input').checked) return;
-    for(const [k,v] of [['extra_name',ARTIKEL[i].name],['extra_preis',euroTxt(ARTIKEL[i].preis)],['extra_info',ARTIKEL[i].info||'']]){
+    for(const [k,v] of [['extra_name',ARTIKEL[i].name],['extra_preis',euroTxt(ARTIKEL[i].preis)],['extra_info',ARTIKEL[i].info||''],['extra_modell',ARTIKEL[i].modell||'']]){
       const h=document.createElement('input'); h.type='hidden'; h.name=k; h.value=v; h.className='extra'; form.appendChild(h);
     }
   });
@@ -234,6 +235,8 @@ async function fotoLesen(inp){
     const esc=t=>String(t).replace(/</g,'&lt;'); const teile=[];
     if(j.bezeichnung){ if(!n.value.trim()){n.value=j.bezeichnung;} else if(n.value.trim()!==j.bezeichnung){
         teile.push('<a href="#" id="kiName" style="color:var(--cyan)">Name „'+esc(j.bezeichnung)+'“ übernehmen</a>'); } }
+    if(j.modell){ const h=j.hersteller||''; TYP_FOTO=(h&&!j.modell.toLowerCase().startsWith(h.toLowerCase())?h+' ':'')+j.modell;
+      document.getElementById('fModell').value=TYP_FOTO; teile.push('Type '+esc(TYP_FOTO)); }
     if(j.seriennummer&&!sn.value.trim()){ sn.value=j.seriennummer; teile.push('Seriennummer'); }
     if(j.kategorie&&!k.value){ k.value=j.kategorie; teile.push('Kategorie'); }
     if(j.beschreibung&&!no.value.trim()){ no.value=j.beschreibung; }

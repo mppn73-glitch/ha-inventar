@@ -19,17 +19,18 @@
 {% block content %}
 <h1 style="margin:6px 0 4px">Rechnung zum Foto finden</h1>
 {% if ergebnis %}
-<div class="mein"><img src="{{ base }}/datei/{{ datei }}" alt="Dein Foto"><div><div class="d" style="color:var(--dim)">Die KI sieht:</div><b style="font-size:18px">{{ erkannt or 'nicht sicher erkannt' }}</b></div></div>
+<div class="mein"><img src="{{ base }}/datei/{{ datei }}" alt="Dein Foto"><div><div class="d" style="color:var(--dim)">Die KI sieht:</div><b style="font-size:18px">{{ erkannt or 'nicht sicher erkannt' }}</b>{% if modell %}<div class="mono" style="color:var(--cyan);margin-top:4px">Type: {{ modell }}</div>{% endif %}</div></div>
 {% for t in treffer %}
 <div class="panel tr {{ t.sicherheit }}">
   <span class="si">{{ {'hoch':'PASST SEHR GUT','mittel':'KÖNNTE PASSEN','gering':'EHER UNSICHER'}[t.sicherheit] }}</span>
   <span class="mono" style="color:var(--cyan)">{{ t.nr }}</span>
   <div class="n">{{ t.name }}</div>
+  {% if t.modell %}<div class="d mono">Type: {{ t.modell }}</div>{% endif %}
   {% if t.info %}<div class="d">💡 {{ t.info }}</div>{% endif %}
   <div class="d">{{ t.haendler or 'Händler unbekannt' }}{% if t.kaufdatum %} · {{ t.kaufdatum|datum }}{% endif %}{% if t.preis is not none %} · {{ t.preis|euro }}{% endif %}{% if t.garantie_ende %} · Garantie bis {{ t.garantie_ende|datum }}{% endif %}</div>
   {% if t.grund %}<div class="d">{{ t.grund }}</div>{% endif %}
   <div class="akt">
-    <form method="post" action="{{ base }}/item/{{ t.id }}/suchfoto" style="margin:0"><input type="hidden" name="datei" value="{{ datei }}"><button class="btn primary">✔ Das ist es{% if not t.foto %} · Foto speichern{% endif %}</button></form>
+    <form method="post" action="{{ base }}/item/{{ t.id }}/suchfoto" style="margin:0"><input type="hidden" name="datei" value="{{ datei }}"><input type="hidden" name="modell" value="{{ modell }}"><button class="btn primary">✔ Das ist es{% if not t.foto %} · Foto speichern{% endif %}</button></form>
     <a class="btn" href="{{ base }}/item/{{ t.id }}">Nur ansehen</a>
   </div>
 </div>

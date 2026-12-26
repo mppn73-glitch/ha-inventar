@@ -24,6 +24,7 @@
   <div style="flex:1;min-width:220px">
     <div class="nr">{{ it.nr }}</div>
     <h1>{{ it.name }}</h1>
+    {% if it.modell %}<div class="mono" style="margin-top:4px;color:var(--cyan)">Type: {{ it.modell }}</div>{% endif %}
     {% if it.info %}<div style="margin-top:4px;color:var(--dim)">💡 {{ it.info }}</div>{% endif %}
     <div style="margin-top:6px"><span class="badge b-{{ it.status }}">{{ {'aktiv':'Garantie aktiv','bald':'Garantie läuft ab','abgelaufen':'Garantie abgelaufen','keine':'keine Garantie erfasst','archiv':'Im Archiv seit ' ~ (it.archiviert|datum)}[it.status] }}</span></div>
   </div>
@@ -32,7 +33,7 @@
     <form method="post" action="{{ base }}/item/{{ it.id }}/drucken"><button class="btn primary">🖨 Etikett drucken</button></form>
     <a class="btn" href="{{ base }}/item/{{ it.id }}/bearbeiten">✎ Bearbeiten</a>
     <form method="post" action="{{ base }}/item/{{ it.id }}/was_ist_das" onsubmit="const b=this.querySelector('button');b.disabled=true;b.textContent='KI überlegt …'"><button class="btn">💡 {{ 'Neu erklären' if it.info else 'Was ist das?' }}</button></form>
-    <a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q={{ it.name|urlencode }}">🔍 Im Internet suchen</a>
+    <a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q={{ suchtext|urlencode }}">🔍 {{ 'Genau dieses Modell suchen' if it.modell else 'Im Internet suchen' }}</a>
   </div>
   {% endif %}
 </div>

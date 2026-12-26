@@ -21,7 +21,7 @@
   {% for a in artikel %}
   <label class="wa{{ ' da' if a.da }}">
     <input type="checkbox" name="wahl" value="{{ loop.index0 }}" {{ '' if a.da or a.verbrauch else 'checked' }}>
-    <span class="t"><input name="name" value="{{ a.name }}"><input type="hidden" name="info" value="{{ a.info or '' }}">{% if a.info %}<span class="sub" style="color:var(--dim);font-size:13px">{{ a.info }}</span>{% endif %}{% if a.da %}<span class="sub" style="color:var(--dim);font-size:12px">schon angelegt</span>{% endif %}</span>
+    <span class="t"><input name="name" value="{{ a.name }}"><input type="hidden" name="info" value="{{ a.info or '' }}"><input type="hidden" name="modell" value="{{ a.modell or '' }}">{% if a.info %}<span class="sub" style="color:var(--dim);font-size:13px">{{ a.info }}</span>{% endif %}{% if a.da %}<span class="sub" style="color:var(--dim);font-size:12px">schon angelegt</span>{% endif %}</span>
     <input class="pr mono" name="preis" value="{{ '%.2f'|format(a.preis)|replace('.', ',') }}" inputmode="decimal">
   </label>
   {% endfor %}

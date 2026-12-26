@@ -28,6 +28,8 @@ Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cl
 - **Was ist das?** Die KI schreibt zu jedem Artikel einen kurzen Satz (ohne Internetsuche, kann sich irren). Die Suche findet Geräte auch darüber.
 - **Rechnung zum Foto finden** (Startseite): Teil fotografieren, die KI sucht das passende Gerät samt Rechnung im Bestand.
   Foto und Geräteliste (Name, Beschreibung, Kategorie, Seriennummer) gehen dafür an den KI-Anbieter.
+- **Genaue Type:** Wird von der Rechnung, vom Gerätefoto oder bei der Fotosuche vom Typenschild gelesen und beim Gerät gespeichert.
+  Die Internetsuche sucht dann genau dieses Modell.
 - **Doppelte Käufe:** Gibt es schon ein Gerät mit gleichem Händler, Datum und Preis, warnt die App vor dem Speichern.
 Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
 
