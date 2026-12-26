@@ -115,10 +115,10 @@ def csv_eeg(roh, art):
 PREIS_VORGABE = {"haupt": 23.9, "neben": 17.8, "energie": 12.6,
                  "monate": [5.93, 6.31, 4.81, 4.76, 4.06, 4.63, 5.11, 5.99, 7.35, 9.20, 10.93, 12.33],
                  "eeg_ein": 13.0, "eeg_bezug": 24.3, "montage": 1500.0, "foerderung": 0.0, "speicher_kwh": 0.0,
-                 "akku_kwh": 68.3, "akku_ziel": 80.0}
+                 "akku_kwh": 68.3, "akku_ziel": 80.0, "arbeit": 21.0}
 PREIS_NAMEN = {"haupt": "Strom kaufen, Hauptzeit", "neben": "Strom kaufen, Sonnenzeit", "energie": "Davon reine Energie",
                "eeg_ein": "Verkauf an die EEG", "eeg_bezug": "Kauf von der EEG", "montage": "Montage",
-               "foerderung": "Förderung", "speicher_kwh": "Speicherpreis je kWh", "akku_kwh": "Akkugröße vom Auto", "akku_ziel": "Laden bis"}
+               "foerderung": "Förderung", "speicher_kwh": "Speicherpreis je kWh", "akku_kwh": "Akkugröße vom Auto", "akku_ziel": "Laden bis", "arbeit": "Laden in der Arbeit"}
 
 
 MONATE = "Jänner Februar März April Mai Juni Juli August September Oktober November Dezember".split()
@@ -135,7 +135,7 @@ def preise_pruefen(d):
         return round(v, 2)
     if not isinstance(d, dict) or not isinstance(d.get("monate"), list) or len(d["monate"]) != 12:
         raise ValueError("Preise: Eingabe unlesbar")
-    d = {**{k: PREIS_VORGABE[k] for k in ("akku_kwh", "akku_ziel")}, **d}
+    d = {**{k: PREIS_VORGABE[k] for k in ("akku_kwh", "akku_ziel", "arbeit")}, **d}
     aus = {k: z(d.get(k, ""), n, 100 if k not in ("montage", "foerderung", "speicher_kwh") else 20000) for k, n in PREIS_NAMEN.items()}
     aus["monate"] = [PREIS_VORGABE["monate"][i] if x is None or str(x).strip() == "" else z(x, f"Einspeisung {MONATE[i]}", 100)
                      for i, x in enumerate(d["monate"])]    # leer = Richtwert
@@ -567,15 +567,132 @@ LADE_MIN = 1.4          # darunter lädt die Wallbox nicht (6 A, einphasig)
 LADE_ETA = 0.90         # Verlust beim Laden
 
 
-def auto_plan(stand, preise, prog):
-    """Was fehlt bis zum Ziel, was kostet das mit Sonne oder Netz, und wie weit kommt die Sonne heute und morgen?"""
+SCHICHT = {"e": (6, 14), "s": (14, 22), "n": (22, 30)}      # Beginn und Ende in Stunden ab Mitternacht
+LADBAR = ("s", "n")                           # in diesen Schichten kann das Auto in der Arbeit laden
+WEG = {"e": range(5, 15), "s": range(13, 23), "n": range(21, 24)}  # in diesen Stunden steht das Auto nicht daheim
+NUMMER = {1: "e", 2: "s", 3: "n"}
+RHYTHMUS_VORGABE = {"an": False, "montag": "2027-01-04", "nr": 1, "nacht_sonntag": False}
+
+
+def rhythmus_pruefen(d):
+    try:
+        mo = dt.date.fromisoformat(d["montag"])
+        nr = int(d["nr"])
+        if mo.weekday() or nr not in NUMMER:
+            raise ValueError
+        return {"an": bool(d["an"]), "montag": str(mo), "nr": nr, "nacht_sonntag": bool(d["nacht_sonntag"])}
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("Schicht: Eingabe unlesbar")
+
+
+def schicht_nummer(tag, rhy):
+    """Rhythmus 3, 2, 1, 3, 2, 1 … je Kalenderwoche"""
+    wochen = (tag - dt.date.fromisoformat(rhy["montag"])).days // 7
+    return (rhy["nr"] - 1 - wochen) % 3 + 1
+
+
+def schicht_am(tag, rhy, ausnahmen):
+    """'' frei, 'e' 6–14, 's' 14–22, 'n' 22–6. Eine Ausnahme für den Tag geht vor."""
+    x = ausnahmen.get(str(tag))
+    if x:
+        return "" if x == "f" else x
+    if not rhy["an"]:
+        return ""
+    if rhy["nacht_sonntag"]:           # Nachtwoche läuft Sonntag bis Donnerstag
+        if tag.weekday() == 6:
+            return "n" if schicht_nummer(tag + dt.timedelta(days=1), rhy) == 3 else ""
+        if tag.weekday() == 4 and schicht_nummer(tag, rhy) == 3:
+            return ""
+    return NUMMER[schicht_nummer(tag, rhy)] if tag.weekday() < 5 else ""
+
+
+def schichten(von, tage, rhy, ausnahmen):
+    d = (von + dt.timedelta(days=i) for i in range(tage))
+    return {str(t): a for t in d if (a := schicht_am(t, rhy, ausnahmen))}
+
+
+def schicht_ics(heute, rhy, ausnahmen):
+    """Kalender von vor zwei Wochen bis gut ein Jahr voraus."""
+    z = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Energie-Berater//Schicht//DE", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Schicht"]
+    utc = lambda t, h: (dt.datetime(t.year, t.month, t.day, tzinfo=TZ).replace(hour=h % 24) if h < 24 else
+                        dt.datetime.combine(t + dt.timedelta(days=1), dt.time(h - 24), TZ)).astimezone(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    for tag, art in schichten(heute - dt.timedelta(days=14), 400, rhy, ausnahmen).items():
+        von, bis = SCHICHT[art]
+        t = dt.date.fromisoformat(tag)
+        nr = {v: k for k, v in NUMMER.items()}[art]
+        z += ["BEGIN:VEVENT", f"UID:schicht-{tag}@energie-berater", f"DTSTAMP:{utc(t, 0)}", f"DTSTART:{utc(t, von)}", f"DTEND:{utc(t, bis)}",
+              f"SUMMARY:Schicht {nr} ({von}–{bis % 24} Uhr)", "TRANSP:TRANSPARENT", "END:VEVENT"]
+    return "\r\n".join(z + ["END:VCALENDAR", ""])
+
+
+def _tagname(tag, heute):
+    n = (tag - heute).days
+    return {-1: "gestern", 0: "heute", 1: "morgen"}.get(n) or "am " + "Montag Dienstag Mittwoch Donnerstag Freitag Samstag Sonntag".split()[tag.weekday()]
+
+
+def naechste_schicht(plan, jetzt):
+    l = lokal(jetzt)
+    for n in range(-1, 7):
+        tag = l.date() + dt.timedelta(days=n)
+        art = plan.get(str(tag))
+        if art in LADBAR:
+            von, bis = SCHICHT[art]
+            std = n * -24 + l.hour + l.minute / 60       # Stunden seit Mitternacht dieses Tages
+            if std < bis - 1:
+                return {"art": art, "tage": n, "laeuft": std >= von, "wann": f"{_tagname(tag, l.date())} {von} bis {bis % 24} Uhr"}
+    return None
+
+
+def auto_plan(stand, preise, prog, plan=None, ant=None, jetzt=0):
+    """Was fehlt bis zum Ziel, und wo lädt das Auto am billigsten: Sonne daheim, Netz daheim oder Arbeit?"""
     if stand is None or not 0 <= stand <= 100 or preise["akku_kwh"] <= 0:
         return None
+    plan, l = plan or {}, lokal(jetzt)
     fehlt = max(0.0, preise["akku_ziel"] - stand) / 100 * preise["akku_kwh"] / LADE_ETA
-    aus = {"stand": round(stand), "ziel": round(preise["akku_ziel"]), "fehlt": round(fehlt, 1), "euro_netz": round(fehlt * preise["haupt"] / 100, 1), "tage": []}
-    for p in prog or []:
-        plus = min(fehlt, p.get("laden_kwh", 0)) * LADE_ETA / preise["akku_kwh"] * 100
-        aus["tage"].append({"name": p["name"], "kwh": p.get("laden_kwh", 0), "prozent": round(plus)})
+    m = l.month
+    eeg = ((ant or {}).get("einsp") or {})
+    e = eeg.get(m, eeg.get(0, 0.0))
+    sonne = (1 - e) * preise["monate"][m - 1] + e * preise["eeg_ein"]
+    orte = [{"ort": "Sonne daheim", "cent": round(sonne, 1)}, {"ort": "Netz daheim", "cent": preise["haupt"]}]
+    if 4 <= m <= 9:
+        orte.append({"ort": "Netz daheim 10–16 Uhr", "cent": preise["neben"]})
+    if preise["arbeit"]:
+        orte.append({"ort": "Arbeit", "cent": preise["arbeit"]})
+    orte.sort(key=lambda x: x["cent"])
+    aus = {"stand": round(stand), "ziel": round(preise["akku_ziel"]), "fehlt": round(fehlt, 1),
+           "orte": orte, "sonne": [], "rat": "", "schicht": naechste_schicht(plan, jetzt)}
+    sch = aus["schicht"] if preise["arbeit"] else None
+    rest = fehlt
+    for n, p in enumerate(prog or []):
+        # "Heute" fehlt spät am Abend in der Prognose, darum nach dem Namen gehen
+        tag = l.date() + dt.timedelta(days={"Heute": 0, "Morgen": 1}.get(p["name"], n))
+        weg = WEG.get(plan.get(str(tag)), ())
+        frueh = range(0, 7) if plan.get(str(tag - dt.timedelta(days=1))) == "n" else ()
+        k = min(rest, sum(u for h, u in p.get("laden", []) if h not in weg and h not in frueh))
+        if k >= 1:
+            aus["sonne"].append({"name": p["name"].lower(), "kwh": round(k), "prozent": round(k * LADE_ETA / preise["akku_kwh"] * 100)})
+            rest -= k
+    aus["rest"] = round(rest, 1)
+    if fehlt < 0.5:
+        aus["rat"] = "Voll genug, du musst nicht laden."
+        return aus
+    teile = []
+    if aus["sonne"]:
+        teile.append("Mit Sonne daheim laden: " + ", ".join(f"{x['name']} etwa {x['kwh']} kWh" for x in aus["sonne"]) + ".")
+    if rest >= 1:
+        def euro(c):
+            return f"{rest * c / 100:.2f} €".replace(".", ",")
+        menge = ("Den Rest von " if aus["sonne"] else "Die ") + f"{round(rest)} kWh "
+        daheim = min(preise["haupt"], preise["neben"]) if 4 <= m <= 9 else preise["haupt"]
+        ortszeit = " zwischen 10 und 16 Uhr" if 4 <= m <= 9 and preise["neben"] < preise["haupt"] else ""
+        if sch and sch["tage"] <= 2 and preise["arbeit"] < daheim:
+            teile.append(f"{menge}{'jetzt' if sch['laeuft'] else ''} in der Arbeit laden ({sch['wann']}): {euro(preise['arbeit'])} statt {euro(daheim)} daheim.".replace("  ", " "))
+        else:
+            teile.append(f"{menge}daheim{ortszeit} aus dem Netz: {euro(daheim)}." +
+                         (f" In der Arbeit wären es {euro(preise['arbeit'])}." if preise["arbeit"] and preise["arbeit"] < daheim else ""))
+    else:
+        teile.append("Das reicht, Netz und Arbeit brauchst du nicht.")
+    aus["rat"] = " ".join(teile)
     return aus
 
 
@@ -615,7 +732,7 @@ def prognose(daten, strahlung, jetzt):
         if not std:
             continue
         erg = {"name": name, "pv_kwh": round(sum(e for _, e, _ in std), 1), "von": None,
-               "uebrig_kwh": round(sum(max(0.0, u) for _, _, u in std), 1), "laden_kwh": round(sum(u for _, _, u in std if u >= LADE_MIN), 1)}
+               "uebrig_kwh": round(sum(max(0.0, u) for _, _, u in std), 1), "laden": [(h, round(u, 2)) for h, _, u in std if u >= LADE_MIN]}
         fenster = [((a[2] + b[2]) / 2, a[0]) for a, b in zip(std, std[1:]) if b[0] == a[0] + 1]
         if fenster:
             u, h = max(fenster)

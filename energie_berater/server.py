@@ -230,6 +230,15 @@ try:
     PREISE = rechnen.preise_pruefen(PREISE) if PREISE else None
 except ValueError:
     PREISE = None
+AUSNAHMEN = datei_lesen("schicht.json", {})
+RHYTHMUS = {**rechnen.RHYTHMUS_VORGABE, **datei_lesen("rhythmus.json", {})}
+
+
+def schichtplan(zurueck=2, tage=12):
+    h = rechnen.lokal(time.time()).date()
+    return rechnen.schichten(h - rechnen.dt.timedelta(days=zurueck), tage, RHYTHMUS, AUSNAHMEN)
+
+
 MELDER = melder.Melder(datei_lesen("gemeldet.json", {}))
 HANDYS = []
 
@@ -364,6 +373,7 @@ def nachladen(sens, vor="", tage=10):
 # ------------------------------------------------------------ Rechnen
 ERG = {"analyse": {}, "speicher": {}, "teilen": {"status": "leer"}, "prognose": None, "prognose_fehler": "", "gerechnet": 0}
 RECHNEN = threading.Event()
+ANTEILE = {}
 
 
 DACH_DATEI = os.path.join(DATA, "dach.json")
@@ -430,6 +440,7 @@ def rechne():
     mess = messwerte()
     pr, werte = PREISE or rechnen.PREIS_VORGABE, alle_werte(mess)
     ant = rechnen.anteile(werte)
+    ANTEILE.update(ant)
     ERG["analyse"] = rechnen.analyse(mess, pr, ant)
     sonne, jahr = {}, {}
     flaechen, _ = dach()
@@ -553,16 +564,21 @@ class Seite(BaseHTTPRequestHandler):
         return False
 
     def do_GET(self):
+        pfad = urllib.parse.urlparse(self.path).path.rstrip("/")
+        # Den Schichtkalender holt Home Assistant selbst ab, aus dem internen Netz der Apps
+        if pfad == "/schicht.ics" and (self.client_address[0].startswith(("172.30.32.", "172.30.33.")) or self.client_address[0] in ERLAUBT):
+            ics = rechnen.schicht_ics(rechnen.lokal(time.time()).date(), RHYTHMUS, AUSNAHMEN)
+            return self.antwort(200, ics.encode(), "text/calendar; charset=utf-8")
         if not self.darf():
             return
-        pfad = urllib.parse.urlparse(self.path).path.rstrip("/")
         if pfad in ("", "/index.html"):
             with open(WWW, "rb") as f:
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
             return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "live": LIVE, "jetzt": time.time(), **ERG,
                                       "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
-                                      "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"])},
+                                      "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], schichtplan(), ANTEILE, time.time())},
+                                      "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "host": os.environ.get("HOSTNAME", ""),
                                       "dach": dach()[0], "dach_eigen": dach()[1]})
         self.antwort(404, {"fehler": "Nicht gefunden"})
 
@@ -597,6 +613,30 @@ class Seite(BaseHTTPRequestHandler):
                 return self.antwort(400, {"fehler": str(e) if "Fläche" in str(e) else "Eingabe unlesbar"})
             datei_schreiben("dach.json", d)
             RECHNEN.set()
+            return self.antwort(200, {"ok": True})
+        if u.path == "/api/rhythmus":
+            try:
+                RHYTHMUS.update(rechnen.rhythmus_pruefen(json.loads(roh.decode())))
+            except ValueError:
+                return self.antwort(400, {"fehler": "Eingabe unlesbar"})
+            datei_schreiben("rhythmus.json", RHYTHMUS)
+            return self.antwort(200, {"ok": True})
+        if u.path == "/api/schicht":
+            try:
+                x = json.loads(roh.decode())
+                tag, art = datetime.strptime(x["tag"], "%Y-%m-%d").strftime("%Y-%m-%d"), x["art"]
+                if art not in ("f", "e", "s", "n", ""):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                return self.antwort(400, {"fehler": "Eingabe unlesbar"})
+            t = rechnen.dt.date.fromisoformat(tag)
+            if art == (rechnen.schicht_am(t, RHYTHMUS, {}) or "f"):
+                art = ""                     # entspricht dem Rhythmus: keine Ausnahme nötig
+            alt = str(rechnen.lokal(time.time()).date() - rechnen.dt.timedelta(days=40))
+            neu = {k: v for k, v in {**AUSNAHMEN, tag: art}.items() if v and k >= alt}
+            AUSNAHMEN.clear()
+            AUSNAHMEN.update(neu)
+            datei_schreiben("schicht.json", AUSNAHMEN)
             return self.antwort(200, {"ok": True})
         if u.path == "/api/preise":
             global PREISE

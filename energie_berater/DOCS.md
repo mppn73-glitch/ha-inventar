@@ -36,7 +36,16 @@ Fehlende Tage vom anderen Haus werden mit den Dachflächen von hier geschätzt. 
 
 ## Auto
 Zeigt Akkustand und Reichweite vom MG (Haus 51), was bis zum Ladeziel fehlt und wie weit die Sonne heute und morgen reicht.
+Unter **Einstellen → Dein Schichtrhythmus** den 3-2-1-Rhythmus eintragen, einzelne Tage (Urlaub, Tausch) auf **Heute** antippen.
+Die App vergleicht dann Sonne daheim (was der Verkauf
+bringen würde), Netz daheim und Laden in der Arbeit und sagt, wo du am billigsten lädst. Sonnenstunden, in denen das Auto
+in der Arbeit steht, zählen nicht. Preis der Arbeit unter **Preise und Auto**, 0 schaltet ihn aus.
 Das Auto meldet sich nur ab und zu, die Uhrzeit steht dabei. Laden schaltet die App nicht.
+
+## Schichten im Kalender
+In Home Assistant die Integration **Remote calendar** hinzufügen, die Adresse steht unter **Einstellen → Dein Schichtrhythmus**.
+Home Assistant holt den Kalender etwa einmal am Tag neu. Sofort geht es mit **Neu laden** bei der Integration.
+Laden in der Arbeit zählt nur für die Schichten 14–22 und 22–6 Uhr.
 
 ## Nachrichten aufs Handy
 In der App die Handys anhaken, die Nachrichten bekommen sollen, speichern und **Test senden**. Ohne Auswahl geht nichts hinaus.

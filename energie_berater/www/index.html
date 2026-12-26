@@ -53,6 +53,11 @@ input:focus-visible{outline:3px solid var(--gold)}.fl .hr{color:var(--gold);font
 .akku{position:relative;height:46px;border:2px solid #748597;border-radius:11px;padding:3px;margin:6px 12px 10px 0}.akku::after{content:"";position:absolute;right:-9px;top:12px;width:5px;height:18px;border-radius:0 4px 4px 0;background:#748597}
 .akku i{display:block;height:100%;border-radius:6px;background:var(--ok);min-width:4px}.akku i.wenig{background:#FF9B6A}.akku u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--gold)}.mgk{display:flex;align-items:baseline;gap:12px}.mgk b{font-size:34px;font-weight:600}.mgk span{font-size:18px;color:var(--mut)}
 #pmon small{font-size:13px;margin-top:3px;color:var(--mut)}#pmon small.neu{color:var(--ok)}
+.orte{margin:12px 0 0;border-top:1px solid var(--line)}.orte div{display:flex;padding:7px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--mut)}.orte span{flex:1}.orte b{font-weight:500;color:var(--ink)}.orte .top span,.orte .top b{color:var(--gold);font-weight:600}
+.wo{display:flex;align-items:center;gap:8px;margin-bottom:6px}.wo h2{flex:1;margin:0;text-align:center}.wo button{width:48px;min-height:48px;font-size:26px;line-height:1;padding:0 0 4px}
+.sch3{display:flex;gap:10px;margin-top:8px}.sch3 button{flex:1;font-size:20px;border-color:var(--line);color:var(--mut)}.sch3 small{display:block;font-size:13px;font-weight:400}.sch3 .an{border-color:var(--gold);color:var(--gold);background:rgba(255,200,61,.14)}
+.sch.heute>span{color:var(--gold);font-weight:600}
+.sch{display:flex;align-items:center;gap:8px;padding:6px 0}.sch>span{flex:1;font-size:16px;white-space:nowrap}.sch button{min-height:44px;font-size:15px;font-weight:500;padding:4px 0;width:58px;flex:none;border-color:var(--line);color:var(--mut)}.sch button.an{border-color:var(--gold);color:var(--gold);background:rgba(255,200,61,.14)}
 /* Seiten */
 .seite{display:none;gap:16px}.seite.an{display:grid}main{padding-bottom:110px}
 #leiste{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;background:#0a121c;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -73,7 +78,8 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <section class="card" id="fehler" hidden></section>
 <div class="seite" id="s-heute">
 <section class="card" id="jetzt"><b>Lädt …</b></section>
-<section class="card" id="mg" hidden></section>
+<section class="card" id="mg" hidden><div id="mgo"></div></section>
+<section class="card" id="schk" hidden><div class="wo"><button type="button" id="wz" aria-label="Woche zurück">‹</button><h2 id="wt"></h2><button type="button" id="wv" aria-label="Woche vor">›</button></div><div id="schl"></div><p class="mut" id="schm"></p></section>
 <section class="zwei" id="zeiten"></section>
 <section class="card" id="toptipp" hidden></section>
 </div>
@@ -100,12 +106,18 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <h3 class="z">Einspeisung je Monat, Cent</h3><p class="mut" id="pstand" style="margin-top:4px"></p><div class="drei" id="pmon"></div>
 <h3 class="z">Energiegemeinschaft, Cent</h3><div class="zwo"><label>Du bekommst<input inputmode="decimal" data-p="eeg_ein"></label><label>Du zahlst, mit Netz und Abgaben<input inputmode="decimal" data-p="eeg_bezug"></label></div>
 <h3 class="z">Speicher, Euro</h3><div class="drei"><label>Montage<input inputmode="decimal" data-p="montage"></label><label>Förderung<input inputmode="decimal" data-p="foerderung"></label><label>Preis je kWh, 0 = Liste<input inputmode="decimal" data-p="speicher_kwh"></label></div>
-<h3 class="z">Dein Auto</h3><div class="zwo"><label>Akku nutzbar, kWh<input inputmode="decimal" data-p="akku_kwh"></label><label>Laden bis, Prozent<input inputmode="decimal" data-p="akku_ziel"></label></div>
+<h3 class="z">Dein Auto</h3><div class="drei"><label>Akku, kWh<input inputmode="decimal" data-p="akku_kwh"></label><label>Laden bis, %<input inputmode="decimal" data-p="akku_ziel"></label><label>In der Arbeit, Cent<input inputmode="decimal" data-p="arbeit"></label></div>
 <div class="knopf" style="grid-template-columns:1fr"><button class="voll">Speichern</button></div></form><p id="pmeld" class="meld" role="status"></p></section>
 <section class="card"><h2>Nachrichten aufs Handy</h2><form id="nach" novalidate><div id="handys"></div>
 <label class="wahl"><input type="checkbox" id="nu"><span>Sonnenstrom übrig<small>höchstens zweimal am Tag</small></span><span class="kw"><input inputmode="decimal" id="nab" aria-label="Überschuss ab kW">kW</span></label>
 <label class="wahl"><input type="checkbox" id="ns"><span>Zu viel auf einmal aus dem Netz<small>bevor die Viertelstunde darüber kommt</small></span><span class="kw"><input inputmode="decimal" id="ngr" aria-label="Spitze ab kW">kW</span></label>
 <div class="knopf"><button type="button" id="ntest">Test senden</button><button class="voll">Speichern</button></div></form><p id="nmeld" class="meld" role="status"></p></section>
+<section class="card" id="rhk"><h2>Dein Schichtrhythmus</h2><p>3, 2, 1 im Wechsel, jede Woche eine Schicht weiter.</p><form id="rhy">
+<label class="wahl"><input type="checkbox" id="ran"><span>Rhythmus verwenden</span></label>
+<h3 class="z">Nächste Woche hab ich Schicht</h3><div class="sch3" id="rnr"><button type="button" data-n="3">3<small>22–6</small></button><button type="button" data-n="2">2<small>14–22</small></button><button type="button" data-n="1">1<small>6–14</small></button></div>
+<h3 class="z">Die Nachtschicht-Woche beginnt</h3><div class="sch3" id="rso"><button type="button" data-n="0">Montag<small>22 Uhr</small></button><button type="button" data-n="1">Sonntag<small>22 Uhr</small></button></div>
+<div class="knopf" style="grid-template-columns:1fr"><button class="voll">Speichern</button></div></form><p id="rmeld" class="meld" role="status"></p>
+<details><summary>Im Kalender von Home Assistant anzeigen</summary><p>Einstellungen → Geräte &amp; Dienste → Integration hinzufügen → „Remote calendar“. Als Adresse:</p><p><code id="ics" style="color:var(--gold);overflow-wrap:anywhere;user-select:all"></code></p></details></section>
 <section class="card"><h2>Dein Dach</h2><p id="dachinfo"></p><form id="dach" novalidate><div id="fl"></div>
 <div class="knopf"><button type="button" id="plus">Fläche dazu</button><button class="voll" id="sich">Speichern</button></div></form><p id="dmeld" role="status"></p></section>
 </div></main><nav id="leiste" aria-label="Seiten">
@@ -139,7 +151,7 @@ function zeige(){
  const tippHtml=x=>`<div class="tipp ${x.art}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.art]}</svg><div><strong>${esc(x.titel)}</strong><p>${esc(x.text)}</p></div>${x.monat?`<em>${x.monat} €<small>im Monat</small></em>`:''}</div>`;
  $('tipps').innerHTML=(A.tipps||[]).map(tippHtml).join('')||`<p>${(A.tage||0)<3?`Die App misst seit ${f(A.tage||0)} Tagen. Nach drei Tagen kommen die ersten Tipps.`:'Alles im grünen Bereich, gerade gibt es nichts zu verbessern.'}</p>`;
  const T1=(A.tipps||[])[0];$('toptipp').hidden=!T1;if(T1)$('toptipp').innerHTML='<h2>Dein wichtigster Tipp</h2>'+tippHtml(T1);
- profil(A.profil||[]);geld(S,A);preise();mg();
+ profil(A.profil||[]);geld(S,A);preise();mg();schicht();rhythmus();
  dachZeigen();teilen();handy();
  // Speicher
  const G=S.groessen||[],b=G.find(z=>z.kwh==S.best);let T,W;
@@ -182,10 +194,25 @@ function fluss(pv,netz,haus,auto,soc){
  const ein=netz!=null&&netz>.05,bez=netz!=null&&netz<-.05,ohne=haus==null?null:Math.max(0,haus-(auto||0));
  return `<svg id="fluss" viewBox="0 0 360 232" role="img" aria-label="Sonne ${f(pv)} kW, Netz ${f(netz)} kW, Haus ${f(ohne)} kW, Auto ${f(auto)} kW">${w('M90 53H142Q180 53 180 91V112',pv>.05)}${w('M270 53H218Q180 53 180 91V112',ein||bez,ein?'zu':'blau')}${w('M180 112V135Q180 158 142 158H90',ohne>.05)}${w('M180 112V135Q180 158 218 158H270',auto>.05)}${k(50,45,'s','Sonne',pv,pv>.05)}${k(310,45,'n',ein?'verkauft':'gekauft',netz==null?null:Math.abs(netz),ein)}${k(50,165,'h','Haus',ohne,ohne>.05)}${k(310,165,'a',soc==null?'Auto':'MG '+f(soc,0)+' %',auto,auto>.05)}</svg>`}
 function mg(){const M=D.mg||{},p=M.plan;$('mg').hidden=!p;if(!p)return;
- const h=(D.jetzt-M.t)/3600,alt=M.t?(h<1?'gerade gemeldet':h<48?`gemeldet vor ${Math.round(h)} Std.`:`gemeldet am ${tag(M.t)}`):'',T=p.tage.filter(t=>t.prozent>0);
- let x;if(!p.fehlt)x=`Voll genug, das Ziel von ${p.ziel} % ist erreicht.`;
- else{x=`Bis ${p.ziel} % fehlen ${f(p.fehlt,0)} kWh. Aus dem Netz wären das ${f(p.euro_netz,2)} €.`;if(p.tage.length)x+=T.length?' Sonne reicht voraussichtlich: '+T.map(t=>`${t.name.toLowerCase()} für etwa ${t.prozent} %`).join(', ')+'.':' Heute und morgen reicht die Sonne zum Laden nicht.'}
- $('mg').innerHTML=`<h2>Dein MG</h2><div class="mgk"><b>${p.stand} %</b><span>${M.km!=null?f(M.km,0)+' km':''}</span></div><div class="akku" role="img" aria-label="Akku ${p.stand} Prozent"><i class="${p.stand<20?'wenig':''}" style="width:${p.stand}%"></i><u style="left:${p.ziel}%"></u></div><p>${x}</p><p class="mut">${alt}</p>`}
+ const h=(D.jetzt-M.t)/3600,alt=M.t?(h<1?'gerade gemeldet':h<48?`gemeldet vor ${Math.round(h)} Std.`:`gemeldet am ${tag(M.t)}`):'';
+ $('mgo').innerHTML=`<h2>Dein MG</h2><div class="mgk"><b>${p.stand} %</b><span>${M.km!=null?f(M.km,0)+' km':''}</span></div><div class="akku" role="img" aria-label="Akku ${p.stand} Prozent"><i class="${p.stand<20?'wenig':''}" style="width:${p.stand}%"></i><u style="left:${p.ziel}%"></u></div><p style="color:var(--ink)">${p.fehlt>=.5?`Bis ${p.ziel} % fehlen ${f(p.fehlt,0)} kWh. `:''}${esc(p.rat)}</p><div class="orte">${p.orte.map((o,i)=>`<div class="${i?'':'top'}"><span>${esc(o.ort)}</span><b>${f(o.cent)} Cent</b></div>`).join('')}</div><p class="mut" style="margin-top:8px">${alt}</p>`;
+}
+// Schichten
+let woche=0;const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,montag=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7+7*n);return d},kurz=d=>d.toLocaleDateString('de-AT',{day:'numeric',month:'numeric'}),plus=(d,n)=>{const e=new Date(d);e.setDate(e.getDate()+n);return e};
+function schicht(){const R=D.rhythmus;$('schk').hidden=!R.an&&!(D.mg&&D.mg.plan);
+ const k=JSON.stringify([D.schichten,woche,new Date().toDateString()]);if(k===schDa)return;schDa=k;const m=montag(woche),heute=iso(new Date());
+ $('wt').textContent=(woche==0?'Diese Woche':woche==1?'Nächste Woche':'Woche')+` ${kurz(m)} bis ${kurz(plus(m,6))}`;$('wz').disabled=woche<=-4;$('wv').disabled=woche>=54;$('schl').innerHTML='';
+ for(let n=0;n<7;n++){const d=plus(m,n),id=iso(d),a=D.schichten[id]||'f',z=document.createElement('div');z.className='sch'+(id==heute?' heute':'');
+  z.innerHTML=`<span>${d.toLocaleDateString('de-AT',{weekday:'short'})} ${d.getDate()}.</span>`+[['f','Frei'],['e','6–14'],['s','14–22'],['n','22–6']].map(([x,t])=>`<button type="button" data-a="${x}" class="${a===x?'an':''}" aria-pressed="${a===x}">${t}</button>`).join('');
+  z.querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{const r=await fetch('api/schicht',{method:'POST',body:JSON.stringify({tag:id,art:b.dataset.a})});if(r.ok)lade()}catch(e){}});$('schl').append(z)}
+ $('schm').textContent=R.an?'Urlaub oder getauscht? Einfach den Tag antippen.':'Unter Einstellen den Rhythmus eintragen, dann füllt sich das ganze Jahr von selbst.'}
+$('wz').onclick=()=>{woche--;schicht()};$('wv').onclick=()=>{woche++;schicht()};
+let rhDa=false;const drei=(id,v)=>document.querySelectorAll(`#${id} button`).forEach(b=>{b.classList.toggle('an',b.dataset.n==v);b.setAttribute('aria-pressed',b.dataset.n==v)});
+document.querySelectorAll('.sch3 button').forEach(b=>b.onclick=()=>{drei(b.parentNode.id,b.dataset.n);$('ran').checked=true});
+function rhythmus(){$('ics').textContent=`http://${D.host||'APP-NAME'}:8099/schicht.ics`;if(rhDa)return;rhDa=true;const R=D.rhythmus;$('ran').checked=R.an;if(R.an){const w=Math.round((Date.parse(iso(montag(1)))-Date.parse(R.montag))/6048e5);drei('rnr',((R.nr-1-w)%3+3)%3+1)}drei('rso',R.nacht_sonntag?1:0)}
+$('rhy').onsubmit=async e=>{e.preventDefault();const n=document.querySelector('#rnr .an'),an=$('ran').checked;if(an&&!n)return sag('rmeld','Bitte die Schicht von nächster Woche antippen.',1);
+ await post('api/rhythmus',JSON.stringify({an,montag:iso(montag(1)),nr:n?+n.dataset.n:1,nacht_sonntag:!!document.querySelector('#rso .an[data-n="1"]')}),'rmeld',an?'Gespeichert. Das ganze Jahr ist eingetragen.':'Gespeichert, Rhythmus ist aus.');lade()};
+let schDa='';
 // Seiten
 function seite(n){if(!$('s-'+n))n='heute';document.querySelectorAll('.seite').forEach(x=>x.classList.toggle('an',x.id=='s-'+n));document.querySelectorAll('#leiste button').forEach(b=>{b.classList.toggle('an',b.dataset.s==n);b.setAttribute('aria-current',b.dataset.s==n?'page':'false')});try{sessionStorage.setItem('seite',n)}catch(e){}scrollTo(0,0);if(D){profil(D.analyse.profil||[]);geld(D.speicher,D.analyse)}}
 document.querySelectorAll('#leiste button').forEach(b=>b.onclick=()=>seite(b.dataset.s));
