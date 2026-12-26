@@ -2162,20 +2162,53 @@ function srvPoll(){
     if(r.rev!==SRV.rev){ return api('state').then(function(d){ SRV.rev=d.rev; if(!d.state) return; SRV.base=units(d.state); adoptServerState(d.state, diffUnits(SRV.base, SRV.base)); setNet(true); }); }
   }).catch(function(e){ if(e&&e.code===401) askKey(); setNet(false); });
 }
+/* Zugangscode: großes Eingabefeld statt Browser-Fenster. Das Versprechen wird erst erfüllt, wenn der Server den Code annimmt. */
 function askKey(){
-  if(askKey.open) return; askKey.open=true;
-  var k=window.prompt('Zugangscode für die Prüfkartei eingeben (steht in den Add-on-Einstellungen):', '');
-  askKey.open=false;
-  if(k!==null){ SRV.key=k.trim(); try{ localStorage.setItem('ff_key',SRV.key); }catch(_){ } }
+  if(askKey.p) return askKey.p;
+  askKey.p=new Promise(function(done){
+    var had=!!srvKey(), o=document.createElement('div'); o.id='key-ask';
+    o.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,14,.96);color:#fff;font-family:inherit';
+    o.innerHTML='<form autocomplete="off" style="width:100%;max-width:460px;background:#111827;border:1px solid #b91c1c;border-radius:18px;padding:26px;box-sizing:border-box;text-align:center">'+
+      '<div style="font-size:24px;font-weight:800;margin-bottom:8px">Zugangscode eingeben</div>'+
+      '<div style="font-size:15px;color:#cbd5e1;margin-bottom:18px;line-height:1.45">Nur einmal auf diesem Gerät. Das ist nicht deine PIN.</div>'+
+      '<input id="key-in" type="password" aria-label="Zugangscode" autocapitalize="none" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:24px;padding:14px;border-radius:12px;border:2px solid #475569;background:#020617;color:#fff;text-align:center">'+
+      '<label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0;font-size:15px;color:#cbd5e1"><input id="key-show" type="checkbox" style="width:20px;height:20px"> Code anzeigen</label>'+
+      '<div id="key-msg" role="alert" style="min-height:24px;font-size:16px;font-weight:700;color:#fca5a5;margin-bottom:10px"></div>'+
+      '<button id="key-ok" type="submit" style="width:100%;font-size:20px;font-weight:800;padding:14px;border:0;border-radius:12px;background:#b91c1c;color:#fff">Weiter</button></form>';
+    document.body.appendChild(o);
+    var inp=$('key-in'), msg=$('key-msg'), ok=$('key-ok');
+    if(had) msg.textContent='Der gespeicherte Code stimmt nicht mehr.';
+    ['keydown','keyup','keypress','click'].forEach(function(n){ o.addEventListener(n,function(e){ e.stopPropagation(); }); });
+    $('key-show').onchange=function(){ inp.type=this.checked?'text':'password'; inp.focus(); };
+    o.querySelector('form').onsubmit=function(e){
+      e.preventDefault(); var k=inp.value.trim();
+      if(!k){ msg.textContent='Bitte den Code eingeben.'; return; }
+      ok.disabled=true; msg.textContent='Wird geprüft …'; SRV.key=k;
+      api('rev',null,15000).then(function(){
+        try{ localStorage.setItem('ff_key',k); }catch(_){}
+        o.remove(); askKey.p=null; done();
+      }).catch(function(e2){
+        ok.disabled=false; msg.textContent=(e2&&e2.code===401)?'Code falsch. Groß- und Kleinschreibung beachten.':'Server nicht erreichbar. Ist Tailscale eingeschaltet?'; inp.select();
+      });
+    };
+    setTimeout(function(){ inp.focus(); },50);
+  });
+  return askKey.p;
+}
+/* Code aus der Adresse merken und aus der Adresszeile nehmen (sonst ist er beim Spiegeln zu sehen) */
+function keepUrlKey(){
+  var k=URLQ.get('key'); if(!k || SRV.key!==k || SRV.kiosk) return;   /* Kiosk-Links brauchen den Code in der Adresse */
+  try{
+    localStorage.setItem('ff_key',k); if(localStorage.getItem('ff_key')!==k) return;
+    var u=new URL(location.href); u.searchParams.delete('key'); history.replaceState(null,'',u.pathname+u.search+u.hash);
+  }catch(_){}
 }
 function srvLoad(){
   return api('state',null,15000).catch(function(e){
-    if(e&&e.code===401){ askKey(); return api('state',null,15000); }
-    throw e;
-  }).catch(function(e){
-    if(e&&e.code===401){ askKey(); return api('state',null,15000); }
+    if(e&&e.code===401) return askKey().then(function(){ return api('state',null,15000); });
     throw e;
   }).then(function(d){
+    keepUrlKey();
     SRV.rev=d.rev;
     if(!d.state){ SRV.needInit=true; SRV.base={}; state=normalizeState(null); }
     else { SRV.base=units(d.state); state=normalizeState(clone(d.state)); }
@@ -2187,7 +2220,7 @@ function srvLoad(){
 function loadState(){
   var probe = (location.protocol==='http:'||location.protocol==='https:') ? api('info',null,5000).then(function(i){ return i&&i.server ? i : null; }).catch(function(){ return null; }) : Promise.resolve(null);
   return probe.then(function(info){
-    if(info){ SRV.on=true; SRV.ai=!!info.ai; return srvLoad().catch(function(){ setNet(false,'Server nicht erreichbar'); state=normalizeState(null); }); }
+    if(info){ SRV.on=true; SRV.ai=!!info.ai; SRV.kiosk=!!info.kiosk; return srvLoad().catch(function(){ setNet(false,'Server nicht erreichbar'); state=normalizeState(null); }); }
     return loadLocalState();
   });
 }

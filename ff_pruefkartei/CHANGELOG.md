@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.4.1
+- Zugangscode: großes Eingabefeld statt leerer Seite, mit klarer Meldung („Code falsch“ / „Server nicht erreichbar“). Jedes Gerät merkt sich den Code
+- Code aus dem Link (?key=…) wird gemerkt und aus der Adresszeile entfernt
+
 ## 1.4.0
 - WASTL-Infoscreen (Einsatz & Lage, nur Administrator): eigener Aktivierungscode für die Prüfkartei, „Verbindung prüfen“, Probealarm. Beim Update ausgeschaltet
 - Laufende Einsätze der eigenen Feuerwehr erscheinen automatisch groß am Fernseher, mit Karte und alarmierten Feuerwehren
