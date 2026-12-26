@@ -1,0 +1,66 @@
+name: Inventar bauen
+
+# Baut die Inventar-App fertig und legt sie als Paket ab (ghcr.io).
+# Home Assistant laedt sie dann nur noch herunter, statt selbst zu bauen.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "inventar_qr/**"
+      - ".github/workflows/inventar-bauen.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: inventar-bauen
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version lesen
+        run: |
+          VERSION=$(sed -n 's/^version: *"\(.*\)"/\1/p' inventar_qr/config.yaml)
+          test -n "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${ARCH}-inventar_qr" >> "$GITHUB_ENV"
+
+      - name: Bauen
+        run: |
+          docker build --pull \
+            --build-arg "BUILD_FROM=ghcr.io/home-assistant/${ARCH}-base-python:3.12-alpine3.20" \
+            --label "io.hass.version=${VERSION}" \
+            --label "io.hass.arch=${ARCH}" \
+            --label "io.hass.type=app" \
+            --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" \
+            -t "${IMAGE}:${VERSION}" -t "${IMAGE}:latest" inventar_qr
+
+      - name: Kurztest
+        run: |
+          docker run --rm --entrypoint python3 "${IMAGE}:${VERSION}" -c \
+            "import flask, waitress, PIL, qrcode, requests, brother_ql, usb, numpy; import compileall, sys; sys.exit(0 if compileall.compile_dir('/app', quiet=1) else 1)"
+          docker run --rm --entrypoint sh "${IMAGE}:${VERSION}" -c \
+            "tesseract --version && command -v pdftoppm"
+
+      - name: Hochladen
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "${IMAGE}:${VERSION}"
+          docker push "${IMAGE}:latest"
