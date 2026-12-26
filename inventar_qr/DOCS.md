@@ -25,6 +25,7 @@ Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cl
 - Mehrere Artikel auf einer Rechnung: Antippen = übernehmen, Häkchen = zusätzlich als eigenes Gerät anlegen
   (alle bekommen dieselbe Rechnung).
 - **Lebensmittel und Getränke** werden erkannt, aber nicht automatisch angehakt.
+- **Was ist das?** Die KI schreibt zu jedem Artikel einen kurzen Satz (ohne Internetsuche, kann sich irren). Die Suche findet Geräte auch darüber.
 - **Doppelte Käufe:** Gibt es schon ein Gerät mit gleichem Händler, Datum und Preis, warnt die App vor dem Speichern.
 Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
 

@@ -151,6 +151,8 @@ def init_db():
         conn.execute("ALTER TABLE items ADD COLUMN archiv_aus INTEGER DEFAULT 0")
     if "adresse" not in spalten:
         conn.execute("ALTER TABLE items ADD COLUMN adresse TEXT")
+    if "info" not in spalten:  # kurzer Satz "Was ist das?"
+        conn.execute("ALTER TABLE items ADD COLUMN info TEXT")
     if "etikett_aus" not in spalten:  # 1 = bewusst ohne QR-Etikett (z. B. Tiefpumpe im Wasser)
         conn.execute("ALTER TABLE items ADD COLUMN etikett_aus INTEGER DEFAULT 0")
     conn.commit()
@@ -565,6 +567,7 @@ def form_werte():
         "standort": f.get("standort", "").strip(),
         "haendler": f.get("haendler", "").strip(),
         "adresse": f.get("adresse", "").strip()[:120],
+        "info": f.get("info", "").strip()[:160],
         "kaufdatum": f.get("kaufdatum", "").strip() or None,
         "preis": float(preis) if preis else None,
         "garantie_monate": int(monate) if monate.isdigit() else None,
@@ -593,7 +596,7 @@ def dashboard():
     if q:
         ql = q.lower()
         items = [i for i in items if any(ql in str(i.get(k) or "").lower()
-                 for k in ("name", "nr", "kategorie", "standort", "haendler", "seriennummer", "notiz"))]
+                 for k in ("name", "nr", "kategorie", "standort", "haendler", "seriennummer", "notiz", "info"))]
     if filt in ("aktiv", "bald", "abgelaufen", "keine", "archiv"):
         items = [i for i in items if i["status"] == filt]
     stats = {
@@ -631,16 +634,17 @@ def neu():
             foto = vorab_f
         cur = db().execute(
             """INSERT INTO items (name, kategorie, standort, haendler, adresse, kaufdatum, preis,
-               garantie_monate, seriennummer, notiz, beleg, foto, erstellt)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+               garantie_monate, seriennummer, notiz, beleg, foto, erstellt, info)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (w["name"], w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["kaufdatum"],
              w["preis"], w["garantie_monate"], w["seriennummer"], w["notiz"], beleg, foto,
-             datetime.now().isoformat(timespec="seconds")))
+             datetime.now().isoformat(timespec="seconds"), w["info"]))
         db().commit()
         item_id = cur.lastrowid
         log(f"{inv_nr(item_id)} erfasst: {w['name']}")
         weitere = []
-        for name_x, preis_x in zip(request.form.getlist("extra_name"), request.form.getlist("extra_preis")):
+        infos = request.form.getlist("extra_info")
+        for nr_x, (name_x, preis_x) in enumerate(zip(request.form.getlist("extra_name"), request.form.getlist("extra_preis"))):
             name_x = name_x.strip()
             if not name_x:
                 continue
@@ -650,10 +654,11 @@ def neu():
                 p_x = None
             c2 = db().execute(
                 """INSERT INTO items (name, kategorie, standort, haendler, adresse, kaufdatum, preis,
-                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                   garantie_monate, notiz, beleg, erstellt, info) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (name_x, w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["kaufdatum"], p_x,
                  w["garantie_monate"], f"Gleiche Rechnung wie {inv_nr(item_id)}", beleg,
-                 datetime.now().isoformat(timespec="seconds")))
+                 datetime.now().isoformat(timespec="seconds"),
+                 infos[nr_x].strip()[:160] if nr_x < len(infos) else ""))
             weitere.append(c2.lastrowid)
             log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x}")
         db().commit()
@@ -713,9 +718,9 @@ def bearbeiten(item_id):
             delete_file(foto)
             foto = neu_foto
         db().execute(
-            """UPDATE items SET name=?, kategorie=?, standort=?, haendler=?, adresse=?, kaufdatum=?,
+            """UPDATE items SET name=?, kategorie=?, standort=?, haendler=?, adresse=?, info=?, kaufdatum=?,
                preis=?, garantie_monate=?, seriennummer=?, notiz=?, beleg=?, foto=? WHERE id=?""",
-            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["kaufdatum"], w["preis"],
+            (w["name"], w["kategorie"], w["standort"], w["haendler"], w["adresse"], w["info"], w["kaufdatum"], w["preis"],
              w["garantie_monate"], w["seriennummer"], w["notiz"], beleg, foto, item_id))
         db().commit()
         log(f"{it['nr']} geändert")
@@ -911,9 +916,11 @@ KI_ANWEISUNG = (
     "Artikelnamen vollständig und sauber schreiben, ohne Menge, Einheit, Artikelnummer oder Werbetext wie ***AKTION***. "
     "Setze bei jedem Artikel verbrauch auf true, wenn es Lebensmittel, Getränke, Süßwaren, Tabak oder Tiernahrung sind, "
     "sonst auf false (Werkzeug, Geräte, Zubehör und Material sind false). "
+    "Schreibe bei jedem Artikel in beschreibung einen kurzen, einfachen deutschen Satz (höchstens 12 Wörter), was das ist und "
+    "wofür man es braucht, z. B. 'Faltbares Fahrradschloss mit Schlüssel'. Bist du nicht sicher, null. "
     "Antworte NUR mit JSON in genau dieser Form: "
     '{"haendler": "...", "adresse": "Straße 1, 1234 Ort", "kaufdatum": "JJJJ-MM-TT", "summe": 0.00, '
-    '"artikel": [{"name": "...", "preis": 0.00, "verbrauch": false}]} '
+    '"artikel": [{"name": "...", "preis": 0.00, "verbrauch": false, "beschreibung": "..."}]} '
     "Unbekannte Werte als null."
 )
 
@@ -948,24 +955,26 @@ KI_GERAET = (
 
 
 def ki_anfrage(pfad, anweisung, titel):
-    """Schickt ein Bild an die KI von Home Assistant (AI Task). Liefert dict oder None."""
+    """Fragt die KI von Home Assistant (AI Task), mit Bild oder (pfad=None) nur mit Text. Liefert dict oder None."""
     ent = ki_entity()
     media = os.environ.get("INVENTAR_MEDIA", "/media")
-    if not ent or not os.path.isdir(media):
+    if not ent or (pfad and not os.path.isdir(media)):
         return None
-    os.makedirs(os.path.join(media, "inventar"), exist_ok=True)
     name = f"ki_{uuid.uuid4().hex[:10]}.jpg"
     ziel = os.path.join(media, "inventar", name)
     try:
-        img = ImageOps.exif_transpose(Image.open(pfad)).convert("RGB")
-        img.thumbnail((2000, 2000))
-        img.save(ziel, "JPEG", quality=88)
+        daten_ki = {"entity_id": ent, "task_name": titel, "instructions": anweisung}
+        if pfad:
+            os.makedirs(os.path.dirname(ziel), exist_ok=True)
+            img = ImageOps.exif_transpose(Image.open(pfad)).convert("RGB")
+            img.thumbnail((2000, 2000))
+            img.save(ziel, "JPEG", quality=88)
+            daten_ki["attachments"] = [{"media_content_id": f"media-source://media_source/local/inventar/{name}",
+                                        "media_content_type": "image/jpeg"}]
         r = requests.post(
             f"{HA_API}/services/ai_task/generate_data?return_response", timeout=90,
             headers={"Authorization": f"Bearer {_token()}"},
-            json={"entity_id": ent, "task_name": titel, "instructions": anweisung,
-                  "attachments": [{"media_content_id": f"media-source://media_source/local/inventar/{name}",
-                                   "media_content_type": "image/jpeg"}]})
+            json=daten_ki)
         if r.status_code >= 300:
             print(f"[Inventar] KI meldet {r.status_code}: {r.text[:200]}", flush=True)
             return None
@@ -989,6 +998,11 @@ def ki_anfrage(pfad, anweisung, titel):
             pass
 
 
+def ki_satz(v):
+    v = " ".join(str(v or "").split())
+    return "" if v.lower() in ("null", "none", "...", "unbekannt") else v[:160]
+
+
 def ki_lesen(pfad):
     """Liest den Beleg mit der KI von Home Assistant (AI Task). Liefert dict oder None."""
     daten = ki_anfrage(pfad, KI_ANWEISUNG, "Rechnung lesen")
@@ -1000,7 +1014,7 @@ def ki_lesen(pfad):
             if a.get("name"):
                 art.append({"name": str(a["name"])[:80],
                             "preis": round(float(str(a.get("preis") or 0).replace(",", ".")), 2),
-                            "verbrauch": a.get("verbrauch")})
+                            "verbrauch": a.get("verbrauch"), "info": ki_satz(a.get("beschreibung"))})
         except (TypeError, ValueError, AttributeError):
             continue
     summe = daten.get("summe")
@@ -1017,6 +1031,28 @@ def ki_lesen(pfad):
     adr = "" if adr in (None, "null") else " ".join(str(adr).split())[:120]
     return {"haendler": str(daten.get("haendler") or "")[:40], "adresse": adr, "kaufdatum": datum,
             "summe": summe, "artikel": art, "quelle_ki": daten["_entity"]}
+
+
+@app.route("/item/<int:item_id>/was_ist_das", methods=["POST"])
+@admin_only
+def was_ist_das(item_id):
+    """KI erklaert in einem Satz, was der Artikel ist (nach Name und Haendler)."""
+    it = hole(item_id)
+    if not ki_entity():
+        flash("Keine KI eingerichtet.", "fehler")
+        return redirect(f"{g.base}/item/{item_id}")
+    d = ki_anfrage(None, "Auf einer Rechnung steht ein Artikel. Erkläre in einem kurzen, einfachen deutschen Satz "
+                         "(höchstens 12 Wörter), was das ist und wofür man es braucht. Bist du nicht sicher, null. "
+                         'Antworte NUR mit JSON: {"beschreibung": "..."} Artikel: '
+                         + json.dumps({"name": it["name"], "haendler": it.get("haendler") or ""}, ensure_ascii=False),
+                   "Artikel erklären")
+    satz = ki_satz((d or {}).get("beschreibung"))
+    if satz:
+        db().execute("UPDATE items SET info = ? WHERE id = ?", (satz, item_id))
+        db().commit()
+    else:
+        flash("Die KI kennt den Artikel nicht. Probier „Im Internet suchen“.", "fehler")
+    return redirect(f"{g.base}/item/{item_id}")
 
 
 @app.route("/foto_scan", methods=["POST"])
@@ -1250,6 +1286,7 @@ def weitere_artikel(item_id):
         neue = []
         namen = request.form.getlist("name")
         preise = request.form.getlist("preis")
+        infos = request.form.getlist("info")
         gewaehlt = set(request.form.getlist("wahl"))
         for i, name_x in enumerate(namen):
             name_x = name_x.strip()
@@ -1261,10 +1298,11 @@ def weitere_artikel(item_id):
                 p_x = None
             c2 = db().execute(
                 """INSERT INTO items (name, kategorie, standort, haendler, adresse, kaufdatum, preis,
-                   garantie_monate, notiz, beleg, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                   garantie_monate, notiz, beleg, erstellt, info) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (name_x[:80], it["kategorie"], it["standort"], it["haendler"], it.get("adresse"), it["kaufdatum"], p_x,
                  it["garantie_monate"], f"Gleiche Rechnung wie {it['nr']}", it["beleg"],
-                 datetime.now().isoformat(timespec="seconds")))
+                 datetime.now().isoformat(timespec="seconds"),
+                 infos[i].strip()[:160] if i < len(infos) else ""))
             neue.append(c2.lastrowid)
             log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x} (gleiche Rechnung wie {it['nr']})")
         db().commit()

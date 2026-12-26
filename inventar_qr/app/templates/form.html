@@ -71,6 +71,7 @@
   <div class="panel">
     <h2>2 · Stammdaten</h2>
     <div class="f"><label>Bezeichnung *</label><input name="name" id="fName" required value="{{ it.name or '' }}" placeholder="z.B. Bosch Akkuschrauber GSR 18V"></div>
+    <div class="f"><label>Was ist das?</label><input name="info" id="fInfo" maxlength="160" value="{{ it.info or '' }}" placeholder="schreibt die KI, z. B. Faltbares Fahrradschloss mit Schlüssel"></div>
     <div class="grid cols" style="gap:10px">
       <div class="f"><label>Kategorie</label><select name="kategorie" id="fKat"><option value=""></option>{% for k in kategorien %}<option {% if it.kategorie==k %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></div>
       <div class="f"><label>Standort</label><input name="standort" list="orte" value="{{ it.standort or '' }}" placeholder="Haus 51 · Keller"><datalist id="orte"><option>Haus 51</option><option>Haus 27</option></datalist></div>
@@ -101,7 +102,7 @@ let ARTIKEL = [], HAUPT = -1;
 function euroTxt(v){return v==null?'':v.toFixed(2).replace('.',',');}
 function hauptSetzen(i){
   HAUPT=i; const a=ARTIKEL[i]; setTimeout(()=>liveSenden(),0);
-  document.getElementById('fName').value=a.name;
+  document.getElementById('fName').value=a.name; document.getElementById('fInfo').value=a.info||'';
   document.getElementById('fPreis').value=euroTxt(a.preis);
   document.querySelectorAll('.art').forEach((el,j)=>{el.classList.toggle('haupt',j===i); const c=el.querySelector('input'); const t=el.querySelector('.mit span');
     if(j===i){c.checked=true;el.classList.add('extra-an');t.textContent='HAUPTGERÄT';}else{t.textContent='EIGENES GERÄT';}});
@@ -113,6 +114,7 @@ function liste(){
     const d=document.createElement('div'); d.className='art';
     d.innerHTML='<span class="n"></span><span class="p">€ '+euroTxt(a.preis)+'</span><label class="mit"><input type="checkbox"><span>EIGENES GERÄT</span></label>';
     d.querySelector('.n').textContent=a.name;
+    if(a.info){const x=document.createElement('div'); x.style.cssText='font-size:13px;color:var(--dim);margin-top:3px'; x.textContent=a.info; d.querySelector('.n').appendChild(x);}
     const lb=d.querySelector('.mit'), cb=d.querySelector('input');
     lb.onclick=e=>e.stopPropagation();
     cb.onchange=()=>{
@@ -210,7 +212,7 @@ function extrasAnhaengen(){
   form.querySelectorAll('.extra').forEach(e=>e.remove());
   document.querySelectorAll('.art').forEach((el,i)=>{
     if(i===HAUPT||!el.querySelector('input').checked) return;
-    for(const [k,v] of [['extra_name',ARTIKEL[i].name],['extra_preis',euroTxt(ARTIKEL[i].preis)]]){
+    for(const [k,v] of [['extra_name',ARTIKEL[i].name],['extra_preis',euroTxt(ARTIKEL[i].preis)],['extra_info',ARTIKEL[i].info||'']]){
       const h=document.createElement('input'); h.type='hidden'; h.name=k; h.value=v; h.className='extra'; form.appendChild(h);
     }
   });
