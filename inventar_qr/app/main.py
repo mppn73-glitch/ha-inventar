@@ -119,6 +119,12 @@ CREATE TABLE IF NOT EXISTS items (
     gedruckt INTEGER DEFAULT 0,
     erstellt TEXT
 );
+CREATE TABLE IF NOT EXISTS pruefung (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id INTEGER,
+    feld TEXT,
+    neu TEXT
+);
 CREATE TABLE IF NOT EXISTS log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     zeit TEXT,
@@ -155,6 +161,8 @@ def init_db():
         conn.execute("ALTER TABLE items ADD COLUMN info TEXT")
     if "modell" not in spalten:  # genaue Typenbezeichnung, z. B. vom Typenschild
         conn.execute("ALTER TABLE items ADD COLUMN modell TEXT")
+    if "geprueft" not in spalten:  # Datum, an dem die KI die Rechnung mit allen Feldern gelesen hat
+        conn.execute("ALTER TABLE items ADD COLUMN geprueft TEXT")
     if "etikett_aus" not in spalten:  # 1 = bewusst ohne QR-Etikett (z. B. Tiefpumpe im Wasser)
         conn.execute("ALTER TABLE items ADD COLUMN etikett_aus INTEGER DEFAULT 0")
     conn.commit()
@@ -666,6 +674,7 @@ def neu():
                  modelle[nr_x].strip()[:80] if nr_x < len(modelle) else ""))
             weitere.append(c2.lastrowid)
             log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x}")
+        db().execute("UPDATE items SET geprueft = ? WHERE id >= ? AND beleg = ?", (date.today().isoformat(), item_id, beleg))
         db().commit()
         it = hole(item_id)
         flash(f"{1 + len(weitere)} Artikel gespeichert ({it['nr']}"
@@ -718,6 +727,7 @@ def bearbeiten(item_id):
         if neu_beleg:
             delete_file(beleg)
             beleg = neu_beleg
+            db().execute("UPDATE items SET geprueft = NULL WHERE id = ?", (item_id,))
         neu_foto = save_upload(request.files.get("foto"), "foto")
         vorab_f = os.path.basename(request.form.get("foto_datei", ""))
         if not neu_foto and vorab_f and vorab_f != foto and os.path.exists(os.path.join(UPLOAD_DIR, vorab_f)):
@@ -745,6 +755,7 @@ def loeschen(item_id):
     delete_file(it["beleg"])
     delete_file(it["foto"])
     db().execute("DELETE FROM items WHERE id = ?", (item_id,))
+    db().execute("DELETE FROM pruefung WHERE item_id = ?", (item_id,))
     db().commit()
     log(f"{it['nr']} gelöscht: {it['name']}")
     flash(f"{it['nr']} gelöscht.", "ok")
@@ -1353,10 +1364,12 @@ def doppelt():
                                        preise[:20] if isinstance(preise, list) else [])}
 
 
-def beleg_lesen(pfad):
+def beleg_lesen(pfad, nur_ki=False):
     """Rechnung lesen: zuerst KI, sonst lokal. Kassen-QR korrigiert Datum und Summe."""
     import belegleser
     r = ki_lesen(pfad)
+    if not r and nur_ki:
+        return None
     if r:
         qr = belegleser.lies_qr(pfad)
         if qr.get("kaufdatum"):
@@ -1411,6 +1424,7 @@ def weitere_artikel(item_id):
                  infos[i].strip()[:160] if i < len(infos) else "",
                  modelle[i].strip()[:80] if i < len(modelle) else ""))
             neue.append(c2.lastrowid)
+            db().execute("UPDATE items SET geprueft = ? WHERE id = ?", (date.today().isoformat(), c2.lastrowid))
             log(f"{inv_nr(c2.lastrowid)} erfasst: {name_x} (gleiche Rechnung wie {it['nr']})")
         db().commit()
         sensoren_async()
@@ -1429,6 +1443,162 @@ def weitere_artikel(item_id):
         "SELECT name FROM items WHERE beleg = ?", (it["beleg"],)).fetchall()}
     artikel = [dict(a, da=a["name"].strip().lower() in vorhanden) for a in r["artikel"]]
     return render_template("weitere.html", it=it, artikel=artikel, ki=bool(r.get("quelle_ki")))
+
+
+# ---------------------------------------------------------------- Alte Rechnungen nachpruefen
+PRUEF = {"laeuft": False, "gesamt": 0, "fertig": 0, "ergaenzt": 0, "meldung": ""}
+PRUEF_LOCK = threading.Lock()
+PRUEF_PAUSE = float(os.environ.get("INVENTAR_PRUEF_PAUSE", "6"))  # Sekunden zwischen KI-Anfragen
+PRUEF_FELDER = {"preis": "Preis", "kaufdatum": "Kaufdatum", "haendler": "Händler"}
+
+
+def pruef_offen():
+    """Belege (Fotos), die noch nicht mit allen Feldern gelesen wurden."""
+    return [r[0] for r in db().execute(
+        "SELECT beleg FROM items WHERE COALESCE(beleg,'') != '' AND geprueft IS NULL "
+        "AND lower(beleg) NOT LIKE '%.pdf' GROUP BY beleg ORDER BY MIN(id)").fetchall()]
+
+
+def artikel_zuordnen(items, artikel):
+    """Ordnet jedem Geraet hoechstens einen Artikel der Rechnung zu (Name, dann Preis)."""
+    from difflib import SequenceMatcher
+
+    def norm(t):
+        return " ".join(sorted(re.findall(r"[a-z0-9äöüß]+", str(t or "").lower())))
+    paare = []
+    for it in items:
+        for j, a in enumerate(artikel):
+            aehnlich = SequenceMatcher(None, norm(it["name"]), norm(a["name"])).ratio()
+            preis = it["preis"] is not None and abs(float(it["preis"]) - float(a["preis"] or 0)) < 0.01
+            if aehnlich >= 0.6 or (preis and (aehnlich >= 0.3 or len(items) == len(artikel) == 1)):
+                paare.append((aehnlich + (0.5 if preis else 0), it["id"], j))
+    zuordnung, belegt = {}, set()
+    for _, iid, j in sorted(paare, key=lambda x: -x[0]):
+        if iid not in zuordnung and j not in belegt:
+            zuordnung[iid] = artikel[j]
+            belegt.add(j)
+    return zuordnung
+
+
+def beleg_nachpruefen(beleg):
+    """Liest einen alten Beleg neu. Fuellt nur leere Felder, Abweichungen kommen in die Liste. False = KI-Fehler."""
+    pfad = os.path.join(UPLOAD_DIR, os.path.basename(beleg))
+    r = {"artikel": []}
+    if os.path.exists(pfad):
+        r = beleg_lesen(pfad, nur_ki=True)
+        if r is None:
+            return False
+    items = [dict(x) for x in db().execute("SELECT * FROM items WHERE beleg = ?", (beleg,)).fetchall()]
+    zu = artikel_zuordnen(items, r["artikel"])
+    for it in items:
+        a = zu.get(it["id"]) or {}
+        gefuellt = 0
+        for feld, wert in (("adresse", r.get("adresse")), ("haendler", r.get("haendler")), ("kaufdatum", r.get("kaufdatum")),
+                           ("info", a.get("info")), ("modell", a.get("modell")), ("preis", a.get("preis"))):
+            if wert:
+                gefuellt += db().execute(
+                    f"UPDATE items SET {feld} = ? WHERE id = ? AND COALESCE({feld}, '') = ''", (wert, it["id"])).rowcount
+        PRUEF["ergaenzt"] += 1 if gefuellt else 0
+        db().execute("DELETE FROM pruefung WHERE item_id = ?", (it["id"],))
+        abw = []
+        if a.get("preis") and it["preis"] is not None and abs(float(it["preis"]) - a["preis"]) >= 0.01:
+            abw.append(("preis", a["preis"]))
+        if r.get("kaufdatum") and it["kaufdatum"] and r["kaufdatum"] != it["kaufdatum"]:
+            abw.append(("kaufdatum", r["kaufdatum"]))
+        h1, h2 = (re.sub(r"[^a-z0-9äöüß]", "", str(h or "").lower()) for h in (it["haendler"], r.get("haendler")))
+        if h1 and h2 and h1 not in h2 and h2 not in h1:
+            abw.append(("haendler", r["haendler"]))
+        if r["artikel"] and not a:
+            abw.append(("artikel", ", ".join(x["name"] for x in r["artikel"])[:300]))
+        for feld, neu_w in abw:
+            db().execute("INSERT INTO pruefung (item_id, feld, neu) VALUES (?,?,?)", (it["id"], feld, str(neu_w)))
+        db().execute("UPDATE items SET geprueft = ? WHERE id = ?", (date.today().isoformat(), it["id"]))
+    db().commit()
+    return True
+
+
+def pruef_lauf():
+    import time
+    fehler_folge = fehler = 0
+    try:
+        with app.app_context():
+            belege = pruef_offen()
+            PRUEF["gesamt"] = len(belege)
+            for n, b in enumerate(belege):
+                if n:
+                    time.sleep(PRUEF_PAUSE)
+                try:
+                    ok = beleg_nachpruefen(b)
+                except Exception as e:
+                    db().rollback()
+                    print(f"[Inventar] Nachprüfen fehlgeschlagen: {e}", flush=True)
+                    ok = False
+                if ok:
+                    PRUEF["fertig"] += 1
+                    fehler_folge = 0
+                    continue
+                fehler += 1
+                fehler_folge += 1
+                if fehler_folge >= 3:
+                    PRUEF["meldung"] = ("Die KI antwortet nicht mehr, vielleicht ist das Tageslimit erreicht. "
+                                        "Bitte später oder morgen noch einmal starten, es geht dann dort weiter.")
+                    return
+            PRUEF["meldung"] = (f"{fehler} Rechnung(en) konnte die KI nicht lesen. Du kannst es noch einmal versuchen."
+                                if fehler else "Fertig, alle Rechnungen sind geprüft.")
+            log(f"{PRUEF['fertig']} alte Rechnungen nachgeprüft")
+    except Exception as e:
+        PRUEF["meldung"] = f"Abgebrochen: {e}"
+    finally:
+        PRUEF["laeuft"] = False
+
+
+@app.route("/nachpruefen", methods=["GET", "POST"])
+@admin_only
+def nachpruefen():
+    if request.method == "POST":
+        if not ki_entity():
+            flash("Dafür braucht es eine KI in Home Assistant, es ist aber keine eingerichtet.", "fehler")
+            return redirect(f"{g.base}/nachpruefen")
+        with PRUEF_LOCK:
+            if not PRUEF["laeuft"]:
+                if request.form.get("alle"):
+                    db().execute("UPDATE items SET geprueft = NULL")
+                    db().commit()
+                PRUEF.update(laeuft=True, gesamt=len(pruef_offen()), fertig=0, ergaenzt=0, meldung="")
+                threading.Thread(target=pruef_lauf, daemon=True).start()
+        return redirect(f"{g.base}/nachpruefen")
+    abw = []
+    for r in db().execute("SELECT p.id AS pid, p.feld, p.neu, i.* FROM pruefung p JOIN items i ON i.id = p.item_id "
+                          "ORDER BY i.id, p.id").fetchall():
+        def zeig(v, feld=r["feld"]):
+            return euro(float(v)) if feld == "preis" else de_datum(v) if feld == "kaufdatum" else v
+        abw.append({"pid": r["pid"], "id": r["id"], "nr": inv_nr(r["id"]), "name": r["name"], "feld": r["feld"],
+                    "titel": PRUEF_FELDER.get(r["feld"]), "neu": zeig(r["neu"]),
+                    "alt": zeig(r[r["feld"]]) if r["feld"] in PRUEF_FELDER and r[r["feld"]] is not None else "–",
+                    "beleg": r["beleg"]})
+    pdf = db().execute("SELECT COUNT(DISTINCT beleg) FROM items WHERE lower(beleg) LIKE '%.pdf'").fetchone()[0]
+    return render_template("nachpruefen.html", p=dict(PRUEF), offen=len(pruef_offen()), abw=abw, pdf=pdf)
+
+
+@app.route("/nachpruefen/status")
+@admin_only
+def nachpruefen_status():
+    return dict(PRUEF)
+
+
+@app.route("/nachpruefen/<int:pid>", methods=["POST"])
+@admin_only
+def nachpruefen_entscheiden(pid):
+    r = db().execute("SELECT * FROM pruefung WHERE id = ?", (pid,)).fetchone()
+    if r:
+        if request.form.get("aktion") == "uebernehmen" and r["feld"] in PRUEF_FELDER:
+            wert = float(r["neu"]) if r["feld"] == "preis" else r["neu"]
+            db().execute(f"UPDATE items SET {r['feld']} = ? WHERE id = ?", (wert, r["item_id"]))
+            log(f"{inv_nr(r['item_id'])} {PRUEF_FELDER[r['feld']]} laut Rechnung geändert")
+        db().execute("DELETE FROM pruefung WHERE id = ?", (pid,))
+        db().commit()
+        sensoren_async()
+    return redirect(f"{g.base}/nachpruefen#liste")
 
 
 @app.route("/scan", methods=["POST"])

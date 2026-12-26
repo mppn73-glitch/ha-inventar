@@ -30,6 +30,8 @@ Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cl
   Foto und Geräteliste (Name, Beschreibung, Kategorie, Seriennummer) gehen dafür an den KI-Anbieter.
 - **Genaue Type:** Wird von der Rechnung, vom Gerätefoto oder bei der Fotosuche vom Typenschild gelesen und beim Gerät gespeichert.
   Die Internetsuche sucht dann genau dieses Modell.
+- **Alte Rechnungen nachprüfen** (Startseite): Die KI liest gespeicherte Rechnungsfotos neu und ergänzt nur leere Felder.
+  Abweichungen bei Preis, Datum oder Händler werden zur Entscheidung angezeigt, nie automatisch geändert.
 - **Doppelte Käufe:** Gibt es schon ein Gerät mit gleichem Händler, Datum und Preis, warnt die App vor dem Speichern.
 Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
 

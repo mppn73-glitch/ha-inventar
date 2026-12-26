@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Alte Rechnungen nachprüfen{% endblock %}
+{% block head %}
+<style>
+.fort{height:14px;background:#1c2a40;border-radius:9px;overflow:hidden;margin:12px 0}
+.fort i{display:block;height:100%;background:var(--cyan);transition:width .5s}
+.ab{margin-bottom:12px}
+.ab .n{font-size:18px;font-weight:600;margin:4px 0 8px;overflow-wrap:anywhere}
+.ab .v{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:16px}
+.ab .v span{color:var(--dim)}
+.ab .akt{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.ab form{margin:0;display:contents}
+.leise{color:var(--dim);font-size:14px}
+</style>
+{% endblock %}
+{% block content %}
+<h1 style="margin:6px 0 4px">Alte Rechnungen nachprüfen</h1>
+<div class="leise" style="margin-bottom:14px">Die KI liest die gespeicherten Rechnungsfotos noch einmal und ergänzt nur leere Felder: Type, Beschreibung, Adresse. Abweichungen ändert sie nicht, sondern zeigt sie dir unten.</div>
+<div class="panel" style="margin-bottom:18px">
+{% if p.laeuft %}
+  <b id="npText">{{ p.fertig }} von {{ p.gesamt }} Rechnungen geprüft …</b>
+  <div class="fort"><i id="npBalken" style="width:{{ (100*p.fertig/p.gesamt)|round if p.gesamt else 0 }}%"></i></div>
+  <div class="leise">Läuft im Hintergrund weiter, du kannst die Seite verlassen.</div>
+  <script>
+  setInterval(()=>fetch('{{ base }}/nachpruefen/status').then(r=>r.json()).then(j=>{
+    if(!j.laeuft){location.reload();return;}
+    document.getElementById('npText').textContent=j.fertig+' von '+j.gesamt+' Rechnungen geprüft …';
+    document.getElementById('npBalken').style.width=(j.gesamt?100*j.fertig/j.gesamt:0)+'%';}).catch(()=>{}),3000);
+  </script>
+{% else %}
+  {% if p.meldung %}<b>{{ p.meldung }}</b><div class="leise" style="margin:6px 0 12px">{{ p.fertig }} Rechnungen gelesen, bei {{ p.ergaenzt }} Geräten etwas ergänzt.</div>{% endif %}
+  {% if offen %}<div style="margin-bottom:12px"><b>{{ offen }}</b> Rechnung{{ 'en' if offen != 1 }} noch nicht nachgeprüft.</div>
+  <form method="post" action="{{ base }}/nachpruefen" onsubmit="this.querySelector('button').disabled=true"><button class="btn primary big">🔄 {{ offen }} Rechnung{{ 'en' if offen != 1 }} jetzt prüfen</button></form>
+  {% else %}{% if not p.meldung %}<div style="margin-bottom:12px">✔ Alles geprüft.</div>{% endif %}
+  <form method="post" action="{{ base }}/nachpruefen" onsubmit="this.querySelector('button').disabled=true"><input type="hidden" name="alle" value="1"><button class="btn">🔄 Alle noch einmal prüfen</button></form>{% endif %}
+  {% if pdf %}<div class="leise" style="margin-top:12px">{{ pdf }} PDF-Rechnung{{ 'en werden' if pdf != 1 else ' wird' }} ausgelassen, die KI kann hier nur Fotos lesen.</div>{% endif %}
+{% endif %}
+</div>
+<h2 id="liste">Bitte selbst entscheiden ({{ abw|length }})</h2>
+{% for a in abw %}
+<div class="panel ab">
+  <a class="mono" style="color:var(--cyan)" href="{{ base }}/item/{{ a.id }}">{{ a.nr }}</a>
+  <div class="n">{{ a.name }}</div>
+  {% if a.titel %}<div class="v"><span>{{ a.titel }} jetzt</span><b>{{ a.alt }}</b><span>laut Rechnung</span><b style="color:var(--warn)">{{ a.neu }}</b></div>
+  {% else %}<div class="leise">Auf der Rechnung nicht eindeutig gefunden. Gelesen wurde: {{ a.neu }}</div>{% endif %}
+  <div class="akt"><form method="post" action="{{ base }}/nachpruefen/{{ a.pid }}">
+    {% if a.titel %}<button class="btn primary" name="aktion" value="uebernehmen">Rechnung übernehmen</button>{% endif %}
+    <button class="btn" name="aktion" value="lassen">So lassen</button></form>
+    <a class="btn" href="{{ base }}/datei/{{ a.beleg }}" target="_blank">📄 Rechnung ansehen</a></div>
+</div>
+{% else %}<div class="leise">Keine Abweichungen.</div>{% endfor %}
+<div style="margin-top:18px"><a class="btn" href="{{ base }}/">Zur Übersicht</a></div>
+{% endblock %}
