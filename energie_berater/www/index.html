@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Energie-Berater</title>
+<style>
+:root{color-scheme:dark;--bg:#070D14;--card:#111E2B;--line:#2B3D4D;--ink:#F4F7FA;--mut:#AAB8C6;--gold:#FFC83D;--sonne:#C98F12;--netz:#1E9BD0;--ok:#38D98B}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:16px 16px 48px;display:grid;gap:16px}
+header{display:flex;align-items:center;gap:12px}
+h1{font-size:25px;font-weight:500;flex:1;line-height:1.2}
+#nr{min-width:52px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:27px;font-weight:800;color:#04121c;background:#27AEE4}
+#nr.H27{background:var(--gold)}
+#stand{font-size:14px;color:var(--mut);text-align:right}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+h2{font-size:20px;font-weight:500;margin-bottom:8px}
+p,.mut{color:var(--mut)}.mut{font-size:15px}
+#jetzt b{display:block;font-size:26px;line-height:1.25;font-weight:600}
+#jetzt.gut{border-color:#D9A52E;background:linear-gradient(160deg,rgba(255,200,61,.2),rgba(255,200,61,.04))}
+.werte{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.werte div{border-top:1px solid var(--line);padding-top:8px;font-size:14px;color:var(--mut)}
+.werte span{display:block;font-size:20px;color:var(--ink);white-space:nowrap}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.zeit b{display:block;font-size:26px;font-weight:600;color:var(--gold);line-height:1.3}.zeit.nix b{color:var(--ink);font-size:21px}
+.tipp{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.tipp:first-of-type{border-top:0;padding-top:4px}.tipp>div{flex:1;min-width:0}.tipp strong{font-weight:600;font-size:18px}
+.tipp p{font-size:16px}.tipp em{font-style:normal;text-align:right;white-space:nowrap;font-size:20px;color:var(--gold);line-height:1.2}.tipp em small{display:block;font-size:13px;color:var(--mut)}
+.tipp svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
+.tipp.gut svg{color:var(--gold)}.tipp.warn svg{color:#FF9B6A}
+.leg{display:flex;gap:18px;font-size:15px;color:var(--mut);margin-bottom:6px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+#prof{position:relative}#prof svg{display:block;width:100%;height:210px}#prof text{fill:var(--mut);font-size:13px}
+#tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid #748597;border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap}
+#vor{margin-top:12px;padding:10px 14px;border:1px solid #D9A52E;border-radius:12px;font-size:16px}#vor b{color:var(--gold)}
+#urteil,.gross{font-size:26px;font-weight:600;line-height:1.25;margin-bottom:4px}
+.tab{overflow-x:auto;margin-top:14px}table{width:100%;border-collapse:collapse;font-size:16px}
+th{font-weight:400;font-size:14px;color:var(--mut);text-align:right;padding:6px 0 6px 10px;vertical-align:bottom}td{text-align:right;padding:9px 0 9px 10px;border-top:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:8px}td:last-child,th:last-child{padding-right:8px}
+tr.best td{background:rgba(255,200,61,.13);font-weight:600}
+.mon{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:12px 0 6px}.mon i{font-style:normal;font-size:13px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:4px 0;color:var(--mut)}
+.mon i.da{background:var(--sonne);border-color:var(--sonne);color:#0b0700;font-weight:600}
+.knopf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px}
+button{font:inherit;font-weight:600;min-height:52px;border-radius:12px;border:1px solid var(--gold);background:none;color:var(--gold);cursor:pointer;padding:6px 10px}
+button.klein{min-height:44px;border:0;color:var(--mut);font-weight:400;text-decoration:underline;padding:0}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5}
+button.voll{background:var(--gold);color:#111}
+.fl{border-top:1px solid var(--line);padding:12px 0;margin-top:10px}.fl h3{font-size:17px;font-weight:600;display:flex;align-items:center}.fl h3 span{flex:1}
+.fl>div{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end}
+label{font-size:14px;color:var(--mut);display:block;min-width:0}input[inputmode]{font:inherit;font-size:19px;color:var(--ink);width:100%;height:50px;border-radius:10px;border:1px solid #748597;background:var(--bg);padding:0 10px;margin-top:4px}
+input:focus-visible{outline:3px solid var(--gold)}.fl .hr{color:var(--gold);font-size:15px;margin-top:6px}#dmeld.f{color:#FF9B6A}
+.wahl{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:17px;color:var(--ink);min-height:56px}.wahl>span:nth-child(2){flex:1}.wahl small{display:block;color:var(--mut);font-size:14px}
+.wahl input[type=checkbox]{width:26px;height:26px;accent-color:var(--gold);flex:none}.kw{display:flex;align-items:center;gap:6px;color:var(--mut)}.kw input[inputmode]{width:70px;margin:0;text-align:right}
+.meld{min-height:1.5em;color:var(--ink)}.meld.f{color:#FF9B6A}
+#fehler{border-color:#FF9B6A}#fehler code{color:var(--gold);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:620px){.zwei{grid-template-columns:1fr}.nurbreit{display:none}.werte span{font-size:17px}}
+</style></head><body><main>
+<header><div id="nr"></div><h1>Energie-Berater</h1><div id="stand"></div></header>
+<section class="card" id="fehler" hidden></section>
+<section class="card" id="jetzt"><b>Lädt …</b></section>
+<section class="zwei" id="zeiten"></section>
+<section class="card"><h2>Was du anpassen kannst</h2><div id="tipps"></div></section>
+<section class="card" id="profk" hidden><h2>Dein durchschnittlicher Tag</h2>
+<div class="leg"><span><i style="background:var(--netz)"></i>aus dem Netz gekauft</span><span><i style="background:var(--sonne)"></i>eingespeist</span></div>
+<div id="prof"></div><p class="mut">Mittelwert je Stunde in kW, letzte 30 Tage</p></section>
+<section class="card"><h2>Welcher Speicher lohnt sich?</h2><div id="urteil"></div><p id="grund"></p><p id="vor" hidden></p><div class="tab" id="tab"></div><p class="mut" id="annahme" style="margin-top:10px"></p></section>
+<section class="card"><h2 id="tt">Strom teilen</h2><div id="turteil" class="gross"></div><p id="tgrund"></p><p class="mut" id="tann" style="margin-top:8px"></p>
+<div class="knopf"><button data-art="bezug" data-haus="nachbar"></button><button data-art="einsp" data-haus="nachbar"></button></div><p id="meld2" class="meld" role="status"></p><p class="mut" id="csv2"></p></section>
+<section class="card"><h2>Nachrichten aufs Handy</h2><form id="nach" novalidate><div id="handys"></div>
+<label class="wahl"><input type="checkbox" id="nu"><span>Sonnenstrom übrig<small>höchstens zweimal am Tag</small></span><span class="kw"><input inputmode="decimal" id="nab" aria-label="Überschuss ab kW">kW</span></label>
+<label class="wahl"><input type="checkbox" id="ns"><span>Zu viel auf einmal aus dem Netz<small>bevor die Viertelstunde darüber kommt</small></span><span class="kw"><input inputmode="decimal" id="ngr" aria-label="Spitze ab kW">kW</span></label>
+<div class="knopf"><button type="button" id="ntest">Test senden</button><button class="voll">Speichern</button></div></form><p id="nmeld" class="meld" role="status"></p></section>
+<section class="card"><h2>Dein Dach</h2><p id="dachinfo"></p><form id="dach" novalidate><div id="fl"></div>
+<div class="knopf"><button type="button" id="plus">Fläche dazu</button><button class="voll" id="sich">Speichern</button></div></form><p id="dmeld" role="status"></p></section>
+<section class="card"><h2>Daten vom Netzbetreiber</h2>
+<p>Damit wird die Speicherrechnung genau: Lade im Portal von Netz NÖ (EVN) die Viertelstundenwerte für Verbrauch und Einspeisung herunter und wähle sie hier aus.</p>
+<div class="mon" id="mon"></div>
+<div class="knopf"><button data-art="bezug">Verbrauch laden</button><button data-art="einsp">Einspeisung laden</button></div>
+<input type="file" id="datei" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values" hidden>
+<p id="meld" class="meld" role="status"></p><p class="mut" id="csvst"></p><button class="klein" id="weg" hidden>Geladene Dateien löschen</button></section>
+</main><script>
+const $=i=>document.getElementById(i),f=(v,d=1)=>v==null?'–':v.toLocaleString('de-AT',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`),euro=v=>f(v,0)+' €',tag=t=>new Date(t*1000).toLocaleDateString('de-AT');
+const IC={gut:'<circle cx="12" cy="12" r="4.3"/><path d="M12 2v2.700M12 19.300V22M2 12h2.700M19.300 12H22M4.900 4.900l1.900 1.900M17.200 17.200l1.900 1.900M4.900 19.100l1.900-1.900M17.200 6.800l1.900-1.900"/>',warn:'<path d="M12 3.500 2.500 20h19zM12 10v4.500M12 17.300v.2"/>',info:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 3z"/>'};
+let D=null;
+async function lade(){try{const r=await fetch('api/daten',{cache:'no-store'});if(!r.ok)throw 0;D=await r.json();zeige()}catch(e){if(!D)$('jetzt').innerHTML='<b>Keine Verbindung zur App</b><p>Ist der Energie-Berater gestartet?</p>'}}
+function zeige(){
+ const L=D.live,A=D.analyse,S=D.speicher,O=D.opt;
+ $('nr').textContent=D.kennung.slice(1);$('nr').className=D.kennung;
+ $('stand').innerHTML=D.gerechnet?'zuletzt gerechnet<br>'+new Date(D.gerechnet*1000).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})+' Uhr':'rechnet …';
+ const ff=$('fehler');ff.hidden=!(L.fehler||L.fehlt.length);
+ ff.innerHTML=L.fehler?`<h2>${esc(L.fehler)}</h2><p>Die App probiert es alle 10 Sekunden wieder.</p>`:`<h2>Sensor nicht gefunden</h2><p>${L.fehlt.map(x=>`<code>${esc(x)}</code>`).join('<br>')}</p><p>In der App unter „Konfiguration“ den richtigen Namen eintragen. Stimmt dort auch das Haus?</p>`;
+ // Jetzt
+ const n=L.netz,v=L.pv!=null&&n!=null?Math.max(0,L.pv-n):null;let t,u,g=false;
+ if(n==null){t='Stromzähler liefert gerade keinen Wert';u='Sobald er wieder da ist, geht es weiter.'}
+ else if(n>=1.5){t=`${f(n)} kW Überschuss`;u='Jetzt Waschmaschine, Trockner oder Geschirrspüler einschalten.';g=true}
+ else if(n>=.3){t=`${f(n)} kW Überschuss`;u='Reicht für kleine Geräte. Für die Waschmaschine noch warten.'}
+ else if(n>-.1){t='Ausgeglichen';u='Du brauchst gerade ungefähr so viel, wie die Sonne liefert.'}
+ else{t=`${f(-n)} kW aus dem Netz`;u='Große Geräte warten lassen, wenn es geht.'}
+ $('jetzt').className='card'+(g?' gut':'');
+ $('jetzt').innerHTML=`<b>${t}</b><p>${u}</p><div class="werte"><div>Sonne<span>${f(L.pv)} kW</span></div><div>Verbrauch<span>${f(v)} kW</span></div><div>davon Auto<span>${f(L.auto)} kW</span></div><div>Dauernd an<span>${A.grundlast?A.grundlast+' W':'–'}</span></div></div>`;
+ // Zeiten
+ $('zeiten').innerHTML=D.prognose?D.prognose.map(p=>`<div class="card zeit ${p.von==null?'nix':''}"><h2>${p.name}</h2><b>${p.von==null?'Kein Überschuss zu erwarten':p.von+' bis '+p.bis+' Uhr'}</b><p>${p.von==null?'':`Beste Zeit für Geräte, etwa ${f(p.kw)} kW übrig. `}Sonnenertrag${p.name=='Heute'?' noch':''} rund ${f(p.pv_kwh,0)} kWh</p></div>`).join(''):(O.wetter_prognose&&D.prognose_fehler?`<div class="card" style="grid-column:1/-1"><h2>Beste Zeit für Geräte</h2><p>${esc(D.prognose_fehler)}</p></div>`:'');
+ // Tipps
+ $('tipps').innerHTML=(A.tipps||[]).map(x=>`<div class="tipp ${x.art}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.art]}</svg><div><strong>${esc(x.titel)}</strong><p>${esc(x.text)}</p></div>${x.monat?`<em>${x.monat} €<small>im Monat</small></em>`:''}</div>`).join('')||`<p>${(A.tage||0)<3?`Die App misst seit ${f(A.tage||0)} Tagen. Nach drei Tagen kommen die ersten Tipps.`:'Alles im grünen Bereich, gerade gibt es nichts zu verbessern.'}</p>`;
+ profil(A.profil||[]);
+ dachZeigen();teilen();handy();
+ // Speicher
+ const G=S.groessen||[],b=G.find(z=>z.kwh==S.best);let T,W;
+ if(S.status=='jahr'||S.status=='schaetz'){
+  if(S.lohnt){T=`${f(b.kwh)} kWh`;W=`Spart ${euro(b.euro)} im Jahr und ist nach ${f(b.jahre)} Jahren bezahlt. Nach 15 Jahren bleiben rund ${euro(b.gewinn15)} übrig.`}
+  else{T='Derzeit keiner';W=`Am ehesten ${f(b.kwh)} kWh. Der dürfte fertig montiert höchstens ${euro(S.grenzpreis)} kosten, gerechnet wird mit ${euro(b.kosten)}.`}}
+ else{T='Rechnet, sobald drei volle Tage gemessen sind';W=O.wetter_prognose?(A.tage>=4?'Das Wetter vom letzten Jahr fehlt gerade noch. Die App holt es von selbst.':'Dann kommt die erste vorläufige Empfehlung.'):'Für die vorläufige Empfehlung bitte in der Konfiguration das Wetter einschalten.'}
+ const E=S.status=='schaetz'?S.band:null;$('vor').hidden=!E;
+ if(E)$('vor').innerHTML=`<b>Vorläufig.</b> ${S.echt} Tage sind echt, der Rest vom Jahr ist aus dem Wetter und deinem bisherigen Verbrauch geschätzt. ${E.lohnt==0?'Auch mit 20 % mehr oder weniger Verbrauch oder Sonne lohnt sich keiner.':(E.lohnt<5?`Das Ergebnis ist knapp: In ${E.lohnt} von 5 Varianten lohnt sich ein Speicher. `:'')+(E.von==E.bis?`Passend wären ${f(E.von)} kWh`:`Passend wären ${f(E.von)} bis ${f(E.bis)} kWh`)+`, bei ${f(S.best)} kWh sind es ${E.euro_von} bis ${E.euro_bis} € im Jahr.`} Mit den Jahresdateien wird es genau.`;
+ $('urteil').textContent=T;$('grund').textContent=W;
+ const j=S.status=='jahr'||S.status=='schaetz';
+ $('tab').innerHTML=G.length?`<table><thead><tr><th>Größe<br>kWh</th><th>Kosten<br>montiert</th><th>${j?'spart<br>im Jahr':`gespart in<br>${S.tage} Tagen`}</th>${j?'<th>bezahlt<br>nach</th><th class="nurbreit">nach 15 J.<br>übrig</th><th class="nurbreit">Spitzen ab 2028<br>zusätzlich</th>':''}</tr></thead><tbody>${G.map(z=>`<tr class="${j&&S.lohnt&&z.kwh==S.best?'best':''}"><td>${f(z.kwh)}</td><td>${euro(z.kosten)}</td><td>${j?euro(z.euro):f(z.euro,2)+' €'}</td>${j?`<td>${z.jahre&&z.jahre<100?f(z.jahre)+' J.':'nie'}</td><td class="nurbreit">${euro(z.gewinn15)}</td><td class="nurbreit">${euro(z.spitze_euro)}</td>`:''}</tr>`).join('')}</tbody></table>`:'';
+ const std=O.strompreis_cent==28&&O.einspeisung_cent==5;
+ $('annahme').textContent=`Gerechnet mit ${f(O.strompreis_cent)} Cent Strompreis, ${f(O.einspeisung_cent)} Cent Einspeisung, ${euro(O.montage_euro)} Montage, ${euro(O.foerderung_euro)} Förderung und 10 % Speicherverlust.`+(std?' Das sind Standardwerte. Trag in der Konfiguration die Preise von deiner Rechnung ein.':'');
+ $('mon').innerHTML='JFMAMJJASOND'.split('').map((x,i)=>`<i class="${(S.monate||[]).includes(i+1)?'da':''}">${x}</i>`).join('');
+ const C=S.csv||{},c=(k,w)=>C[k]?`${w}: ${tag(C[k].von)} bis ${tag(C[k].bis)}`:`${w}: noch keine Datei`;
+ $('csvst').innerHTML=c('bezug','Verbrauch')+'<br>'+c('einsp','Einspeisung');$('weg').hidden=!(C.bezug||C.einsp);
+}
+function profil(p){
+ $('profk').hidden=!p.length;if(!p.length)return;
+ const B=Math.max(300,$('prof').clientWidth||600),H=210,l=34,u=24,o=8,m=Math.max(.5,...p.map(x=>Math.max(x.bezug,x.einsp))),st=m>8?4:m>4?2:m>2?1:.5,top=Math.ceil(m/st)*st,y=v=>o+(H-o-u)*(1-v/top),s=(B-l)/24,w=Math.max(3,Math.min(12,(s-4)/2));
+ let g='';for(let v=0;v<=top+1e-9;v+=st)g+=`<line x1="${l}" x2="${B}" y1="${y(v)}" y2="${y(v)}" stroke="#22313f"/><text x="${l-7}" y="${y(v)+4}" text-anchor="end">${f(v,st<1?1:0)}</text>`;
+ const bar=(x,v,c)=>{const h=y(0)-y(v),r=Math.min(3,h,w/2);return h<.5?'':`<path fill="${c}" d="M${x} ${y(0)}v${-(h-r)}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`};
+ p.forEach((q,i)=>{const x=l+i*s+s/2;g+=bar(x-w-1,q.bezug,'var(--netz)')+bar(x+1,q.einsp,'var(--sonne)');if(i%4==0)g+=`<text x="${x}" y="${H-5}" text-anchor="middle">${i}</text>`});
+ $('prof').innerHTML=`<svg viewBox="0 0 ${B} ${H}" role="img" aria-label="Bezug und Einspeisung je Stunde">${g}</svg><div id="tip" hidden></div>`;
+ const z=$('prof'),k=$('tip');
+ z.onpointermove=z.onpointerdown=e=>{const x=e.clientX-z.getBoundingClientRect().left,i=Math.floor((x-l)/s);if(i<0||i>23)return k.hidden=true;k.hidden=false;k.innerHTML=`${i} bis ${i+1} Uhr<br>gekauft ${f(p[i].bezug,2)} kW<br>eingespeist ${f(p[i].einsp,2)} kW`;k.style.left=Math.min(Math.max(0,x-60),B-k.offsetWidth)+'px'};
+ z.onpointerleave=()=>k.hidden=true;
+}
+let art='',haus='';const sag=(i,t,x)=>{$(i).textContent=t;$(i).className='meld'+(x?' f':'')},meld=(t,x)=>sag(haus?'meld2':'meld',t,x);
+document.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{art=b.dataset.art;haus=b.dataset.haus||'';$('datei').value='';$('datei').click()});
+$('datei').onchange=async()=>{const d=$('datei').files[0];if(!d)return;meld('Wird gelesen …');
+ try{const r=await fetch('api/csv?art='+art+(haus?'&haus=nachbar':''),{method:'POST',body:d}),a=await r.json();
+  if(!r.ok)return meld(a.fehler,1);
+  meld(a.warnung||`${a.tage} Tage geladen, zusammen ${f(a.kwh,0)} kWh. Wird neu gerechnet …`,a.warnung);setTimeout(lade,2500);setTimeout(lade,7000)}
+ catch(e){meld('Hochladen hat nicht geklappt. Bitte noch einmal probieren.',1)}};
+$('weg').onclick=async()=>{if(!confirm('Geladene Netz-NÖ-Dateien aus der App löschen? Die eigenen Messungen bleiben.'))return;await fetch('api/csv/loeschen',{method:'POST'});haus='';meld('Gelöscht.');setTimeout(lade,2500)};
+// Strom teilen
+function teilen(){
+ const E=D.teilen||{},N=D.nachbar,hier=D.haus,s=E.speicher;$('tt').textContent='Strom teilen mit '+N;
+ document.querySelectorAll('[data-haus]').forEach(b=>b.textContent=(b.dataset.art=='bezug'?'Verbrauch ':'Einspeisung ')+N);
+ let t,w;
+ if(E.status=='jahr'||E.status=='schaetz'){t=`${euro(E.euro.regional)} bis ${euro(E.euro.lokal)} im Jahr`;
+  w=`${f(E.hin,0)} kWh Überschuss von ${hier} könnte ${N} in derselben Viertelstunde brauchen, umgekehrt ${f(E.her,0)} kWh. Der Betrag ist für beide Häuser zusammen: der höhere gilt am selben Trafo, der niedrigere am selben Umspannwerk.`;
+  if(s)w+=s.lohnt?` Wenn ihr teilt, passt in ${hier} am besten ein Speicher mit ${f(s.kwh)} kWh.`:` Wenn ihr teilt, lohnt sich in ${hier} derzeit kein Speicher.`;
+  if(E.status=='schaetz')w='Vorläufig, mit geschätzten Tagen. '+w}
+ else if(E.status=='teil'){t=`${f(E.hin+E.her,0)} kWh in ${E.tage} Tagen`;w=`So viel hättet ihr bisher teilen können. Für das ganze Jahr bitte die Dateien von beiden Häusern laden.`}
+ else{t='Es fehlen noch Daten von '+N;w=D.nachbar_live?`${N} ist verbunden, die App misst mit. Nach drei Tagen kommt das erste Ergebnis.`:`Lade hier die beiden Viertelstunden-Dateien von ${N}.`}
+ $('turteil').textContent=t;$('tgrund').textContent=w;
+ $('tann').textContent=E.euro?`Gerechnet mit ${f(D.opt.energie_cent)} Cent reinem Energiepreis und den Netzpreisen 2027 laut Entwurf. Möglich mit einem Vertrag zwischen den Häusern (Peer-to-Peer), ohne Verein. Allfällige Gebühren sind nicht abgezogen.`:'';
+ const C=E.csv||{},c=(k,w)=>C[k]?`${w}: ${tag(C[k].von)} bis ${tag(C[k].bis)}`:`${w}: noch keine Datei`;$('csv2').innerHTML=c('bezug','Verbrauch')+'<br>'+c('einsp','Einspeisung');
+}
+// Nachrichten
+let handyDa=null;
+function handy(){const n=D.nachricht,k=n.handys.join();if(handyDa===k)return;handyDa=k;
+ $('handys').innerHTML=n.handys.map(h=>`<label class="wahl"><input type="checkbox" name="h" value="${esc(h)}"${n.geraete.includes(h)?' checked':''}><span>${esc(h.replace('mobile_app_','').replace(/_/g,' '))}</span></label>`).join('')||'<p>Noch kein Handy gefunden. Es erscheint, sobald die Home-Assistant-App darauf angemeldet ist.</p>';
+ $('nu').checked=n.ueberschuss;$('ns').checked=n.spitze;$('nab').value=f(n.ab_kw);$('ngr').value=f(n.grenze_kw)}
+async function post(p,b,i,ok){try{const r=await fetch(p,{method:'POST',body:b}),a=await r.json();sag(i,r.ok?ok:a.fehler,!r.ok)}catch(e){sag(i,'Hat nicht geklappt. Bitte noch einmal probieren.',1)}}
+$('nach').onsubmit=e=>{e.preventDefault();const g=[...document.querySelectorAll('[name=h]:checked')].map(x=>x.value);
+ post('api/nachricht',JSON.stringify({geraete:g,ueberschuss:$('nu').checked,spitze:$('ns').checked,ab_kw:$('nab').value,grenze_kw:$('ngr').value}),'nmeld',g.length?'Gespeichert.':'Gespeichert. Ohne Handy kommen keine Nachrichten.')};
+$('ntest').onclick=()=>post('api/nachricht/test','','nmeld','Test ist unterwegs.');
+// Dach
+let dachDa=false;const zahl=x=>parseFloat(String(x).replace(',','.')),RN=['Nord','Nordost','Ost','Südost','Süd','Südwest','West','Nordwest'];
+const rname=g=>g>=0&&g<=360?'Richtung '+RN[Math.round(g/45)%8]:'0 oder 360 Nord, 90 Ost, 180 Süd, 270 West';
+function flaeche(x={}){const d=document.createElement('div');d.className='fl';const w=v=>v==null?'':String(v).replace('.',',');
+ d.innerHTML=`<h3><span></span><button type="button" class="klein">Entfernen</button></h3><div><label>Leistung kWp<input inputmode="decimal" data-f="kwp" value="${w(x.kwp)}"></label><label>Richtung Grad<input inputmode="decimal" data-f="richtung" value="${w(x.richtung)}"></label><label>Neigung Grad<input inputmode="decimal" data-f="neigung" value="${w(x.neigung)}"></label></div><p class="hr"></p>`;
+ const r=d.querySelector('[data-f=richtung]'),z=()=>d.querySelector('.hr').textContent=rname(zahl(r.value));r.oninput=z;z();
+ d.querySelector('button').onclick=()=>{d.remove();num()};$('fl').append(d);num()}
+const num=()=>{const a=[...document.querySelectorAll('.fl')];a.forEach((d,i)=>{d.querySelector('span').textContent='Fläche '+(i+1);d.querySelector('button').hidden=a.length<2});$('plus').disabled=a.length>5};
+function dachZeigen(){$('dachinfo').textContent=D.dach_eigen?`Zusammen ${f(D.dach.reduce((a,x)=>a+x.kwp,0),2)} kWp. Damit werden Prognose und vorläufige Empfehlung gerechnet.`:'Hier steht noch eine Annahme. Trag je Dachfläche Leistung, Himmelsrichtung wie am Kompass und Neigung ein.';if(!dachDa){dachDa=true;D.dach.forEach(flaeche)}}
+$('plus').onclick=()=>flaeche();
+$('dach').onsubmit=async e=>{e.preventDefault();const m=(t,x)=>{$('dmeld').textContent=t;$('dmeld').className=x?'f':''};
+ const l=[...document.querySelectorAll('.fl')].map(d=>Object.fromEntries([...d.querySelectorAll('input')].map(i=>[i.dataset.f,i.value.trim()])));
+ $('sich').disabled=true;try{const r=await fetch('api/dach',{method:'POST',body:JSON.stringify(l)}),a=await r.json();if(!r.ok)m(a.fehler,1);else{m('Gespeichert. Wird neu gerechnet …');setTimeout(lade,4000);setTimeout(lade,12000)}}catch(x){m('Speichern hat nicht geklappt. Bitte noch einmal probieren.',1)}$('sich').disabled=false};
+addEventListener('resize',()=>D&&profil(D.analyse.profil||[]));lade();setInterval(lade,10000);
+</script></body></html>

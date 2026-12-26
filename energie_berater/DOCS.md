@@ -1,0 +1,43 @@
+# Energie-Berater
+
+Misst laufend mit, was das Haus kauft und einspeist, und rechnet alle 15 Minuten neu:
+beste Zeit für Geräte, Spartipps und welcher Speicher sich lohnt. Die App schaltet nichts. Auf Wunsch schickt sie Nachrichten aufs Handy.
+
+## Einrichten
+1. Installieren, dann **Konfiguration**: `haus` auf **H51** oder **H27** stellen.
+2. Strompreis und Einspeisung von der eigenen Rechnung eintragen, **Speichern**, **Starten**.
+3. **In Seitenleiste anzeigen** einschalten.
+4. In der App unter **Dein Dach** je Fläche Leistung (kWp), Himmelsrichtung (Kompass: 90 Ost, 180 Süd, 270 West)
+   und Neigung eintragen. Ohne Eingabe gilt Süden mit 30°, 12 kWp in Haus 51 und 20 kWp in Haus 27.
+5. In der App die Viertelstundenwerte von Netz NÖ laden (Verbrauch und Einspeisung, je ein Jahr).
+
+## So wird gerechnet
+- Messung alle 10 Sekunden, gespeichert je Viertelstunde. Ausfälle zählen nicht als Null, sie fehlen einfach.
+- Speicher: jede Viertelstunde des letzten Jahres, Überschuss laden und Netzbezug decken, 10 % Verlust,
+  Leistung höchstens die eines Wechselrichters, 15 Jahre mit 10 % weniger Kapazität im Mittel.
+- Die Empfehlung kommt nach drei vollen Messtagen, zuerst **vorläufig**: Fehlende Tage entstehen aus dem echten Wetter
+  dieses Tages (auf deine Dachflächen gerechnet) und dem Verbrauch deiner gemessenen Tage. Jeder echte Tag ersetzt einen geschätzten.
+  Die Bandbreite zeigt, was herauskommt, wenn Verbrauch oder Sonne um 20 % abweichen.
+- Mit zwölf echten Monaten (Netz NÖ-Dateien oder eigene Messung) ist sie endgültig.
+- Der Speicher versorgt in der Rechnung auch das Auto. Lädt es oft nachts, fällt die Ersparnis eher zu hoch aus.
+- Liegen mehrere Größen fast gleichauf (bis 10 %), wird die kleinere empfohlen.
+- Nicht enthalten: Leistungspreis ab 2028 (eigene Spalte, laut Entwurf), Sommer-Niedertarif, dynamische Tarife, Zinsen.
+- Speicherpreise: Huawei LUNA2000-S1, Onlinehändler, 26.12.2026. Mit einem Angebot ersetzen.
+
+## Strom teilen
+Rechnet je Viertelstunde, wie viel Überschuss das andere Haus gerade gebraucht hätte, und umgekehrt.
+Die Daten vom anderen Haus kommen automatisch, wenn Remote Home-Assistant dessen Stromzähler hierher holt, sonst über die
+beiden Netz NÖ-Dateien. Netz-Abschläge für 2027 laut Entwurf: 49 % am selben Trafo, 22 % am selben Umspannwerk.
+Fehlende Tage vom anderen Haus werden mit den Dachflächen von hier geschätzt. Gleiche Preise in beiden Häusern angenommen.
+
+## Nachrichten aufs Handy
+In der App die Handys anhaken, die Nachrichten bekommen sollen, speichern und **Test senden**. Ohne Auswahl geht nichts hinaus.
+- **Sonnenstrom übrig**: 10 Minuten lang genug Überschuss, 8 bis 18 Uhr, höchstens zweimal am Tag, mindestens 3 Stunden Abstand.
+- **Zu viel auf einmal**: wenn die laufende Viertelstunde über die Grenze kommt, höchstens dreimal am Tag.
+
+## Datenschutz
+Alles bleibt am eigenen Server. Nur Sonnenprognose und Wetterjahr kommen von open-meteo.com, die App schickt dafür den
+auf etwa 10 km gerundeten Standort. Abschaltbar mit `wetter_prognose`.
+
+## Sensoren für das Energie Cockpit
+`sensor.energie_berater_51_tipp` (Haus 27: `_27_`), `_beste_zeit`, `_grundlast`, `_monatsspitze`, `_speicher`

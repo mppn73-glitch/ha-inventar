@@ -1,0 +1,586 @@
+"""Energie-Berater: misst über Home Assistant mit, rechnet laufend und zeigt Tipps.
+Die App schaltet nichts, sie schickt höchstens Nachrichten. Nur Python-Standardbibliothek."""
+import json
+import os
+import sqlite3
+import threading
+import time
+import traceback
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import melder
+import rechnen
+
+HA_API = os.environ.get("EB_HA_API", "http://supervisor/core/api")
+ARCHIV = os.environ.get("EB_ARCHIV", "https://archive-api.open-meteo.com/v1/archive")
+WETTER = os.environ.get("EB_WETTER", "https://api.open-meteo.com/v1/forecast")
+DATA = os.environ.get("EB_DATA", "/data")
+ERLAUBT = set(os.environ.get("EB_ERLAUBT", "172.30.32.2").split(","))
+WWW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "www", "index.html")
+Q, MAX_KW, TAKT = 900, 60.0, 10
+PLAUSIBEL = 0.9    # so viel einer Viertelstunde muss gemessen sein
+
+HAEUSER = {
+    "H51": {"name": "Haus 51", "wr_kw": 6.0, "pv_kw": 12.0,
+            "zaehler": "sensor.haus_51_stromzahler_wirkleistung",
+            "pv_1": "sensor.haus_51_wechselrichter_wirkleistung", "pv_2": "sensor.wechselrichter_wirkleistung_2",
+            "auto": "sensor.goe_344168_nrg_11",
+            "nachbar": "H27", "zaehler_ende": "haus_51_stromzahler_wirkleistung", "pv_ende": "pv_51"},
+    "H27": {"name": "Haus 27", "wr_kw": 10.0, "pv_kw": 20.0,
+            "zaehler": "sensor.haus_27_stromzahler_haus_27_wirkleistung",
+            "pv_1": "sensor.haus_27_wechselrichter_rechts_wirkleistung", "pv_2": "sensor.wechselrichter_wirkleistung_3",
+            "auto": "sensor.goe_348231_nrg_11",
+            "nachbar": "H51", "zaehler_ende": "haus_27_stromzahler_haus_27_wirkleistung", "pv_ende": "pv_27"},
+}
+STANDARD = {"haus": "H51", "strompreis_cent": 28.0, "einspeisung_cent": 5.0, "energie_cent": 15.0, "montage_euro": 1500,
+            "foerderung_euro": 0, "speicher_preis_pro_kwh": 0, "wetter_prognose": True}
+
+
+def optionen():
+    o = dict(STANDARD)
+    try:
+        with open(os.path.join(DATA, "options.json"), encoding="utf-8") as f:
+            o.update({k: v for k, v in json.load(f).items() if v not in (None, "")})
+    except (OSError, ValueError):
+        pass
+    return o
+
+
+OPT = optionen()
+HAUS = dict(HAEUSER.get(OPT["haus"], HAEUSER["H51"]))
+for _k in ("zaehler", "pv_1", "pv_2", "auto"):
+    if OPT.get("sensor_" + _k):
+        HAUS[_k] = OPT["sensor_" + _k].strip()
+SENS = {k: HAUS[k] for k in ("zaehler", "pv_1", "pv_2", "auto")}
+NACHBAR = HAEUSER[HAUS["nachbar"]]
+NSENS = {}     # Sensoren des anderen Hauses, falls Remote Home-Assistant sie hierher holt
+
+
+# ------------------------------------------------------------ Datenbank
+DB_LOCK = threading.Lock()
+DB = sqlite3.connect(os.path.join(DATA, "energie.db"), check_same_thread=False)
+with DB_LOCK, DB:
+    DB.execute("PRAGMA journal_mode=WAL")
+    DB.execute("CREATE TABLE IF NOT EXISTS messung(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL, pv REAL, auto REAL)")
+    DB.execute("CREATE TABLE IF NOT EXISTS netz(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL)")
+    DB.execute("CREATE TABLE IF NOT EXISTS n_messung(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL, pv REAL, auto REAL)")
+    DB.execute("CREATE TABLE IF NOT EXISTS n_netz(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL)")
+
+
+# vor = "" dieses Haus, "n_" das andere Haus
+def speichern(zeilen, vor=""):
+    with DB_LOCK, DB:
+        DB.executemany(f"INSERT OR REPLACE INTO {vor}messung VALUES(?,?,?,?,?)", zeilen)
+
+
+def messwerte(vor=""):
+    with DB_LOCK:
+        r = DB.execute(f"SELECT t,bezug,einsp,pv,auto FROM {vor}messung ORDER BY t").fetchall()
+    return [dict(zip(("t", "bezug", "einsp", "pv", "auto"), x)) for x in r]
+
+
+def alle_werte(mess, vor=""):
+    """Netzbetreiber-Daten gehen vor, die eigene Messung füllt den Rest."""
+    with DB_LOCK:
+        netz = {t: (b, e) for t, b, e in DB.execute(f"SELECT t,bezug,einsp FROM {vor}netz WHERE bezug IS NOT NULL AND einsp IS NOT NULL")}
+    d = {x["t"]: x for x in mess}
+    for t, (b, e) in netz.items():
+        d[t] = {**d.get(t, {"pv": None, "auto": None}), "t": t, "bezug": b, "einsp": e}
+    return [d[t] for t in sorted(d)]
+
+
+# ------------------------------------------------------------ Home Assistant
+def token():
+    t = os.environ.get("SUPERVISOR_TOKEN", "")
+    for p in ("/run/s6/container_environment/SUPERVISOR_TOKEN", "/var/run/s6/container_environment/SUPERVISOR_TOKEN"):
+        if t:
+            break
+        try:
+            with open(p) as f:
+                t = f.read().strip()
+        except OSError:
+            pass
+    return t
+
+
+def ha(pfad, body=None, timeout=20):
+    req = urllib.request.Request(HA_API + pfad, method="POST" if body is not None else "GET",
+                                 data=json.dumps(body).encode() if body is not None else None,
+                                 headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode())
+
+
+EINHEIT = {}
+
+
+def kw(wert, ent):
+    try:
+        v = float(wert) * {"W": 0.001, "MW": 1000.0}.get(EINHEIT.get(ent, "W"), 1.0)
+    except (TypeError, ValueError):
+        return None
+    return v if abs(v) <= MAX_KW else None     # Huawei liefert beim Aufwachen manchmal Millionen
+
+
+def zustand(ent):
+    """(kW oder None, Sensor vorhanden?)"""
+    try:
+        s = ha("/states/" + urllib.parse.quote(ent), timeout=8)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None, False
+        raise
+    u = s.get("attributes", {}).get("unit_of_measurement")
+    if u:
+        EINHEIT[ent] = u
+    return kw(s.get("state"), ent), True
+
+
+SONNE = {"nacht": False, "t": 0}
+
+
+def nacht():
+    if time.time() - SONNE["t"] > 300:
+        try:
+            SONNE["nacht"] = ha("/states/sun.sun", timeout=8).get("state") == "below_horizon"
+            SONNE["t"] = time.time()
+        except Exception:
+            pass
+    return SONNE["nacht"]
+
+
+def pv_aus(w, dunkel):
+    if "pv_2" in w:
+        return pv_summe(w["pv_1"], w["pv_2"], dunkel)
+    return None if w.get("pv_1") is None else max(0.0, w["pv_1"])
+
+
+def pv_summe(a, b, dunkel):
+    """Nachts schlafen die Wechselrichter: das ist eine echte Null. Tagsüber ist ein fehlender Wert ein Ausfall."""
+    if a is None and b is None:
+        return 0.0 if dunkel else None
+    if (a is None or b is None) and not dunkel:
+        return None
+    return max(0.0, (a or 0) + (b or 0))
+
+
+class Sammler:
+    """Zählt Leistung über die Zeit zu Viertelstunden zusammen."""
+    def __init__(self):
+        self.q = {}
+
+    def dazu(self, von, bis, netz, pv, auto):
+        while von < bis:
+            t = int(von // Q * Q)
+            e = min(bis, t + Q)
+            h = (e - von) / 3600
+            x = self.q.setdefault(t, [0.0] * 7)    # bezug einsp dauer pv dauer auto dauer
+            if netz is not None:
+                x[0] += max(0, -netz) * h; x[1] += max(0, netz) * h; x[2] += h
+            if pv is not None:
+                x[3] += pv * h; x[4] += h
+            if auto is not None:
+                x[5] += max(0, auto) * h; x[6] += h
+            von = e
+
+    def fertig(self, bis):
+        """Abgeschlossene Viertelstunden herausgeben; zu lückenhafte fallen weg."""
+        aus = []
+        for t in sorted(self.q):
+            if t + Q > bis:
+                continue
+            b, e, d, pv, dp, au, da = self.q.pop(t)
+            if d >= 0.25 * PLAUSIBEL:
+                f = 0.25 / d
+                aus.append((t, b * f, e * f, pv * 0.25 / dp if dp >= 0.25 * PLAUSIBEL else None,
+                            au * 0.25 / da if da >= 0.25 * PLAUSIBEL else None))
+        return aus
+
+
+LIVE = {"t": 0, "fehlt": [], "fehler": "", "netz": None, "pv": None, "auto": None, "nachbar": None}
+
+
+def datei_lesen(name, sonst):
+    try:
+        with open(os.path.join(DATA, name), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return sonst
+
+
+def datei_schreiben(name, wert):
+    p = os.path.join(DATA, name)
+    with open(p + ".neu", "w", encoding="utf-8") as f:
+        json.dump(wert, f)
+    os.replace(p + ".neu", p)
+
+
+NACHRICHT = {**melder.STANDARD, **datei_lesen("nachricht.json", {})}
+MELDER = melder.Melder(datei_lesen("gemeldet.json", {}))
+HANDYS = []
+
+
+def senden(titel, text, art):
+    """An alle gewählten Handys. Liefert die Zahl der erfolgreichen."""
+    gut = 0
+    for g in NACHRICHT["geraete"]:
+        try:
+            ha("/services/notify/" + urllib.parse.quote(g), {"title": titel, "message": f"{HAUS['name']}: {text}",
+                                                             "data": {"tag": "energie_" + art, "channel": "Energie-Berater"}})
+            gut += 1
+        except Exception as e:
+            print("Nachricht an", g, "nicht möglich:", e)
+    return gut
+
+
+def mitmessen():
+    s, ns, vor = Sammler(), Sammler(), None
+    while True:
+        jetzt = time.time()
+        try:
+            w, fehlt = {}, []
+            for k, ent in SENS.items():
+                w[k], da = zustand(ent)
+                if not da:
+                    fehlt.append(ent)
+            pv = pv_aus(w, nacht())
+            LIVE.update(t=jetzt, fehlt=fehlt, fehler="", netz=w["zaehler"], pv=pv, auto=w["auto"])
+            nw = {k: zustand(e)[0] for k, e in dict(NSENS).items()}
+            LIVE["nachbar"] = nw.get("zaehler")
+            if vor and jetzt - vor <= 45:
+                s.dazu(vor, jetzt, w["zaehler"], pv, w["auto"])
+                if nw:
+                    ns.dazu(vor, jetzt, nw.get("zaehler"), pv_aus(nw, False), None)
+            if NACHRICHT["geraete"]:
+                m = MELDER.pruefe(vor or 0, jetzt, w["zaehler"], w["auto"], NACHRICHT)
+                if m:
+                    datei_schreiben("gemeldet.json", MELDER.stand)
+                    threading.Thread(target=senden, args=(m[1], m[2], m[0]), daemon=True).start()
+            vor = jetzt
+            for x, tab in ((s, ""), (ns, "n_")):
+                z = x.fertig(jetzt)
+                if z:
+                    speichern(z, tab)
+        except Exception as e:
+            LIVE.update(fehler=f"Home Assistant antwortet nicht ({type(e).__name__})", netz=None, pv=None, auto=None, nachbar=None)
+        time.sleep(max(1, TAKT - (time.time() - jetzt)))
+
+
+def umsehen():
+    """Handys und die Sensoren des anderen Hauses suchen."""
+    try:
+        d = next((x["services"] for x in ha("/services") if x["domain"] == "notify"), {})
+        HANDYS[:] = sorted(k for k in d if k.startswith("mobile_app_"))
+        da = [x["entity_id"] for x in ha("/states")]
+        for k, opt, ende in (("zaehler", "sensor_nachbar", NACHBAR["zaehler_ende"]), ("pv_1", "sensor_nachbar_pv", NACHBAR["pv_ende"])):
+            e = (OPT.get(opt) or "").strip() or next((i for i in sorted(da) if i.startswith("sensor.") and i.endswith(ende) and i not in SENS.values()), "")
+            if e:
+                NSENS[k] = e
+            else:
+                NSENS.pop(k, None)
+        if "zaehler" not in NSENS:
+            NSENS.clear()
+    except Exception as e:
+        print("Umsehen in Home Assistant:", e)
+
+
+def nachladen(sens, vor="", tage=10):
+    """Lücken aus dem Verlauf von Home Assistant füllen (der reicht normal 10 Tage zurück)."""
+    jetzt = time.time()
+    with DB_LOCK:
+        da = {t for (t,) in DB.execute(f"SELECT t FROM {vor}messung WHERE t>?", (jetzt - tage * 86400 - 86400,))}
+    iso = lambda t: urllib.parse.quote(datetime.fromtimestamp(t, timezone.utc).isoformat())
+    neu = 0
+    ids = list(sens.values()) + ["sun.sun"]
+    for n in range(tage, 0, -1):
+        von = int((jetzt - n * 86400) // Q * Q)
+        bis = min(von + 86400, int(jetzt // Q * Q))
+        if all(t in da for t in range(von, bis, Q)):
+            continue
+        try:
+            r = ha(f"/history/period/{iso(von)}?end_time={iso(bis)}&filter_entity_id={','.join(ids)}&minimal_response&no_attributes", timeout=90)
+        except Exception as e:
+            print("Verlauf nicht ladbar:", e)
+            continue
+        verl = {}
+        for liste in r:
+            ent = next((x["entity_id"] for x in liste if "entity_id" in x), None)
+            if ent:
+                verl[ent] = [(max(von, datetime.fromisoformat(x["last_changed"].replace("Z", "+00:00")).timestamp()), x["state"]) for x in liste]
+        punkte = sorted({von, bis} | {t for l in verl.values() for t, _ in l if von <= t < bis})
+        idx, akt, s = {e: 0 for e in ids}, {e: None for e in ids}, Sammler()
+        for a, b in zip(punkte, punkte[1:]):
+            for e in ids:
+                l = verl.get(e, [])
+                while idx[e] < len(l) and l[idx[e]][0] <= a:
+                    akt[e] = l[idx[e]][1]
+                    idx[e] += 1
+            v = {k: kw(akt[ent], ent) for k, ent in sens.items()}
+            s.dazu(a, b, v["zaehler"], pv_aus(v, akt["sun.sun"] == "below_horizon"), v.get("auto"))
+        z = [x for x in s.fertig(bis) if x[0] not in da]
+        speichern(z, vor)
+        neu += len(z)
+    if neu:
+        print(f"{neu} Viertelstunden aus dem Verlauf ergänzt" + (" (anderes Haus)" if vor else ""))
+
+
+# ------------------------------------------------------------ Rechnen
+ERG = {"analyse": {}, "speicher": {}, "teilen": {"status": "leer"}, "prognose": None, "prognose_fehler": "", "gerechnet": 0}
+RECHNEN = threading.Event()
+
+
+DACH_DATEI = os.path.join(DATA, "dach.json")
+
+
+def dach():
+    """(Flächen, selbst eingetragen?) – ohne Eingabe eine angenommene Fläche nach Süden."""
+    try:
+        with open(DACH_DATEI, encoding="utf-8") as f:
+            d = rechnen.dach_pruefen(json.load(f))
+        if d:
+            return d, True
+    except (OSError, ValueError):
+        pass
+    return [{"kwp": HAUS["pv_kw"], "richtung": 180.0, "neigung": 30.0}], False
+
+
+def wetter(url, flaechen, **mehr):
+    """Sonnenstrahlung auf die Dachflächen, nach Leistung gewichtet: {Stundenbeginn: W/m²}."""
+    c = ha("/config")
+    ges, aus, zahl = sum(x["kwp"] for x in flaechen), {}, {}
+    for x in flaechen:
+        # open-meteo zählt anders als der Kompass: 0 Süd, -90 Ost, 90 West
+        q = urllib.parse.urlencode({"latitude": round(c["latitude"], 1), "longitude": round(c["longitude"], 1),
+                                    "hourly": "global_tilted_irradiance", "tilt": x["neigung"], "azimuth": round(x["richtung"] - 180, 1),
+                                    "timeformat": "unixtime", **mehr})
+        with urllib.request.urlopen(f"{url}?{q}", timeout=40) as r:
+            h = json.loads(r.read().decode())["hourly"]
+        for t, w in zip(h["time"], h["global_tilted_irradiance"]):
+            if w is not None:      # der Wert gilt für die Stunde DAVOR
+                aus[t - 3600] = aus.get(t - 3600, 0) + w * x["kwp"] / ges
+                zahl[t - 3600] = zahl.get(t - 3600, 0) + 1
+    return {t: w for t, w in aus.items() if zahl[t] == len(flaechen)}
+
+
+JAHR = {"schluessel": None, "werte": {}}
+
+
+def wetterjahr(aktuell, flaechen):
+    """Wetter der letzten 13 Monate, einmal am Tag oder nach neuer Dach-Eingabe geholt und auf der Platte gemerkt."""
+    dachteil = json.dumps(flaechen)
+    schluessel, datei = time.strftime("%Y-%m-%d") + dachteil, os.path.join(DATA, "wetterjahr.json")
+    if not JAHR["werte"]:
+        try:
+            with open(datei) as f:
+                x = json.load(f)
+            JAHR.update(schluessel=x["schluessel"], werte={int(t): w for t, w in x["werte"].items()})
+        except (OSError, ValueError, KeyError):
+            pass
+    if JAHR["schluessel"] != schluessel:
+        if not (JAHR["schluessel"] or "").endswith(dachteil):
+            JAHR.update(schluessel=None, werte={})      # altes Dach: diese Werte passen nicht mehr
+        try:
+            tag = lambda n: time.strftime("%Y-%m-%d", time.gmtime(time.time() - n * 86400))
+            JAHR.update(werte=wetter(ARCHIV, flaechen, start_date=tag(400), end_date=tag(2)), schluessel=schluessel)
+            with open(datei, "w") as f:
+                json.dump(JAHR, f)
+        except Exception as e:
+            print("Wetter vom letzten Jahr:", e)
+    return {**JAHR["werte"], **aktuell} if JAHR["werte"] else {}
+
+
+def rechne():
+    mess = messwerte()
+    ERG["analyse"] = rechnen.analyse(mess, OPT)
+    sonne, jahr = {}, {}
+    flaechen, _ = dach()
+    if OPT["wetter_prognose"]:
+        try:
+            sonne = wetter(WETTER, flaechen, past_days=14, forecast_days=2)
+            ERG["prognose"] = rechnen.prognose(mess, sonne, time.time())
+            ERG["prognose_fehler"] = "" if ERG["prognose"] else "Die Prognose lernt noch deine Anlage kennen. Sie braucht ein paar Tage mit Sonne."
+        except Exception as e:
+            print("Prognose:", e)
+            ERG["prognose"], ERG["prognose_fehler"] = None, "Sonnenvorhersage gerade nicht erreichbar."
+        jahr = wetterjahr(sonne, flaechen)
+    kwp, werte = sum(x["kwp"] for x in flaechen), alle_werte(mess)
+    sp = rechnen.speicher_sofort(werte, jahr, OPT, HAUS["wr_kw"], kwp, HAUS["pv_kw"])
+    sp["csv"] = csv_stand()
+    te = rechnen.teilen(werte, alle_werte(messwerte("n_"), "n_"), jahr, OPT, HAUS["wr_kw"], kwp, HAUS["pv_kw"], NACHBAR["pv_kw"])
+    te["csv"] = csv_stand("n_")
+    ERG["teilen"] = te
+    ERG["speicher"] = sp
+    ERG["gerechnet"] = time.time()
+
+
+def csv_stand(vor=""):
+    aus = {}
+    with DB_LOCK:
+        for k in ("bezug", "einsp"):
+            a, b, n = DB.execute(f"SELECT min(t),max(t),count(*) FROM {vor}netz WHERE {k} IS NOT NULL").fetchone()
+            aus[k] = {"von": a, "bis": b, "tage": round(n / 96)} if n else None
+    return aus
+
+
+def melden():
+    """Ergebnisse als Sensoren in Home Assistant, damit das Energie Cockpit sie zeigen kann."""
+    a, sp, pr = ERG["analyse"], ERG["speicher"], ERG["prognose"]
+    def s(name, wert, titel, icon, **attr):
+        if wert is None:
+            return
+        ha(f"/states/sensor.energie_berater_{OPT['haus'][1:]}_{name}", {"state": str(wert)[:250], "attributes": {"friendly_name": titel, "icon": icon, **attr}})
+    leist = {"unit_of_measurement": "kW", "device_class": "power"}
+    tipps = a.get("tipps") or []
+    s("tipp", tipps[0]["titel"] if tipps else "Sammelt noch Daten", "Energie-Tipp", "mdi:lightbulb-on-outline", text=tipps[0]["text"] if tipps else "")
+    s("grundlast", a.get("grundlast"), "Dauerverbrauch", "mdi:sleep", unit_of_measurement="W", device_class="power")
+    if a.get("spitze"):
+        s("monatsspitze", a["spitze"]["kw"], "Monatsspitze", "mdi:chart-bell-curve", **leist)
+    if pr:
+        p = pr[0]
+        s("beste_zeit", f"{p['name']} {p['von']}–{p['bis']} Uhr" if p["von"] is not None else f"{p['name']} kein Überschuss", "Beste Zeit für Geräte", "mdi:clock-check-outline")
+    if sp.get("status") in ("jahr", "schaetz"):
+        t = f"{rechnen.komma(sp['best'])} kWh" if sp["lohnt"] else "Derzeit keiner"
+        if sp["status"] == "schaetz":
+            t += " (vorläufig)"
+    else:
+        t = f"Rechnet noch ({len(sp.get('monate', []))} von 12 Monaten)"
+    s("speicher", t, "Speicher-Empfehlung", "mdi:home-battery-outline")
+
+
+def rechenwerk():
+    n = 0
+    while True:
+        try:
+            umsehen()
+            if n % 96 == 0:           # beim Start und einmal am Tag
+                try:
+                    for ent in [*SENS.values(), *NSENS.values()]:
+                        zustand(ent)  # Einheiten lernen
+                except Exception:
+                    pass
+                nachladen(SENS)
+                if NSENS:
+                    nachladen(dict(NSENS), "n_")
+            rechne()
+        except Exception:
+            traceback.print_exc()
+        for _ in range(3):            # alle 5 Minuten melden, alle 15 Minuten rechnen
+            try:
+                melden()
+            except Exception as e:
+                print("Sensoren melden:", e)
+            if RECHNEN.wait(300):
+                RECHNEN.clear()
+                break
+        else:
+            n += 1
+
+
+# ------------------------------------------------------------ Webseite
+def vergleich(werte, spalte, vor):
+    """Passt die Datei zu diesem Haus? Tagessummen mit der eigenen Messung vergleichen."""
+    m = {x["t"]: x[spalte] for x in messwerte(vor)}
+    g = [(werte[t], m[t]) for t in werte if t in m]
+    if len(g) < 96 * 3:
+        return ""
+    a, b = sum(x for x, _ in g), sum(x for _, x in g)
+    if abs(a - b) > 0.35 * max(a, b) and abs(a - b) > 5:
+        return f"Achtung: In denselben {round(len(g) / 96)} Tagen stehen in der Datei {round(a)} kWh, gemessen wurden {round(b)} kWh. Ist das die Datei vom richtigen Haus?"
+    return ""
+
+
+class Seite(BaseHTTPRequestHandler):
+    server_version = "EnergieBerater"
+    sys_version = ""
+
+    def log_message(self, *a):
+        pass
+
+    def antwort(self, code, body, typ="application/json; charset=utf-8"):
+        if not isinstance(body, bytes):
+            body = json.dumps(body, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", typ)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def darf(self):
+        if self.client_address[0] in ERLAUBT:
+            return True
+        self.antwort(403, {"fehler": "Nur über Home Assistant erreichbar"})
+        return False
+
+    def do_GET(self):
+        if not self.darf():
+            return
+        pfad = urllib.parse.urlparse(self.path).path.rstrip("/")
+        if pfad in ("", "/index.html"):
+            with open(WWW, "rb") as f:
+                return self.antwort(200, f.read(), "text/html; charset=utf-8")
+        if pfad == "/api/daten":
+            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "live": LIVE, "jetzt": time.time(), **ERG,
+                                      "opt": {k: OPT[k] for k in STANDARD}, "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
+                                      "nachricht": {**NACHRICHT, "handys": HANDYS}, "dach": dach()[0], "dach_eigen": dach()[1]})
+        self.antwort(404, {"fehler": "Nicht gefunden"})
+
+    def do_POST(self):
+        if not self.darf():
+            return
+        u = urllib.parse.urlparse(self.path)
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 20_000_000:
+            self.close_connection = True
+            return self.antwort(413, {"fehler": "Die Datei ist zu groß."})
+        roh = self.rfile.read(n)
+        if u.path == "/api/csv":
+            q = urllib.parse.parse_qs(u.query)
+            art, vor = q.get("art", [""])[0], "n_" if q.get("haus") == ["nachbar"] else ""
+            if art not in ("bezug", "einsp"):
+                return self.antwort(400, {"fehler": "Art fehlt"})
+            try:
+                w = rechnen.csv_lesen(roh, art)
+            except ValueError as e:
+                return self.antwort(400, {"fehler": str(e)})
+            with DB_LOCK, DB:
+                DB.executemany(f"INSERT INTO {vor}netz(t,{art}) VALUES(?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}", list(w.items()))
+            RECHNEN.set()
+            return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "warnung": vergleich(w, art, vor)})
+        if u.path == "/api/dach":
+            try:
+                d = rechnen.dach_pruefen(json.loads(roh.decode()))
+            except ValueError as e:
+                return self.antwort(400, {"fehler": str(e) if "Fläche" in str(e) else "Eingabe unlesbar"})
+            datei_schreiben("dach.json", d)
+            RECHNEN.set()
+            return self.antwort(200, {"ok": True})
+        if u.path == "/api/nachricht":
+            try:
+                NACHRICHT.update(melder.pruefen(json.loads(roh.decode())))
+            except ValueError as e:
+                return self.antwort(400, {"fehler": "Eingabe unlesbar" if isinstance(e, (json.JSONDecodeError, UnicodeDecodeError)) else str(e)})
+            datei_schreiben("nachricht.json", NACHRICHT)
+            return self.antwort(200, {"ok": True})
+        if u.path == "/api/nachricht/test":
+            n = senden("Energie-Berater", "Die Nachrichten funktionieren.", "test")
+            if n < len(NACHRICHT["geraete"]) or not n:
+                return self.antwort(400, {"fehler": "Nicht angekommen. Ist ein Handy gewählt und gespeichert?" if not n else "Nicht alle Handys sind erreichbar."})
+            return self.antwort(200, {"ok": True})
+        if u.path == "/api/csv/loeschen":
+            with DB_LOCK, DB:
+                DB.execute("DELETE FROM n_netz" if u.query == "haus=nachbar" else "DELETE FROM netz")
+            RECHNEN.set()
+            return self.antwort(200, {"ok": True})
+        self.antwort(404, {"fehler": "Nicht gefunden"})
+
+
+if __name__ == "__main__":
+    print(f"Energie-Berater für {HAUS['name']}:", ", ".join(SENS.values()))
+    threading.Thread(target=mitmessen, daemon=True).start()
+    threading.Thread(target=rechenwerk, daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("EB_PORT", 8099))), Seite).serve_forever()

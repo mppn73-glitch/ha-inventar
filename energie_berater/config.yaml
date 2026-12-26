@@ -1,0 +1,41 @@
+name: "Energie-Berater"
+version: "1.0.0"
+slug: energie_berater
+description: "Rechnet laufend mit: Strom sparen, beste Zeit für Geräte, welcher Speicher sich lohnt"
+url: "https://github.com/mppn73-glitch/ha-inventar"
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:lightbulb-on-outline
+panel_title: "Energie-Berater"
+panel_admin: false
+homeassistant_api: true
+options:
+  haus: "H51"
+  strompreis_cent: 28.0
+  einspeisung_cent: 5.0
+  energie_cent: 15.0
+  montage_euro: 1500
+  foerderung_euro: 0
+  speicher_preis_pro_kwh: 0
+  wetter_prognose: true
+schema:
+  haus: list(H51|H27)
+  strompreis_cent: float(1,100)
+  einspeisung_cent: float(0,100)
+  energie_cent: float(0,100)
+  montage_euro: int(0,20000)
+  foerderung_euro: int(0,20000)
+  speicher_preis_pro_kwh: int(0,3000)
+  wetter_prognose: bool
+  sensor_zaehler: str?
+  sensor_pv_1: str?
+  sensor_pv_2: str?
+  sensor_auto: str?
+  sensor_nachbar: str?
+  sensor_nachbar_pv: str?
