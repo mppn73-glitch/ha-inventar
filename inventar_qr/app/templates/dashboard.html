@@ -51,6 +51,7 @@ tr.row{cursor:pointer}
       <input type="file" name="etikett" accept="image/*" capture="environment" style="position:absolute;inset:0;opacity:0" onchange="if(this.files.length){document.getElementById('scanHinweis').style.display='block';this.form.submit();}">
     </label>
   </form>
+  <a class="btn big" href="{{ base }}/foto_suche" style="border-color:var(--cyan-d)">🔎 Rechnung zum Foto finden</a>
   <a class="btn" href="{{ base }}/export.csv">⇩ CSV-Export</a>
   <button class="btn" id="liveBtn" type="button" onclick="liveUmschalten()">📺 Live-Anzeige: …</button>
   <a class="btn primary big" href="{{ base }}/neu">＋ Neuer Kauf erfassen</a>

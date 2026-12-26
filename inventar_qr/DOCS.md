@@ -26,6 +26,8 @@ Beim Fotografieren der Rechnung liest die App sie selbst, komplett lokal ohne Cl
   (alle bekommen dieselbe Rechnung).
 - **Lebensmittel und Getränke** werden erkannt, aber nicht automatisch angehakt.
 - **Was ist das?** Die KI schreibt zu jedem Artikel einen kurzen Satz (ohne Internetsuche, kann sich irren). Die Suche findet Geräte auch darüber.
+- **Rechnung zum Foto finden** (Startseite): Teil fotografieren, die KI sucht das passende Gerät samt Rechnung im Bestand.
+  Foto und Geräteliste (Name, Beschreibung, Kategorie, Seriennummer) gehen dafür an den KI-Anbieter.
 - **Doppelte Käufe:** Gibt es schon ein Gerät mit gleichem Händler, Datum und Preis, warnt die App vor dem Speichern.
 Tipp: Rechnung flach hinlegen, gutes Licht, ganzes Papier im Bild.
 

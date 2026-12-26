@@ -64,7 +64,7 @@ label{display:block;font:700 11px var(--mono);letter-spacing:.1em;text-transform
 <main>
 {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}{% endwith %}
 {% block content %}{% endblock %}
-<div class="foot">INVENTAR-QR v1.8.4 · DATEN LOKAL GESPEICHERT</div>
+<div class="foot">INVENTAR-QR v1.8.5 · DATEN LOKAL GESPEICHERT</div>
 </main>
 <!-- Eingebaute Kamera (v1.6): ersetzt die Kamera-App, wenn die Seite über https läuft -->
 <style>
@@ -96,7 +96,7 @@ label{display:block;font:700 11px var(--mono);letter-spacing:.1em;text-transform
   async function start(inp){
     ziel=inp; const qr=inp.name==='etikett';
     box.classList.add('an'); box.classList.toggle('qr',qr);
-    txt.textContent=qr?'QR-ETIKETT IN DEN RAHMEN HALTEN':'RECHNUNG IN DEN RAHMEN · AUSLÖSEN';
+    txt.textContent=qr?'QR-ETIKETT IN DEN RAHMEN HALTEN':inp.name==='beleg'?'RECHNUNG IN DEN RAHMEN · AUSLÖSEN':'TEIL IN DEN RAHMEN · AUSLÖSEN';
     try{
       strom=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}}});
     }catch(e){ stop(); alert('Kamera nicht erlaubt. Bitte der Home-Assistant-App den Kamera-Zugriff erlauben (Android-Einstellungen → Apps → Home Assistant → Berechtigungen → Kamera).'); return; }
