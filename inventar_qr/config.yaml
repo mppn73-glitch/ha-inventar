@@ -1,6 +1,7 @@
 name: "Inventar & Garantie"
-version: "1.8.7"
+version: "1.8.8"
 slug: inventar_qr
+image: "ghcr.io/mppn73-glitch/{arch}-inventar_qr"
 description: "Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick"
 arch:
   - amd64
