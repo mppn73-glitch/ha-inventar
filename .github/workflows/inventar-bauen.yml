@@ -64,3 +64,19 @@ jobs:
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker push "${IMAGE}:${VERSION}"
           docker push "${IMAGE}:latest"
+
+  # Laedt das Paket ohne Anmeldung, so wie Home Assistant es tut.
+  # Schlaegt das fehl, ist das Paket bei GitHub noch nicht auf "Public" gestellt.
+  oeffentlich:
+    needs: bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ohne Anmeldung abrufen
+        run: |
+          VERSION=$(sed -n 's/^version: *"\(.*\)"/\1/p' inventar_qr/config.yaml)
+          for ARCH in amd64 aarch64; do
+            docker manifest inspect "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${ARCH}-inventar_qr:${VERSION}" > /dev/null
+            echo "${ARCH} ${VERSION}: oeffentlich abrufbar"
+          done
