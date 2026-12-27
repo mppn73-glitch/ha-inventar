@@ -696,6 +696,34 @@ def auto_plan(stand, preise, prog, plan=None, ant=None, jetzt=0):
     return aus
 
 
+def anstecken(steckt, netz, auto_kw, preise, prog, ant, jetzt):
+    """Für ein Auto ohne Akkustand: Lohnt es sich jetzt anzustecken, und wenn nicht, wann?"""
+    m = lokal(jetzt).month
+    eeg = (ant or {}).get("einsp") or {}
+    e = eeg.get(m, eeg.get(0, 0.0))
+    aus = {"steckt": steckt, "sonne": round((1 - e) * preise["monate"][m - 1] + e * preise["eeg_ein"], 1), "netz": preise["haupt"], "tage": []}
+    for p in prog or []:
+        l = p.get("laden", [])
+        if sum(u for _, u in l) >= 2:
+            aus["tage"].append({"name": p["name"], "von": l[0][0], "bis": l[-1][0] + 1, "kwh": round(sum(u for _, u in l))})
+    t = aus["tage"][0] if aus["tage"] else None
+    wann = f"{t['name']} von {t['von']} bis {t['bis']} Uhr sind etwa {t['kwh']} kWh Sonne übrig." if t else \
+        ("Heute und morgen bleibt voraussichtlich wenig Sonne übrig." if prog else "")
+    viel = netz is not None and netz >= LADE_MIN
+    if auto_kw is not None and auto_kw > 0.1:
+        sonne = netz is not None and netz > -0.3
+        aus.update(art="laedt", titel=f"Lädt mit {komma(auto_kw)} kW", text="Mit eigenem Sonnenstrom." if sonne else "Dabei kommt auch Strom aus dem Netz.")
+    elif steckt is False:
+        aus.update(art="jetzt" if viel else "bitte", titel="Jetzt anstecken" if viel else "Bitte anstecken",
+                   text=(f"{komma(netz)} kW Sonnenstrom sind gerade übrig." if viel else
+                         "Am besten immer, wenn das Auto daheim steht. Es lädt von selbst, sobald Sonne übrig ist. " + wann).strip())
+    elif steckt:
+        aus.update(art="gut", titel="Angesteckt, passt", text=("Sonne ist übrig. Wenn es nicht voll ist, lädt es gleich." if viel else "Es lädt von selbst, sobald genug Sonne übrig ist. " + wann).strip())
+    else:
+        aus.update(art="offen", titel="Wallbox meldet sich nicht", text=wann)
+    return aus
+
+
 # ------------------------------------------------------------ Prognose
 def prognose(daten, strahlung, jetzt):
     """strahlung: {t der vollen Stunde (Beginn): W/m²}, Vergangenheit und Zukunft.

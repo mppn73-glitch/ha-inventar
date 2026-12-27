@@ -8,7 +8,7 @@ beste Zeit für Geräte, Spartipps und welcher Speicher sich lohnt. Die App scha
 2. **Speichern**, dann **Starten**.
 3. **In Seitenleiste anzeigen** einschalten.
 4. In der App unter **Einstellen → Dein Dach** je Fläche Leistung (kWp), Himmelsrichtung (Kompass: 90 Ost, 180 Süd, 270 West)
-   und Neigung eintragen. Ohne Eingabe gilt Süden mit 30°, 12 kWp in Haus 51 und 20 kWp in Haus 27.
+   und Neigung eintragen. Ohne Eingabe gilt Süden mit 30°, 12 kWp in Haus 51 und 22 kWp in Haus 27.
 5. Unter **Einstellen → Deine Preise** alles mit der Rechnung vergleichen und speichern.
 6. Unter **Einstellen** die Viertelstundenwerte von Netz NÖ laden (Verbrauch und Einspeisung, je ein Jahr).
 
@@ -41,6 +41,8 @@ Die App vergleicht dann Sonne daheim (was der Verkauf
 bringen würde), Netz daheim und Laden in der Arbeit und sagt, wo du am billigsten lädst. Sonnenstunden, in denen das Auto
 in der Arbeit steht, zählen nicht. Preis der Arbeit unter **Preise und Auto**, 0 schaltet ihn aus.
 Das Auto meldet sich nur ab und zu, die Uhrzeit steht dabei. Laden schaltet die App nicht.
+
+In Haus 27 gibt es keinen Akkustand vom Auto und keine Schichten. Dort erinnert die Karte **Auto laden** daran, das Auto daheim immer anzustecken. Im Modus Sonne lädt es dann von selbst.
 
 ## Schichten im Kalender
 In Home Assistant die Integration **Remote calendar** hinzufügen, die Adresse steht unter **Einstellen → Dein Schichtrhythmus**.

@@ -29,12 +29,12 @@ HAEUSER = {
             "zaehler": "sensor.haus_51_stromzahler_wirkleistung",
             "pv_1": "sensor.haus_51_wechselrichter_wirkleistung", "pv_2": "sensor.wechselrichter_wirkleistung_2",
             "auto": "sensor.goe_344168_nrg_11",
-            "akku": "sensor.mg_zs_ev_state_of_charge", "reichweite": "sensor.mg_zs_ev_electric_range", "nachbar": "H27", "zaehler_ende": "haus_51_stromzahler_wirkleistung", "pv_ende": "pv_51"},
-    "H27": {"name": "Haus 27", "wr_kw": 10.0, "pv_kw": 20.0,
+            "akku": "sensor.mg_zs_ev_state_of_charge", "reichweite": "sensor.mg_zs_ev_electric_range", "schicht": True, "steckt": "binary_sensor.goe_344168_car_0", "nachbar": "H27", "zaehler_ende": "haus_51_stromzahler_wirkleistung", "pv_ende": "pv_51"},
+    "H27": {"name": "Haus 27", "wr_kw": 10.0, "pv_kw": 22.0,
             "zaehler": "sensor.haus_27_stromzahler_haus_27_wirkleistung",
             "pv_1": "sensor.haus_27_wechselrichter_rechts_wirkleistung", "pv_2": "sensor.wechselrichter_wirkleistung_3",
             "auto": "sensor.goe_348231_nrg_11",
-            "akku": "", "reichweite": "", "nachbar": "H51", "zaehler_ende": "haus_27_stromzahler_haus_27_wirkleistung", "pv_ende": "pv_27"},
+            "akku": "", "reichweite": "", "schicht": False, "steckt": "binary_sensor.goe_348231_car_0", "nachbar": "H51", "zaehler_ende": "haus_27_stromzahler_haus_27_wirkleistung", "pv_ende": "pv_27"},
 }
 STANDARD = {"haus": "H51", "wetter_prognose": True}
 
@@ -145,6 +145,15 @@ def zustand(ent):
     return kw(s.get("state"), ent), True
 
 
+def steckt():
+    """Ist das Auto angesteckt? None, wenn die Wallbox es gerade nicht sagt."""
+    try:
+        return {"on": True, "off": False}.get(ha("/states/" + HAUS["steckt"], timeout=8).get("state"))
+    except (urllib.error.URLError, ValueError, OSError):
+        pass
+    return None
+
+
 SONNE = {"nacht": False, "t": 0}
 
 
@@ -206,7 +215,7 @@ class Sammler:
         return aus
 
 
-LIVE = {"t": 0, "fehlt": [], "fehler": "", "netz": None, "pv": None, "auto": None, "nachbar": None}
+LIVE = {"t": 0, "fehlt": [], "fehler": "", "netz": None, "pv": None, "auto": None, "nachbar": None, "steckt": None}
 
 
 def datei_lesen(name, sonst):
@@ -269,13 +278,14 @@ def mitmessen():
             pv = pv_aus(w, nacht())
             LIVE.update(t=jetzt, fehlt=fehlt, fehler="", netz=w["zaehler"], pv=pv, auto=w["auto"])
             nw = {k: zustand(e)[0] for k, e in dict(NSENS).items()}
+            LIVE["steckt"] = steckt()
             LIVE["nachbar"] = nw.get("zaehler")
             if vor and jetzt - vor <= 45:
                 s.dazu(vor, jetzt, w["zaehler"], pv, w["auto"])
                 if nw:
                     ns.dazu(vor, jetzt, nw.get("zaehler"), pv_aus(nw, False), None)
             if NACHRICHT["geraete"]:
-                m = MELDER.pruefe(vor or 0, jetzt, w["zaehler"], w["auto"], NACHRICHT)
+                m = MELDER.pruefe(vor or 0, jetzt, w["zaehler"], w["auto"], NACHRICHT, None if HAUS["schicht"] else LIVE["steckt"])
                 if m:
                     datei_schreiben("gemeldet.json", MELDER.stand)
                     threading.Thread(target=senden, args=(m[1], m[2], m[0]), daemon=True).start()
@@ -578,7 +588,8 @@ class Seite(BaseHTTPRequestHandler):
             return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "live": LIVE, "jetzt": time.time(), **ERG,
                                       "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
                                       "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], schichtplan(), ANTEILE, time.time())},
-                                      "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "host": os.environ.get("HOSTNAME", ""),
+                                      "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "hat_schicht": HAUS["schicht"], "hat_akku": bool(HAUS["akku"]),
+                                      "anstecken": None if HAUS["akku"] else rechnen.anstecken(LIVE["steckt"], LIVE["netz"], LIVE["auto"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], ANTEILE, time.time()), "host": os.environ.get("HOSTNAME", ""),
                                       "dach": dach()[0], "dach_eigen": dach()[1]})
         self.antwort(404, {"fehler": "Nicht gefunden"})
 

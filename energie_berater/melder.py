@@ -38,7 +38,7 @@ class Melder:
         tag, s = str(lokal(t).date()), self.stand.get(art, {})
         self.stand[art] = {"tag": tag, "n": (s.get("n", 0) if s.get("tag") == tag else 0) + 1, "t": t}
 
-    def pruefe(self, von, t, netz, auto, opt):
+    def pruefe(self, von, t, netz, auto, opt, steckt=None):
         """netz in kW, plus = Einspeisung. Liefert (art, titel, text) oder None."""
         if netz is None or not 0 < t - von <= 45:
             self.verlauf.clear()
@@ -72,5 +72,6 @@ class Melder:
             m = mittel(600)
             if m >= opt["ab_kw"] and min(n for _, n, _ in self.verlauf) >= opt["ab_kw"] / 2 and self._darf("ueberschuss", t, 2, 3 * 3600):
                 self._merken("ueberschuss", t)
-                return ("ueberschuss", f"{komma(m)} kW Sonnenstrom übrig", "Jetzt Waschmaschine, Trockner oder Geschirrspüler einschalten.")
+                return ("ueberschuss", f"{komma(m)} kW Sonnenstrom übrig", ("Bitte das Auto anstecken, dann lädt es mit Sonne." if steckt is False and m >= 1.4 else
+                                                                                   "Jetzt Waschmaschine, Trockner oder Geschirrspüler einschalten."))
         return None
