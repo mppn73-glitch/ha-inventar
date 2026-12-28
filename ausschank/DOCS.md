@@ -2,6 +2,7 @@
 
 1. **Karte und Preise**: Preise eintragen.
 2. **Ausschenken**: bei jeder Ausgabe einmal antippen.
+   Will jemand extra aufgeschrieben werden: oben **+ Person** oder den Namen antippen, dann das Getränk. Nach 30 Sekunden Pause springt es auf „Ohne Namen“ zurück.
 3. **Kassieren**: am Abend antippen, was die Person gehabt hat, dann Kassieren und Bezahlt. Oben steht, wie viel noch offen ist.
 4. **Rest ausbuchen**: setzt alles, was übrig bleibt, auf 0. Der Verlauf zeigt, was gefehlt hat.
 

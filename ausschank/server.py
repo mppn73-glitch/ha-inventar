@@ -28,6 +28,14 @@ with DB:
         for n, (i, name, symbol, farbe) in enumerate(KARTE, 1):
             DB.execute("insert into dok values('artikel', ?, ?)", (i, json.dumps(
                 {"name": name, "symbol": symbol, "farbe": farbe, "sort": n, "preis": None, "aktiv": True})))
+    if DB.execute("pragma user_version").fetchone()[0] < 1:  # 1.1.0: Schichtfleisch dazu, auch bei bestehender Karte
+        karte = [json.loads(t) for (t,) in DB.execute("select inhalt from dok where samml = 'artikel'")]
+        if not any(a["name"].strip().lower() == "schichtfleisch" and a.get("aktiv", True) for a in karte):
+            DB.execute("insert or ignore into dok values('artikel', 'schichtfleisch', ?)", (json.dumps(
+                {"name": "Schichtfleisch", "symbol": "teller", "farbe": "#2f5d62", "preis": None, "aktiv": True,
+                 "sort": max([a.get("sort") or 0 for a in karte], default=0) + 1}),))
+            DB.execute("update stand set rev = (select max(rev) from stand) + 1 where samml = 'artikel'")
+        DB.execute("pragma user_version = 1")
 
 
 def rev():

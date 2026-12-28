@@ -41,6 +41,8 @@ main{flex:1;min-height:0;display:flex}main>section{flex:1;overflow-y:auto;paddin
 .deckel li{display:flex;align-items:center;gap:8px;min-height:46px}
 .deckel li .str{flex:1;display:flex;flex-wrap:wrap;gap:2px 7px}.deckel svg{height:24px;display:block}
 .deckel li button{background:none;border-color:#b98f3c;color:inherit;width:46px;padding:0;font-size:24px;line-height:1}
+.leute{display:flex;gap:8px;overflow-x:auto;padding:3px;flex:none}.leute button{flex:none;min-height:52px;white-space:nowrap;font-size:19px}
+.leute [aria-pressed=true]{background:var(--go);color:var(--goink);border-color:transparent}.deckel.person{background:#ffc93c;border-color:#6d1429}
 .tasten{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
 .tasten button{min-height:148px;border:0;border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 8px;font-size:22px;line-height:1.1;transition:transform .08s}
 .tasten button:active{transform:scale(.95)}.tasten button.hell{color:#260c13}.tasten svg{height:64px}.tasten small{font-size:16px;font-weight:600}
@@ -51,7 +53,7 @@ main{flex:1;min-height:0;display:flex}main>section{flex:1;overflow-y:auto;paddin
 @media(max-width:620px){.tasten{grid-template-columns:repeat(2,minmax(0,1fr))}.tasten button{min-height:118px}.tasten svg{height:46px}header h1{display:none}nav button{padding:6px 8px}main>section{padding:12px}}
 </style>
 <section id="schank">
-<div class="theke"><div class="deckel" id="deckel"></div><div class="tasten" id="tasten"></div></div>
+<div class="theke"><div class="leute" id="leute"></div><div class="deckel" id="deckel"></div><div class="tasten" id="tasten"></div></div>
 </section>
 <style>
 .reihe{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.reihe>:first-child{flex:1;overflow-wrap:anywhere}
@@ -65,12 +67,13 @@ dialog form{display:grid;gap:14px}.zwei{display:flex;gap:10px;flex-wrap:wrap}.zw
 #undo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#260c13;color:#fff;border:1px solid #ffc93c;border-radius:12px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;max-width:94vw}
 #undo{width:max-content}#undo button{flex:none;background:#ffc93c;color:#260c13;border:0}
 </style>
-<section id="zahlen" hidden><div class="theke"><div class="stand" id="stand"></div><div class="deckel" id="korb"></div><div class="tasten" id="ztasten"></div></div></section>
+<section id="zahlen" hidden><div class="theke"><div class="stand" id="stand"></div><div class="leute" id="zleute"></div><div class="deckel" id="korb"></div><div class="tasten" id="ztasten"></div></div></section>
 <section id="verlauf" hidden><div class="breit" id="vinhalt"></div></section>
 <section id="karte" hidden><div class="breit"><div class="kpf"><div><h2>Karte und Preise</h2><p class="mute">Änderungen werden sofort gespeichert. Ein neuer Preis gilt für alles, was noch offen ist.</p></div><button class="go" id="artneu">Neuer Artikel</button></div><div id="kliste"></div></div></section>
 </main>
 <div id="undo" hidden><span id="utext" role="status"></span><button id="uknopf">Rückgängig</button></div>
-<dialog id="dzahl"><form id="fzahl"><h2>Kassieren</h2><div id="zpos"></div><div class="reihe"><b>Summe</b><span class="gross num" id="zsumme"></span></div><label>Gegeben (freiwillig)<input id="zgeg" inputmode="decimal" autocomplete="off" placeholder="z. B. 50"></label><p id="zrueck" role="status"></p><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="zok">Bezahlt</button></div></form></dialog>
+<dialog id="dgast"><form id="fgast"><h2>Person anlegen</h2><label>Name<input id="gname" maxlength="40" autocomplete="off" autocapitalize="words" required></label><p id="gfehler" class="mute" role="status"></p><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go">Anlegen</button></div></form></dialog>
+<dialog id="dzahl"><form id="fzahl"><h2 id="zname"></h2><div id="zpos"></div><div class="reihe"><b>Summe</b><span class="gross num" id="zsumme"></span></div><label>Gegeben (freiwillig)<input id="zgeg" inputmode="decimal" autocomplete="off" placeholder="z. B. 50"></label><p id="zrueck" role="status"></p><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="zok">Bezahlt</button></div></form></dialog>
 <dialog id="dfrage"><form id="ffrage"><h2 id="ftext"></h2><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="fok"></button></div></form></dialog>
 <script src="speicher.js"></script>
 <script>
@@ -86,9 +89,9 @@ const abend=iso=>{const d=new Date(iso);d.setHours(d.getHours()-6);return d.toLo
 // data = letzter Stand, dirty = noch nicht gespeicherte Änderungen (null = löschen)
 let S={artikel:{},konten:{},zahlungen:{}},dirty={},mirror=false;
 const ready={artikel:false,konten:false,zahlungen:false};
-let view='schank',korb={},late=false,db=null,blocked='',undoFn=null,undoT=0,frageFn=null;
-try{const m=JSON.parse(localStorage.getItem(LS));if(m?.S){S={...S,...m.S};dirty=m.dirty||{};korb=m.korb||{};mirror=true}}catch{}
-const keep=()=>{try{localStorage.setItem(LS,JSON.stringify({S,dirty,korb}));return true}catch{return false}};
+let view='schank',korb={},sel=POOL,zsel=POOL,selT=0,late=false,db=null,blocked='',undoFn=null,undoT=0,frageFn=null;
+try{const m=JSON.parse(localStorage.getItem(LS));if(m?.S){S={...S,...m.S};dirty=m.dirty||{};korb=m.korb||{};zsel=m.zsel||POOL;mirror=true}}catch{}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify({S,dirty,korb,zsel}));return true}catch{return false}};
 const darf=()=>!blocked&&(ready.artikel&&ready.konten||late&&mirror);
 
 function put(col,id,body){
@@ -118,7 +121,12 @@ function stat(){
 }
 
 const artikel=()=>Object.entries(S.artikel).filter(([,a])=>a.aktiv!==false).sort((a,b)=>(a[1].sort??999)-(b[1].sort??999)||a[1].name.localeCompare(b[1].name,'de'));
-const pool=()=>S.konten[POOL]?.strich||{};
+const pool=(k=POOL)=>S.konten[k]?.strich||{};
+const leute=()=>Object.entries(S.konten).filter(([i])=>i!==POOL).sort((a,b)=>a[1].name.localeCompare(b[1].name,'de'));
+const wer=k=>k===POOL?'Ohne Namen':S.konten[k]?.name??'';
+const alles=()=>{const s={};for(const k of Object.values(S.konten))for(const[i,n]of Object.entries(k.strich||{}))s[i]=(s[i]||0)+n;return s};
+// Bei einer Person zählt zuerst ihr eigener Deckel, dann das ohne Namen
+const da=i=>(pool(zsel)[i]||0)+(zsel===POOL?0:pool()[i]||0);
 const posten=s=>Object.entries(s||{}).filter(([,n])=>n>0).map(([id,n])=>({id,n,name:S.artikel[id]?.name??'Gelöschter Artikel',preis:S.artikel[id]?.preis??null})).sort((a,b)=>(S.artikel[a.id]?.sort??999)-(S.artikel[b.id]?.sort??999));
 const stueck=p=>p.reduce((s,x)=>s+x.n,0);
 const summe=p=>p.reduce((s,x)=>s+x.n*(x.preis??0),0);
@@ -129,8 +137,9 @@ const bilder={
  krug:'<path d="M44 24h7a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-7" fill="none" stroke="#fff" stroke-width="5"/><path d="M12 16h34v42a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#ffb000"/><path d="M20 30v24M29 30v24M38 30v24" stroke="#c97a00" stroke-width="4"/><path d="M10 20a8 8 0 0 1 8-12 10 10 0 0 1 18-2 9 9 0 0 1 12 14c-4 6-9 2-12 4s-6 3-10 0-14 4-16-4z" fill="#fff"/>',
  tasse:'<path d="M46 30h5a7 7 0 0 1 0 16h-6" fill="none" stroke="#fff" stroke-width="5"/><path d="M10 25h37v17a14 14 0 0 1-14 14h-9a14 14 0 0 1-14-14z" fill="#fff"/><path d="M12 25h33v5H12z" fill="#000" fill-opacity=".45"/><path d="M22 18c-4-5 4-7 0-13M34 18c-4-5 4-7 0-13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
  glas:'<path d="M36 4 32 24" stroke="#fff" stroke-width="4"/><path d="M14 12h36l-5 46a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#fff" fill-opacity=".35"/><path d="M16 26h32l-3 32a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#fff" fill-opacity=".9"/><path d="M23 32h9v9h-9zM33 42h9v9h-9z" fill="#000" fill-opacity=".2"/>',
+ teller:'<circle cx="32" cy="36" r="25" fill="#fff"/><circle cx="32" cy="36" r="18" fill="#000" fill-opacity=".12"/><path d="M19 34c0-8 7-11 14-10s13 5 12 12-7 10-14 10-12-4-12-12z" fill="#8c3b1e"/><path d="M23 32q10-7 19 1M22 38q11-7 21 1" fill="none" stroke="#f0b27a" stroke-width="3" stroke-linecap="round"/>',
  kuchen:'<path d="M6 30 46 12c8 4 12 10 12 18z" fill="#fff"/><path d="M6 30h52v24H6z" fill="#f0c27b"/><path d="M6 38h52v6H6z" fill="#fff"/><path d="M6 30h52v4H6z" fill="#000" fill-opacity=".15"/><circle cx="42" cy="13" r="6" fill="#d3122f"/>'};
-const symNamen={flasche:'Flasche',krug:'Bierkrug',tasse:'Tasse',glas:'Glas',kuchen:'Kuchen'};
+const symNamen={flasche:'Flasche',krug:'Bierkrug',tasse:'Tasse',glas:'Glas',kuchen:'Kuchen',teller:'Teller'};
 const bild=s=>`<svg viewBox="0 0 64 64" aria-hidden="true">${bilder[s]||bilder.glas}</svg>`;
 const farbe=f=>/^#[0-9a-f]{6}$/i.test(f)?f:'#7a2a3a';
 const hell=f=>{const n=parseInt(farbe(f).slice(1),16);return ((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150};
@@ -140,16 +149,24 @@ const striche=n=>{let h='';for(let r=Math.min(n,40);r>0;r-=5){const k=Math.min(r
 const zeilen=p=>`<ul>${p.map(q=>`<li><span>${q.n}× ${esc(q.name)}</span><span class="str">${striche(q.n)}</span><button data-weg="${esc(q.id)}" aria-label="Ein ${esc(q.name)} weniger">−</button></li>`).join('')}</ul>`;
 const taste=(i,t,zahl,kl)=>`<button ${darf()?'':'disabled'} data-a="${esc(i)}" class="${hell(t.farbe)?'hell':''} ${kl}" style="background:${farbe(t.farbe)}">${zahl}${bild(t.symbol)}<span>${esc(t.name)}</span><small>${t.preis==null?'Preis fehlt':eur(t.preis)}</small></button>`;
 const leer=()=>ready.artikel?'<p>Die Karte ist leer. Lege unter „Karte und Preise“ einen Artikel an.</p>':'<p>Karte wird geladen …</p>';
+const knopf=(k,s,z)=>{const n=stueck(posten(pool(k)));return `<button data-${z}="${esc(k)}" aria-pressed="${k===s}">${esc(wer(k))}${n&&k!==POOL?` <span class="num">(${n})</span>`:''}</button>`};
+function reihe(el,html){const x=el.scrollLeft;el.innerHTML=html;el.scrollLeft=x}
 function drawSchank(){
-  const o=pool(),p=posten(o);
-  $('deckel').innerHTML=`<div class="kopf"><span>Ausgegeben und offen</span><span class="num">${stueck(p)} Stück</span></div>`+(p.length?zeilen(p):'<p>Noch nichts ausgegeben. Bei jeder Ausgabe einmal antippen.</p>');
+  if(sel!==POOL&&!S.konten[sel])sel=POOL;
+  const o=pool(sel),p=posten(o),x=sel!==POOL;
+  reihe($('leute'),knopf(POOL,sel,'p')+`<button id="neu" ${darf()?'':'disabled'}>+ Person</button>`+leute().map(([k])=>knopf(k,sel,'p')).join(''));
+  $('deckel').classList.toggle('person',x);
+  $('deckel').innerHTML=`<div class="kopf"><span>${x?'Schreibt auf: '+esc(wer(sel)):'Ohne Namen offen'}</span><span class="num">${stueck(p)} Stück</span></div>`+(p.length?zeilen(p):x?'<p>Noch nichts offen. Antippen, was auf diesen Namen geht.</p><div class="fuss"><button id="pweg">Person entfernen</button></div>':'<p>Noch nichts ausgegeben. Bei jeder Ausgabe einmal antippen.</p>');
   $('tasten').innerHTML=artikel().map(([i,t])=>taste(i,t,o[i]?`<b>${o[i]}</b>`:'','')).join('')||leer();
 }
 function drawZahlen(){
-  const o=pool(),p=posten(o),k=posten(korb),rest=i=>(o[i]||0)-(korb[i]||0);
+  if(zsel!==POOL&&!S.konten[zsel]&&ready.konten){zsel=POOL;korb={}}
+  const x=zsel!==POOL,p=posten(alles()),k=posten(korb),rest=i=>da(i)-(korb[i]||0);
   $('stand').innerHTML=p.length?`<div><span class="gross num">${stueck(p)}</span>Stück noch offen${fehlt(p)?'':', '+eur(summe(p))}</div><button id="abschluss" ${darf()?'':'disabled'}>Rest ausbuchen</button>`:'<div><span class="gross">0</span>Alles abgerechnet, nichts mehr offen.</div>';
-  $('korb').innerHTML=`<div class="kopf"><span>${k.length?'Hat gehabt':'Was hat er gehabt?'}</span><span class="num">${eur(summe(k))}</span></div>`+(k.length?zeilen(k)+(fehlt(k)?'<p>Bitte zuerst unter „Karte und Preise“ die fehlenden Preise eintragen.</p>':'')+`<div class="fuss"><button id="korbleer">Verwerfen</button><button class="ok" id="kassier" ${fehlt(k)||!darf()?'disabled':''}>Kassieren</button></div>`:'<p>Unten antippen, was die Person sagt.</p>');
-  const alle=[...artikel(),...Object.entries(S.artikel).filter(([i,a])=>a.aktiv===false&&(o[i]||korb[i]))];
+  reihe($('zleute'),knopf(POOL,zsel,'zp')+leute().filter(([i])=>i===zsel||posten(pool(i)).length).map(([i])=>knopf(i,zsel,'zp')).join(''));
+  $('korb').classList.toggle('person',x);
+  $('korb').innerHTML=`<div class="kopf"><span>${x?esc(wer(zsel)):k.length?'Hat gehabt':'Was hat er gehabt?'}</span><span class="num">${eur(summe(k))}</span></div>`+(k.length?zeilen(k)+(fehlt(k)?'<p>Bitte zuerst unter „Karte und Preise“ die fehlenden Preise eintragen.</p>':'')+`<div class="fuss"><button id="korbleer">Verwerfen</button><button class="ok" id="kassier" ${fehlt(k)||!darf()?'disabled':''}>Kassieren</button></div>`:'<p>Unten antippen, was die Person sagt.'+(leute().some(([i])=>posten(pool(i)).length)?' Wer aufgeschrieben ist, steht oben mit Namen.':'')+'</p>');
+  const alle=[...artikel(),...Object.entries(S.artikel).filter(([i,a])=>a.aktiv===false&&(da(i)||korb[i]))];
   $('ztasten').innerHTML=alle.map(([i,t])=>taste(i,t,`<b aria-label="noch ${Math.max(0,rest(i))} offen">${Math.max(0,rest(i))}</b>`,rest(i)>0?'':'null')).join('')||leer();
 }
 const zahlungen=()=>Object.entries(S.zahlungen).sort((a,b)=>b[1].zeit.localeCompare(a[1].zeit));
@@ -158,7 +175,7 @@ function drawVerlauf(){
   const mengen=zs=>{const m={};for(const[,z]of zs)for(const q of z.pos)m[q.name]=(m[q.name]||0)+q.n;return Object.entries(m).map(([n,c])=>c+'× '+esc(n)).join(', ')};
   $('vinhalt').innerHTML=`<div class="kpf"><h2>Verlauf</h2>${tage.size&&dl?'<button id="csv">Als Tabelle speichern</button>':''}</div>`+(tage.size?[...tage].map(([t,zs])=>{
     const b=zs.filter(z=>z[1].art!=='rest'),f=zs.filter(z=>z[1].art==='rest');
-    return `<div class="kpf tag"><div><h2>${esc(t)}</h2>${b.length?`<p class="mute">Bezahlt: ${mengen(b)}</p>`:''}${f.length?`<p>Nicht bezahlt: ${mengen(f)}</p>`:''}</div><span class="gross num">${eur(b.reduce((s,z)=>s+z[1].summe,0))}</span></div>`+zs.map(([i,z])=>`<div class="reihe"><div><b>${new Date(z.zeit).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}${z.art==='rest'?' Rest ausgebucht':''}</b><br><span class="mute">${z.pos.map(q=>esc(q.n)+'× '+esc(q.name)).join(', ')}</span></div><b class="num">${z.art==='rest'?'fehlt '+eur(summe(z.pos)):eur(z.summe)}</b><button data-storno="${esc(i)}" ${darf()?'':'disabled'}>Zurückholen</button></div>`).join('')}).join(''):'<p class="mute">Noch nichts kassiert. Jede Zahlung steht dann hier.</p>');
+    return `<div class="kpf tag"><div><h2>${esc(t)}</h2>${b.length?`<p class="mute">Bezahlt: ${mengen(b)}</p>`:''}${f.length?`<p>Nicht bezahlt: ${mengen(f)}</p>`:''}</div><span class="gross num">${eur(b.reduce((s,z)=>s+z[1].summe,0))}</span></div>`+zs.map(([i,z])=>`<div class="reihe"><div><b>${new Date(z.zeit).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}${z.name?' '+esc(z.name):''}${z.art==='rest'?' Rest ausgebucht':''}</b><br><span class="mute">${z.pos.map(q=>esc(q.n)+'× '+esc(q.name)).join(', ')}</span></div><b class="num">${z.art==='rest'?'fehlt '+eur(summe(z.pos)):eur(z.summe)}</b><button data-storno="${esc(i)}" ${darf()?'':'disabled'}>Zurückholen</button></div>`).join('')}).join(''):'<p class="mute">Noch nichts kassiert. Jede Zahlung steht dann hier.</p>');
 }
 function drawKarte(){
   if($('kliste').contains(document.activeElement))return;
@@ -166,41 +183,60 @@ function drawKarte(){
 }
 let dl=null;
 function draw(){({schank:drawSchank,zahlen:drawZahlen,verlauf:drawVerlauf,karte:drawKarte})[view]();stat()}
-function show(v){view=v;for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;draw()}
+function show(v){view=v;if(v==='zahlen'&&zsel!==POOL)korb={...pool(zsel)};for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;draw()}
 function toast(t,fn){$('utext').textContent=t;$('undo').hidden=false;$('uknopf').hidden=!fn;undoFn=fn;clearTimeout(undoT);undoT=setTimeout(()=>$('undo').hidden=true,6000)}
-function setPool(s){for(const i in s)if(!(s[i]>0))delete s[i];put('konten',POOL,{name:'Offen',strich:s})}
-function buche(a,d){if(darf())setPool({...pool(),[a]:(pool()[a]||0)+d})}
+function setPool(s,k=POOL,name){for(const i in s)if(!(s[i]>0))delete s[i];put('konten',k,{name:k===POOL?'Offen':name??wer(k),strich:s})}
+function buche(a,d,k){if(darf()&&(k===POOL||S.konten[k]))setPool({...pool(k),[a]:(pool(k)[a]||0)+d},k)}
 function korbe(a,d){korb={...korb,[a]:(korb[a]||0)+d};if(!(korb[a]>0))delete korb[a];keep();draw()}
+// Nach 30 Sekunden Pause zurück auf „Ohne Namen“, damit nichts beim Falschen landet
+function waehle(k){sel=k;clearTimeout(selT);if(k!==POOL)selT=setTimeout(()=>{sel=POOL;if(view==='schank')draw()},30000);draw()}
+function zwaehle(k){zsel=k;korb=k===POOL?{}:{...pool(k)};keep();draw()}
 function frage(t,ok,fn){$('ftext').textContent=t;$('fok').textContent=ok;frageFn=fn;$('dfrage').showModal()}
 function rueck(){const s=summe(posten(korb)),v=$('zgeg').value.trim(),c=cent(v);$('zrueck').textContent=!v?'':c==null?'Betrag bitte wie 20 oder 20,50 eingeben.':c<s?'Es fehlen noch '+eur(s-c)+'.':'Rückgeld: '+eur(c-s)}
-function kassier(){const p=posten(korb);if(!p.length||fehlt(p))return;$('zpos').innerHTML=p.map(q=>`<div class="reihe"><span>${q.n}× ${esc(q.name)}</span><span class="num">${eur(q.n*q.preis)}</span></div>`).join('');$('zsumme').textContent=eur(summe(p));$('zgeg').value='';$('zrueck').textContent='';$('dzahl').showModal()}
-// extra = kassiert, obwohl es nicht aufgeschrieben war
-function weg(p,mehr){const o=pool(),s={...o},id=uid();const pos=p.map(q=>{const x=Math.max(0,q.n-(o[q.id]||0));s[q.id]=(o[q.id]||0)-q.n;return x?{...q,extra:x}:q});put('zahlungen',id,{zeit:new Date().toISOString(),pos,...mehr});setPool(s);korb={};keep();draw();return id}
-function storno(id){const z=S.zahlungen[id];if(!z)return;const s={...pool()};for(const q of z.pos)s[q.id]=(s[q.id]||0)+q.n-(q.extra||0);setPool(s);put('zahlungen',id,null)}
+function kassier(){const p=posten(korb);if(!p.length||fehlt(p))return;$('zname').textContent=zsel===POOL?'Kassieren':wer(zsel)+' zahlt';$('zpos').innerHTML=p.map(q=>`<div class="reihe"><span>${q.n}× ${esc(q.name)}</span><span class="num">${eur(q.n*q.preis)}</span></div>`).join('');$('zsumme').textContent=eur(summe(p));$('zgeg').value='';$('zrueck').textContent='';$('dzahl').showModal()}
+// eig = vom Deckel der Person, extra = kassiert, obwohl es nicht aufgeschrieben war
+function weg(p,k,mehr){
+  const e={...pool(k)},o={...pool()},x=k!==POOL,id=uid();
+  const pos=p.map(q=>{const a=x?Math.min(q.n,e[q.id]||0):0,b=Math.min(q.n-a,o[q.id]||0),c=q.n-a-b;if(a)e[q.id]-=a;if(b)o[q.id]-=b;return{...q,...(a&&{eig:a}),...(c&&{extra:c})}});
+  const name=wer(k);
+  put('zahlungen',id,{zeit:new Date().toISOString(),pos,...(x&&{gast:k,name}),...mehr});
+  if(x)setPool(e,k);if(!x||pos.some(q=>q.n>(q.eig||0)+(q.extra||0)))setPool(o);
+  korb={};zsel=POOL;keep();draw();return id}
+function storno(id){const z=S.zahlungen[id];if(!z)return;const o={...pool()},e={...pool(z.gast)};let b=0,x=0;
+  for(const q of z.pos){const a=q.eig||0,c=q.n-a-(q.extra||0);if(a){e[q.id]=(e[q.id]||0)+a;x=1}if(c){o[q.id]=(o[q.id]||0)+c;b=1}}
+  if(x)setPool(e,z.gast,S.konten[z.gast]?.name??z.name);if(b)setPool(o);put('zahlungen',id,null)}
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.v)show(d.v);
   else if('zu'in d)b.closest('dialog').close();
+  else if(d.p)waehle(d.p);
+  else if(d.zp)zwaehle(d.zp);
+  else if(b.id==='neu'){$('gname').value='';$('gfehler').textContent='';$('dgast').showModal()}
+  else if(b.id==='pweg'){const k=sel,x=S.konten[k];sel=POOL;put('konten',k,null);toast(x.name+' entfernt',()=>put('konten',k,x))}
   else if(d.a){const a=d.a,n=S.artikel[a].name;
-    if(view==='schank'){buche(a,1);toast(n+' ausgegeben',()=>buche(a,-1))}
-    else{korbe(a,1);if(korb[a]>(pool()[a]||0))toast(n+' war nicht aufgeschrieben, wird trotzdem verrechnet',()=>korbe(a,-1))}}
-  else if(d.weg){const a=d.weg;if(view==='zahlen')korbe(a,-1);else{buche(a,-1);toast(`1× ${S.artikel[a]?.name??'Artikel'} gestrichen`,()=>buche(a,1))}}
+    if(view==='schank'){const k=sel;buche(a,1,k);waehle(k);toast(n+(k===POOL?' ausgegeben':' für '+wer(k)),()=>buche(a,-1,k))}
+    else{korbe(a,1);if(korb[a]>da(a))toast(n+' war nicht aufgeschrieben, wird trotzdem verrechnet',()=>korbe(a,-1))}}
+  else if(d.weg){const a=d.weg;if(view==='zahlen')korbe(a,-1);else{const k=sel;buche(a,-1,k);waehle(k);toast(`1× ${S.artikel[a]?.name??'Artikel'} gestrichen`,()=>buche(a,1,k))}}
   else if(b.id==='kassier')kassier();
-  else if(b.id==='korbleer'){const k=korb;korb={};keep();draw();toast('Verworfen',()=>{korb=k;keep();draw()})}
-  else if(b.id==='abschluss'){const p=posten(pool());frage(`${stueck(p)} Stück ausbuchen, die niemand bezahlt hat? Danach steht alles auf 0.`,'Auf 0 setzen',()=>{const q=posten(pool());if(!q.length)return;const id=weg(q,{art:'rest',summe:0});toast('Alles auf 0',()=>storno(id))})}
+  else if(b.id==='korbleer'){const k=korb,z=zsel;zwaehle(POOL);toast('Verworfen',()=>{korb=k;zsel=z;keep();draw()})}
+  else if(b.id==='abschluss'){const l=leute().filter(([i])=>posten(pool(i)).length).map(([,k])=>k.name);
+    frage(`${stueck(posten(alles()))} Stück ausbuchen, die niemand bezahlt hat?${l.length?' Auch das von: '+l.join(', ')+'.':''} Danach steht alles auf 0.`,'Auf 0 setzen',()=>{const ids=Object.keys(S.konten).map(k=>[k,posten(pool(k))]).filter(x=>x[1].length).map(([k,p])=>weg(p,k,{art:'rest',summe:0}));toast('Alles auf 0',()=>ids.forEach(storno))})}
   else if(d.storno){const z=S.zahlungen[d.storno];frage(`${stueck(z.pos)} Stück${z.art==='rest'?'':' ('+eur(z.summe)+')'} wieder auf offen setzen?`,'Auf offen setzen',()=>storno(d.storno))}
   else if(d.aweg){const i=d.aweg,a=S.artikel[i];b.blur();put('artikel',i,{...a,aktiv:false});toast(a.name+' von der Karte genommen',()=>put('artikel',i,a))}
   else if(b.id==='artneu'&&darf()){const i=uid();b.blur();put('artikel',i,{name:'Neuer Artikel',preis:null,symbol:'glas',farbe:'#2f6f9f',sort:Math.max(0,...Object.values(S.artikel).map(a=>a.sort||0))+1,aktiv:true});$('n-'+i)?.select()}
   else if(b.id==='uknopf'){$('undo').hidden=true;undoFn?.()}
   else if(b.id==='csv'){
-    const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',r=['Datum;Uhrzeit;Art;Artikel;Menge;Einzelpreis;Betrag'];
-    for(const[,z]of zahlungen()){const t=new Date(z.zeit);for(const p of z.pos)r.push([t.toLocaleDateString('de-AT'),t.toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}),z.art==='rest'?'nicht bezahlt':'bezahlt',q(p.name),p.n,((p.preis??0)/100).toFixed(2).replace('.',','),((z.art==='rest'?0:p.n*p.preis)/100).toFixed(2).replace('.',',')].join(';'))}
+    const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',r=['Datum;Uhrzeit;Art;Name;Artikel;Menge;Einzelpreis;Betrag'];
+    for(const[,z]of zahlungen()){const t=new Date(z.zeit);for(const p of z.pos)r.push([t.toLocaleDateString('de-AT'),t.toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}),z.art==='rest'?'nicht bezahlt':'bezahlt',q(z.name||''),q(p.name),p.n,((p.preis??0)/100).toFixed(2).replace('.',','),((z.art==='rest'?0:p.n*p.preis)/100).toFixed(2).replace('.',',')].join(';'))}
     dl.save({filename:'ausschank.csv',data:'\ufeff'+r.join('\r\n')}).catch(()=>toast('Nicht gespeichert'));
   }
 });
+$('fgast').addEventListener('submit',e=>{e.preventDefault();const n=$('gname').value.trim();if(!n||!darf())return;
+  const alt=leute().find(([,k])=>k.name.toLowerCase()===n.toLowerCase());if(alt){$('gfehler').textContent='Diesen Namen gibt es schon. Bitte z. B. den Nachnamen dazuschreiben.';return}
+  const k=uid();setPool({},k,n);$('dgast').close();waehle(k);document.querySelector('#leute [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})});
 $('zgeg').addEventListener('input',rueck);
-$('fzahl').addEventListener('submit',e=>{e.preventDefault();const p=posten(korb);if(!darf()||!p.length||fehlt(p))return;const s=summe(p),id=weg(p,{art:'bezahlt',summe:s});$('dzahl').close();$('zahlen').scrollTop=0;toast(eur(s)+' kassiert',()=>storno(id))});
+$('fzahl').addEventListener('submit',e=>{e.preventDefault();const p=posten(korb);if(!darf()||!p.length||fehlt(p))return;const s=summe(p),id=weg(p,zsel,{art:'bezahlt',summe:s});$('dzahl').close();$('zahlen').scrollTop=0;toast(eur(s)+' kassiert',()=>storno(id))});
 $('ffrage').addEventListener('submit',e=>{e.preventDefault();$('dfrage').close();frageFn?.()});
 $('kliste').addEventListener('change',e=>{
   const i=e.target.closest('.art').dataset.id,f=e.target.dataset.f,a=S.artikel[i];let v=e.target.value.trim();if(!a||!darf())return;
