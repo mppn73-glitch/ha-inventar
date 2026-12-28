@@ -29,7 +29,7 @@ nav button{background:none;border-color:transparent;color:#fff;padding:6px 12px}
 main{flex:1;min-height:0;display:flex}main>section{flex:1;overflow-y:auto;padding:16px}
 </style>
 <header><h1>Ausschank</h1>
-<nav><button data-v="schank" aria-current="page">Ausschenken</button><button data-v="zahlen">Kassieren</button><button data-v="verlauf">Verlauf</button><button data-v="karte">Karte und Preise</button></nav>
+<nav><button data-v="schank" aria-current="page">Ausschenken</button><button data-v="zahlen">Kassieren</button><button data-v="verlauf">Verlauf</button><button data-v="auswertung">Auswertung</button><button data-v="karte">Karte und Preise</button></nav>
 <span id="status" role="status">Lädt …</span></header>
 <div id="warn" role="alert" hidden></div>
 <main>
@@ -72,6 +72,12 @@ dialog form{display:grid;gap:14px}.zwei{display:flex;gap:10px;flex-wrap:wrap}.zw
 </style>
 <section id="zahlen" hidden><div class="theke"><div class="stand" id="stand"></div><div class="leute" id="zleute"></div><div class="deckel" id="korb"></div><div class="tasten" id="ztasten"></div></div></section>
 <section id="verlauf" hidden><div class="breit" id="vinhalt"></div></section>
+<style>
+.zahlen4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0 20px}.zahlen4 div{background:var(--soft);border-radius:12px;padding:12px 14px}.zahlen4 b{display:block;font-size:30px;line-height:1.15}
+.rollen{overflow-x:auto;margin-bottom:26px}.rollen table{border-collapse:collapse;width:100%;font-size:18px}.rollen th,.rollen td{padding:10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}.rollen th:first-child,.rollen td:first-child{text-align:left}.rollen thead th{color:var(--mute);font-size:16px}.rollen tfoot td{font-weight:700;font-size:21px;border-bottom:0;border-top:3px solid var(--ink)}
+#atag{width:auto;max-width:100%}@media(max-width:620px){.rollen table{font-size:15px}.rollen th,.rollen td{padding:8px 6px}.rollen thead th{font-size:14px}.rollen tfoot td{font-size:16px}}
+</style>
+<section id="auswertung" hidden><div class="breit"><div class="kpf"><h2>Auswertung</h2><label>Zeitraum <select id="atag"></select></label></div><div id="ainhalt"></div></div></section>
 <section id="karte" hidden><div class="breit"><div class="kpf"><div><h2>Karte und Preise</h2><p class="mute">Änderungen werden sofort gespeichert. Ein neuer Preis gilt für alles, was noch offen ist.</p></div><button class="go" id="artneu">Neuer Artikel</button></div><div id="kliste"></div></div></section>
 </main>
 <div id="undo" hidden><span id="utext" role="status"></span><button id="uknopf">Rückgängig</button></div>
@@ -193,12 +199,34 @@ function drawVerlauf(){
     const b=zs.filter(z=>z[1].art!=='rest'),f=zs.filter(z=>z[1].art==='rest');
     return `<div class="kpf tag"><div><h2>${esc(t)}</h2>${b.length?`<p class="mute">Bezahlt: ${mengen(b)}</p>`:''}${f.length?`<p>Nicht bezahlt: ${mengen(f)}</p>`:''}</div><span class="gross num">${eur(b.reduce((s,z)=>s+z[1].summe,0))}</span></div>`+zs.map(([i,z])=>`<div class="reihe"><div><b>${new Date(z.zeit).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}${z.name?' '+esc(z.name):''}${z.art==='rest'?' Rest ausgebucht':''}</b><br><span class="mute">${z.pos.map(q=>esc(q.n)+'× '+esc(q.name)).join(', ')}</span></div><b class="num">${z.art==='rest'?'fehlt '+eur(summe(z.pos)):eur(z.summe)}</b><button data-storno="${esc(i)}" ${darf()?'':'disabled'}>Zurückholen</button></div>`).join('')}).join(''):'<p class="mute">Noch nichts kassiert. Jede Zahlung steht dann hier.</p>');
 }
+// Reine Anzeige: rechnet aus Zahlungen und offenen Strichen, speichert nichts
+let atag='';
+function drawAuswertung(){
+  const heute=abend(new Date().toISOString()),tage=[...new Set([heute,...zahlungen().map(([,z])=>abend(z.zeit))])];
+  if(atag!=='alle'&&!tage.includes(atag))atag=heute;
+  const opt=[['alle','Alle Tage zusammen'],...tage.map(t=>[t,t===heute?'Heute, '+t:t])].map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  if($('atag').dataset.o!==opt){$('atag').innerHTML=opt;$('atag').dataset.o=opt}
+  $('atag').value=atag;
+  const A={},P={},neu=()=>({bez:0,offen:0,fehlt:0,geld:0,ogeld:0,fgeld:0}),mit=atag==='alle'||atag===heute;
+  const dazu=(q,k,n,g)=>{const a=A[q.id]??={name:S.artikel[q.id]?.name??q.name,sort:S.artikel[q.id]?.sort??999,...neu()},w=n==='bez'?'geld':n==='offen'?'ogeld':'fgeld';a[n]+=q.n;a[w]+=g;if(k){const p=P[k]??=neu();p[n]+=q.n;p[w]+=g}};
+  for(const[,z]of zahlungen())if(atag==='alle'||abend(z.zeit)===atag)for(const q of z.pos)dazu(q,z.name,z.art==='rest'?'fehlt':'bez',q.n*(q.preis??0));
+  let ohne=false;
+  if(mit)for(const[i,k]of Object.entries(S.konten))for(const q of posten(k.strich)){if(q.preis==null)ohne=true;dazu(q,i===POOL?'':k.name,'offen',q.n*(q.preis??0))}
+  const Z=Object.values(A).sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'de')),G=neu();for(const a of Z)for(const x in G)G[x]+=a[x];
+  const zeile=(n,a)=>`<td>${esc(n)}</td><td>${a.bez+a.offen+a.fehlt}</td><td>${a.bez}</td><td>${a.offen}</td><td>${a.fehlt}</td><td>${eur(a.geld)}</td><td>${eur(a.geld+a.ogeld+a.fgeld)}</td>`;
+  const tab=(titel,z,fuss)=>`<div class="rollen"><table class="num"><thead><tr><th>${titel}</th><th>Gesamt</th><th>Bezahlt</th><th>Offen</th><th>Fehlt</th><th>Kassiert</th><th>Wert gesamt</th></tr></thead><tbody>${z}</tbody>${fuss?`<tfoot><tr>${zeile('Gesamt',G)}</tr></tfoot>`:''}</table></div>`;
+  const pers=Object.entries(P).sort((a,b)=>a[0].localeCompare(b[0],'de'));
+  $('ainhalt').innerHTML=Z.length?`<div class="zahlen4"><div>Kassiert<b class="num">${eur(G.geld)}</b></div><div>Noch offen<b class="num">${eur(G.ogeld)}</b></div><div>Fehlt<b class="num">${eur(G.fgeld)}</b></div><div>Wert gesamt<b class="num">${eur(G.geld+G.ogeld+G.fgeld)}</b></div></div>`+
+    (ohne?'<p>Bei manchen offenen Artikeln fehlt der Preis, sie zählen hier mit 0 €.</p>':'')+tab('Artikel',Z.map(a=>`<tr>${zeile(a.name,a)}</tr>`).join(''),true)+
+    (pers.length?tab('Davon mit Namen',pers.map(([n,a])=>`<tr>${zeile(n,a)}</tr>`).join('')):'')+
+    `<p class="mute">„Fehlt“ ist, was mit „Rest ausbuchen“ auf 0 gesetzt wurde. Ein Abend zählt bis 6 Uhr früh.${zahlungen().length>=1000?' Es werden nur die letzten 1000 Zahlungen ausgewertet.':''}</p>`:'<p class="mute">Für diesen Zeitraum gibt es noch nichts.</p>';
+}
 function drawKarte(){
   if($('kliste').contains(document.activeElement))return;
   $('kliste').innerHTML=artikel().map(([i,a])=>{const e=esc(i),n=esc(a.name);return `<div class="art" data-id="${e}"><input id="n-${e}" data-f="name" maxlength="30" aria-label="Name" value="${n}"><input id="p-${e}" data-f="preis" inputmode="decimal" aria-label="Preis ${n} in Euro" placeholder="Preis €" value="${a.preis==null?'':(a.preis/100).toFixed(2).replace('.',',')}"><select id="s-${e}" data-f="symbol" aria-label="Bild ${n}">${Object.entries(symNamen).map(([k,v])=>`<option value="${k}" ${k===a.symbol?'selected':''}>${v}</option>`).join('')}</select><input id="f-${e}" type="color" data-f="farbe" aria-label="Farbe ${n}" value="${farbe(a.farbe)}"><button data-aweg="${e}">Entfernen</button></div>`}).join('');
 }
 let dl=null;
-function draw(){({schank:drawSchank,zahlen:drawZahlen,verlauf:drawVerlauf,karte:drawKarte})[view]();stat()}
+function draw(){({schank:drawSchank,zahlen:drawZahlen,verlauf:drawVerlauf,auswertung:drawAuswertung,karte:drawKarte})[view]();stat()}
 function show(v){view=v;if(v==='zahlen'&&zsel!==POOL)korb={...pool(zsel)};for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;draw()}
 function toast(t,fn){$('utext').textContent=t;$('undo').hidden=false;$('uknopf').hidden=!fn;undoFn=fn;clearTimeout(undoT);undoT=setTimeout(()=>$('undo').hidden=true,6000)}
 function setPool(s,k=POOL,name){for(const i in s)if(!(s[i]>0))delete s[i];put('konten',k,{name:k===POOL?'Offen':name??wer(k),strich:s})}
@@ -251,6 +279,7 @@ document.addEventListener('click',e=>{
 $('fgast').addEventListener('submit',e=>{e.preventDefault();const n=$('gname').value.trim();if(!n||!darf())return;
   const alt=leute().find(([,k])=>k.name.toLowerCase()===n.toLowerCase());if(alt){$('gfehler').textContent='Diesen Namen gibt es schon. Bitte z. B. den Nachnamen dazuschreiben.';return}
   const k=uid();setPool({},k,n);$('dgast').close();waehle(k);document.querySelector('#leute [aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})});
+$('atag').addEventListener('change',e=>{atag=e.target.value;draw()});
 $('zgeg').addEventListener('input',rueck);
 $('fzahl').addEventListener('submit',e=>{e.preventDefault();const p=posten(korb);if(!darf()||!p.length||fehlt(p))return;const s=summe(p),id=weg(p,zsel,{art:'bezahlt',summe:s});$('dzahl').close();$('zahlen').scrollTop=0;toast(eur(s)+' kassiert',()=>storno(id))});
 $('ffrage').addEventListener('submit',e=>{e.preventDefault();$('dfrage').close();frageFn?.()});

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.0
+- Neue Seite Auswertung: Gesamt, bezahlt, offen, fehlt und Geld je Artikel, je Tag oder über alle Tage
+
 ## 1.1.1
 - Nur Darstellung: deutlichere Bilder, größere Zahlen und dickere Striche
 
