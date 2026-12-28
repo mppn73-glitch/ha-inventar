@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Nur Darstellung: deutlichere Bilder, größere Zahlen und dickere Striche
+
 ## 1.1.0
 - Personen: beim Ausschenken einen Namen auswählen, beim Kassieren steht dann alles fertig da
 - Neuer Artikel Schichtfleisch, neues Bild „Teller“
