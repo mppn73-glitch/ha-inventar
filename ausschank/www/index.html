@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ausschank</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1c0d11);--ink:light-dark(#260c13,#fbeef0);--soft:light-dark(#f5e4e7,#34171e);--line:light-dark(#dcbcc3,#5a2c37);--mute:light-dark(#74505a,#d0a8b1);--wine:#6d1429;--go:light-dark(#6d1429,#ffc93c);--goink:light-dark(#fff,#260c13);--mat:#fff6dc;--matink:#33150f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Barlow Semi Condensed","Arial Narrow",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:6px 14px}
+input{font-size:18px;width:100%}button{cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff9f1c;outline-offset:2px}
+.go{background:var(--go);color:var(--goink);border-color:transparent}
+h1,h2,p{margin:0}h2{font-size:26px;line-height:1.1}.mute{color:var(--mute)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--wine);color:#fff;display:flex;align-items:center;gap:6px 18px;padding:8px 16px;flex-wrap:wrap}
+header h1{font-size:26px;line-height:1.1}nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border-color:transparent;color:#fff;padding:6px 12px}nav [aria-current=page]{background:#fff;color:var(--wine)}
+#status{margin-left:auto;font-size:15px}
+#warn{background:#ffc93c;color:#260c13;padding:8px 16px;font-weight:600}
+main{flex:1;min-height:0;display:flex}main>section{flex:1;overflow-y:auto;padding:16px}
+</style>
+<header><h1>Ausschank</h1>
+<nav><button data-v="schank" aria-current="page">Ausschenken</button><button data-v="zahlen">Kassieren</button><button data-v="verlauf">Verlauf</button><button data-v="karte">Karte und Preise</button></nav>
+<span id="status" role="status">Lädt …</span></header>
+<div id="warn" role="alert" hidden></div>
+<main>
+<style>
+.theke{display:flex;flex-direction:column;gap:14px}
+.deckel{background:var(--mat);color:var(--matink);border-radius:16px;padding:14px 18px;border:3px solid #d9b86a;flex:none}
+.deckel .kopf{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:28px;font-weight:700;line-height:1.1}
+.deckel ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 24px}
+.deckel li{display:flex;align-items:center;gap:8px;min-height:46px}
+.deckel li .str{flex:1;display:flex;flex-wrap:wrap;gap:2px 7px}.deckel svg{height:24px;display:block}
+.deckel li button{background:none;border-color:#b98f3c;color:inherit;width:46px;padding:0;font-size:24px;line-height:1}
+.tasten{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}
+.tasten button{min-height:148px;border:0;border-radius:14px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:12px 8px;font-size:22px;line-height:1.1;transition:transform .08s}
+.tasten button:active{transform:scale(.95)}.tasten button.hell{color:#260c13}.tasten svg{height:64px}.tasten small{font-size:16px;font-weight:600}
+.tasten button:disabled{opacity:.45}
+.tasten button{position:relative}.tasten b{position:absolute;top:8px;right:8px;min-width:38px;padding:3px 9px;border-radius:19px;background:#fff;color:#260c13;font-size:22px;text-align:center}
+.tasten .null{opacity:.4}.deckel .fuss{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.deckel .fuss button{width:auto;flex:1 0 auto;padding:0 14px;font-size:20px;min-height:54px;border-color:#b98f3c;background:none}.deckel .fuss .ok{background:#6d1429;color:#fff;flex:2}
+#zahlen .deckel{position:sticky;top:-2px;z-index:2}.stand{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px}.stand .gross{margin-right:8px}
+@media(max-width:620px){.tasten{grid-template-columns:repeat(2,minmax(0,1fr))}.tasten button{min-height:118px}.tasten svg{height:46px}header h1{display:none}nav button{padding:6px 8px}main>section{padding:12px}}
+</style>
+<section id="schank">
+<div class="theke"><div class="deckel" id="deckel"></div><div class="tasten" id="tasten"></div></div>
+</section>
+<style>
+.reihe{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.reihe>:first-child{flex:1;overflow-wrap:anywhere}
+.reihe b{font-size:20px}.kpf{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between;margin-bottom:10px}.gross{font-size:40px;font-weight:700;line-height:1}
+.breit{max-width:900px;margin:auto}.tag{margin-top:26px}
+.art{display:grid;grid-template-columns:minmax(0,1fr) 110px 120px 60px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.art input[type=color]{padding:4px}.art select{width:100%;padding:6px}
+@media(max-width:620px){.art{grid-template-columns:minmax(0,1fr) 100px}.art select{grid-column:1}}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:22px;width:min(480px,92vw);max-height:92vh;overflow:auto}dialog::backdrop{background:#1c0d11b0}
+dialog form{display:grid;gap:14px}.zwei{display:flex;gap:10px;flex-wrap:wrap}.zwei>*{flex:1 1 auto}
+#undo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#260c13;color:#fff;border:1px solid #ffc93c;border-radius:12px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;max-width:94vw}
+#undo{width:max-content}#undo button{flex:none;background:#ffc93c;color:#260c13;border:0}
+</style>
+<section id="zahlen" hidden><div class="theke"><div class="stand" id="stand"></div><div class="deckel" id="korb"></div><div class="tasten" id="ztasten"></div></div></section>
+<section id="verlauf" hidden><div class="breit" id="vinhalt"></div></section>
+<section id="karte" hidden><div class="breit"><div class="kpf"><div><h2>Karte und Preise</h2><p class="mute">Änderungen werden sofort gespeichert. Ein neuer Preis gilt für alles, was noch offen ist.</p></div><button class="go" id="artneu">Neuer Artikel</button></div><div id="kliste"></div></div></section>
+</main>
+<div id="undo" hidden><span id="utext" role="status"></span><button id="uknopf">Rückgängig</button></div>
+<dialog id="dzahl"><form id="fzahl"><h2>Kassieren</h2><div id="zpos"></div><div class="reihe"><b>Summe</b><span class="gross num" id="zsumme"></span></div><label>Gegeben (freiwillig)<input id="zgeg" inputmode="decimal" autocomplete="off" placeholder="z. B. 50"></label><p id="zrueck" role="status"></p><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="zok">Bezahlt</button></div></form></dialog>
+<dialog id="dfrage"><form id="ffrage"><h2 id="ftext"></h2><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="fok"></button></div></form></dialog>
+<script src="speicher.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), LS='ausschank-1', POOL='offen';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const eur=c=>(c/100).toLocaleString('de-AT',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const cent=s=>{s=String(s).replace(/[€\s]/g,'').replace(',','.');return /^\d{1,5}(\.\d{1,2})?$/.test(s)?Math.round(+s*100):null};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+// Tagesgrenze 6 Uhr: ein Abend nach Mitternacht zählt noch zum Vortag
+const abend=iso=>{const d=new Date(iso);d.setHours(d.getHours()-6);return d.toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+
+// data = letzter Stand, dirty = noch nicht gespeicherte Änderungen (null = löschen)
+let S={artikel:{},konten:{},zahlungen:{}},dirty={},mirror=false;
+const ready={artikel:false,konten:false,zahlungen:false};
+let view='schank',korb={},late=false,db=null,blocked='',undoFn=null,undoT=0,frageFn=null;
+try{const m=JSON.parse(localStorage.getItem(LS));if(m?.S){S={...S,...m.S};dirty=m.dirty||{};korb=m.korb||{};mirror=true}}catch{}
+const keep=()=>{try{localStorage.setItem(LS,JSON.stringify({S,dirty,korb}));return true}catch{return false}};
+const darf=()=>!blocked&&(ready.artikel&&ready.konten||late&&mirror);
+
+function put(col,id,body){
+  if(body)S[col][id]=body;else delete S[col][id];
+  dirty[col+'/'+id]=body;keep();draw();push();
+}
+let busy=false;
+async function push(){
+  if(busy||!db||blocked)return;busy=true;
+  try{for(let k;(k=Object.keys(dirty)[0]);){
+    const b=dirty[k],t=JSON.stringify(b);
+    if(b)await db.doc(k).set(JSON.parse(t));else await db.doc(k).delete();
+    if(JSON.stringify(dirty[k])===t)delete dirty[k];
+    keep();stat();
+  }}catch(e){
+    if(e?.code==='invalid_argument')blocked='Du darfst hier nur zuschauen. Buchen kann nur, wer Schreibrechte hat.';
+    else if(e?.code==='quota_exceeded')blocked='Der Speicher ist voll. Bitte alte Einträge im Verlauf löschen lassen.';
+    else setTimeout(push,5000);
+    draw();
+  }finally{busy=false}
+}
+function stat(){
+  const n=Object.keys(dirty).length;
+  $('status').textContent=blocked?'Nur ansehen':n?'Wird gespeichert …':ready.konten?'Gespeichert':late?'Keine Verbindung':'Lädt …';
+  $('warn').textContent=blocked||(late&&!ready.konten?(mirror?'Keine Verbindung. Du kannst weiter buchen, gespeichert wird, sobald das Internet wieder da ist. Seite bitte offen lassen.':'Keine Verbindung zum Speicher. Bitte Internet und Tailscale prüfen.'):'');
+  $('warn').hidden=!$('warn').textContent;
+}
+
+const artikel=()=>Object.entries(S.artikel).filter(([,a])=>a.aktiv!==false).sort((a,b)=>(a[1].sort??999)-(b[1].sort??999)||a[1].name.localeCompare(b[1].name,'de'));
+const pool=()=>S.konten[POOL]?.strich||{};
+const posten=s=>Object.entries(s||{}).filter(([,n])=>n>0).map(([id,n])=>({id,n,name:S.artikel[id]?.name??'Gelöschter Artikel',preis:S.artikel[id]?.preis??null})).sort((a,b)=>(S.artikel[a.id]?.sort??999)-(S.artikel[b.id]?.sort??999));
+const stueck=p=>p.reduce((s,x)=>s+x.n,0);
+const summe=p=>p.reduce((s,x)=>s+x.n*(x.preis??0),0);
+const fehlt=p=>p.some(x=>x.preis==null);
+
+const bilder={
+ flasche:'<path d="M25 4h14v12c0 6 7 9 7 18v22a5 5 0 0 1-5 5H23a5 5 0 0 1-5-5V34c0-9 7-12 7-18z" fill="#fff" fill-opacity=".9"/><path d="M18 36h28v14H18z" fill="#000" fill-opacity=".28"/><path d="M24 2h16v6H24z" fill="#000" fill-opacity=".45"/>',
+ krug:'<path d="M44 24h7a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-7" fill="none" stroke="#fff" stroke-width="5"/><path d="M12 16h34v42a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4z" fill="#ffb000"/><path d="M20 30v24M29 30v24M38 30v24" stroke="#c97a00" stroke-width="4"/><path d="M10 20a8 8 0 0 1 8-12 10 10 0 0 1 18-2 9 9 0 0 1 12 14c-4 6-9 2-12 4s-6 3-10 0-14 4-16-4z" fill="#fff"/>',
+ tasse:'<path d="M46 30h5a7 7 0 0 1 0 16h-6" fill="none" stroke="#fff" stroke-width="5"/><path d="M10 25h37v17a14 14 0 0 1-14 14h-9a14 14 0 0 1-14-14z" fill="#fff"/><path d="M12 25h33v5H12z" fill="#000" fill-opacity=".45"/><path d="M22 18c-4-5 4-7 0-13M34 18c-4-5 4-7 0-13" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+ glas:'<path d="M36 4 32 24" stroke="#fff" stroke-width="4"/><path d="M14 12h36l-5 46a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#fff" fill-opacity=".35"/><path d="M16 26h32l-3 32a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#fff" fill-opacity=".9"/><path d="M23 32h9v9h-9zM33 42h9v9h-9z" fill="#000" fill-opacity=".2"/>',
+ kuchen:'<path d="M6 30 46 12c8 4 12 10 12 18z" fill="#fff"/><path d="M6 30h52v24H6z" fill="#f0c27b"/><path d="M6 38h52v6H6z" fill="#fff"/><path d="M6 30h52v4H6z" fill="#000" fill-opacity=".15"/><circle cx="42" cy="13" r="6" fill="#d3122f"/>'};
+const symNamen={flasche:'Flasche',krug:'Bierkrug',tasse:'Tasse',glas:'Glas',kuchen:'Kuchen'};
+const bild=s=>`<svg viewBox="0 0 64 64" aria-hidden="true">${bilder[s]||bilder.glas}</svg>`;
+const farbe=f=>/^#[0-9a-f]{6}$/i.test(f)?f:'#7a2a3a';
+const hell=f=>{const n=parseInt(farbe(f).slice(1),16);return ((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000>150};
+// Fünferbündel wie am Bierdeckel
+const striche=n=>{let h='';for(let r=Math.min(n,40);r>0;r-=5){const k=Math.min(r,5);let p='';for(let i=0;i<Math.min(k,4);i++)p+=`M${5+i*7} 3l-1 22`;if(k===5)p+='M1 21 30 6';h+=`<svg viewBox="0 0 32 28" aria-hidden="true"><path d="${p}" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>`}return h};
+
+const zeilen=p=>`<ul>${p.map(q=>`<li><span>${q.n}× ${esc(q.name)}</span><span class="str">${striche(q.n)}</span><button data-weg="${esc(q.id)}" aria-label="Ein ${esc(q.name)} weniger">−</button></li>`).join('')}</ul>`;
+const taste=(i,t,zahl,kl)=>`<button ${darf()?'':'disabled'} data-a="${esc(i)}" class="${hell(t.farbe)?'hell':''} ${kl}" style="background:${farbe(t.farbe)}">${zahl}${bild(t.symbol)}<span>${esc(t.name)}</span><small>${t.preis==null?'Preis fehlt':eur(t.preis)}</small></button>`;
+const leer=()=>ready.artikel?'<p>Die Karte ist leer. Lege unter „Karte und Preise“ einen Artikel an.</p>':'<p>Karte wird geladen …</p>';
+function drawSchank(){
+  const o=pool(),p=posten(o);
+  $('deckel').innerHTML=`<div class="kopf"><span>Ausgegeben und offen</span><span class="num">${stueck(p)} Stück</span></div>`+(p.length?zeilen(p):'<p>Noch nichts ausgegeben. Bei jeder Ausgabe einmal antippen.</p>');
+  $('tasten').innerHTML=artikel().map(([i,t])=>taste(i,t,o[i]?`<b>${o[i]}</b>`:'','')).join('')||leer();
+}
+function drawZahlen(){
+  const o=pool(),p=posten(o),k=posten(korb),rest=i=>(o[i]||0)-(korb[i]||0);
+  $('stand').innerHTML=p.length?`<div><span class="gross num">${stueck(p)}</span>Stück noch offen${fehlt(p)?'':', '+eur(summe(p))}</div><button id="abschluss" ${darf()?'':'disabled'}>Rest ausbuchen</button>`:'<div><span class="gross">0</span>Alles abgerechnet, nichts mehr offen.</div>';
+  $('korb').innerHTML=`<div class="kopf"><span>${k.length?'Hat gehabt':'Was hat er gehabt?'}</span><span class="num">${eur(summe(k))}</span></div>`+(k.length?zeilen(k)+(fehlt(k)?'<p>Bitte zuerst unter „Karte und Preise“ die fehlenden Preise eintragen.</p>':'')+`<div class="fuss"><button id="korbleer">Verwerfen</button><button class="ok" id="kassier" ${fehlt(k)||!darf()?'disabled':''}>Kassieren</button></div>`:'<p>Unten antippen, was die Person sagt.</p>');
+  const alle=[...artikel(),...Object.entries(S.artikel).filter(([i,a])=>a.aktiv===false&&(o[i]||korb[i]))];
+  $('ztasten').innerHTML=alle.map(([i,t])=>taste(i,t,`<b aria-label="noch ${Math.max(0,rest(i))} offen">${Math.max(0,rest(i))}</b>`,rest(i)>0?'':'null')).join('')||leer();
+}
+const zahlungen=()=>Object.entries(S.zahlungen).sort((a,b)=>b[1].zeit.localeCompare(a[1].zeit));
+function drawVerlauf(){
+  const tage=new Map();for(const z of zahlungen()){const t=abend(z[1].zeit);tage.has(t)||tage.set(t,[]);tage.get(t).push(z)}
+  const mengen=zs=>{const m={};for(const[,z]of zs)for(const q of z.pos)m[q.name]=(m[q.name]||0)+q.n;return Object.entries(m).map(([n,c])=>c+'× '+esc(n)).join(', ')};
+  $('vinhalt').innerHTML=`<div class="kpf"><h2>Verlauf</h2>${tage.size&&dl?'<button id="csv">Als Tabelle speichern</button>':''}</div>`+(tage.size?[...tage].map(([t,zs])=>{
+    const b=zs.filter(z=>z[1].art!=='rest'),f=zs.filter(z=>z[1].art==='rest');
+    return `<div class="kpf tag"><div><h2>${esc(t)}</h2>${b.length?`<p class="mute">Bezahlt: ${mengen(b)}</p>`:''}${f.length?`<p>Nicht bezahlt: ${mengen(f)}</p>`:''}</div><span class="gross num">${eur(b.reduce((s,z)=>s+z[1].summe,0))}</span></div>`+zs.map(([i,z])=>`<div class="reihe"><div><b>${new Date(z.zeit).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}${z.art==='rest'?' Rest ausgebucht':''}</b><br><span class="mute">${z.pos.map(q=>esc(q.n)+'× '+esc(q.name)).join(', ')}</span></div><b class="num">${z.art==='rest'?'fehlt '+eur(summe(z.pos)):eur(z.summe)}</b><button data-storno="${esc(i)}" ${darf()?'':'disabled'}>Zurückholen</button></div>`).join('')}).join(''):'<p class="mute">Noch nichts kassiert. Jede Zahlung steht dann hier.</p>');
+}
+function drawKarte(){
+  if($('kliste').contains(document.activeElement))return;
+  $('kliste').innerHTML=artikel().map(([i,a])=>{const e=esc(i),n=esc(a.name);return `<div class="art" data-id="${e}"><input id="n-${e}" data-f="name" maxlength="30" aria-label="Name" value="${n}"><input id="p-${e}" data-f="preis" inputmode="decimal" aria-label="Preis ${n} in Euro" placeholder="Preis €" value="${a.preis==null?'':(a.preis/100).toFixed(2).replace('.',',')}"><select id="s-${e}" data-f="symbol" aria-label="Bild ${n}">${Object.entries(symNamen).map(([k,v])=>`<option value="${k}" ${k===a.symbol?'selected':''}>${v}</option>`).join('')}</select><input id="f-${e}" type="color" data-f="farbe" aria-label="Farbe ${n}" value="${farbe(a.farbe)}"><button data-aweg="${e}">Entfernen</button></div>`}).join('');
+}
+let dl=null;
+function draw(){({schank:drawSchank,zahlen:drawZahlen,verlauf:drawVerlauf,karte:drawKarte})[view]();stat()}
+function show(v){view=v;for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;draw()}
+function toast(t,fn){$('utext').textContent=t;$('undo').hidden=false;$('uknopf').hidden=!fn;undoFn=fn;clearTimeout(undoT);undoT=setTimeout(()=>$('undo').hidden=true,6000)}
+function setPool(s){for(const i in s)if(!(s[i]>0))delete s[i];put('konten',POOL,{name:'Offen',strich:s})}
+function buche(a,d){if(darf())setPool({...pool(),[a]:(pool()[a]||0)+d})}
+function korbe(a,d){korb={...korb,[a]:(korb[a]||0)+d};if(!(korb[a]>0))delete korb[a];keep();draw()}
+function frage(t,ok,fn){$('ftext').textContent=t;$('fok').textContent=ok;frageFn=fn;$('dfrage').showModal()}
+function rueck(){const s=summe(posten(korb)),v=$('zgeg').value.trim(),c=cent(v);$('zrueck').textContent=!v?'':c==null?'Betrag bitte wie 20 oder 20,50 eingeben.':c<s?'Es fehlen noch '+eur(s-c)+'.':'Rückgeld: '+eur(c-s)}
+function kassier(){const p=posten(korb);if(!p.length||fehlt(p))return;$('zpos').innerHTML=p.map(q=>`<div class="reihe"><span>${q.n}× ${esc(q.name)}</span><span class="num">${eur(q.n*q.preis)}</span></div>`).join('');$('zsumme').textContent=eur(summe(p));$('zgeg').value='';$('zrueck').textContent='';$('dzahl').showModal()}
+// extra = kassiert, obwohl es nicht aufgeschrieben war
+function weg(p,mehr){const o=pool(),s={...o},id=uid();const pos=p.map(q=>{const x=Math.max(0,q.n-(o[q.id]||0));s[q.id]=(o[q.id]||0)-q.n;return x?{...q,extra:x}:q});put('zahlungen',id,{zeit:new Date().toISOString(),pos,...mehr});setPool(s);korb={};keep();draw();return id}
+function storno(id){const z=S.zahlungen[id];if(!z)return;const s={...pool()};for(const q of z.pos)s[q.id]=(s[q.id]||0)+q.n-(q.extra||0);setPool(s);put('zahlungen',id,null)}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.v)show(d.v);
+  else if('zu'in d)b.closest('dialog').close();
+  else if(d.a){const a=d.a,n=S.artikel[a].name;
+    if(view==='schank'){buche(a,1);toast(n+' ausgegeben',()=>buche(a,-1))}
+    else{korbe(a,1);if(korb[a]>(pool()[a]||0))toast(n+' war nicht aufgeschrieben, wird trotzdem verrechnet',()=>korbe(a,-1))}}
+  else if(d.weg){const a=d.weg;if(view==='zahlen')korbe(a,-1);else{buche(a,-1);toast(`1× ${S.artikel[a]?.name??'Artikel'} gestrichen`,()=>buche(a,1))}}
+  else if(b.id==='kassier')kassier();
+  else if(b.id==='korbleer'){const k=korb;korb={};keep();draw();toast('Verworfen',()=>{korb=k;keep();draw()})}
+  else if(b.id==='abschluss'){const p=posten(pool());frage(`${stueck(p)} Stück ausbuchen, die niemand bezahlt hat? Danach steht alles auf 0.`,'Auf 0 setzen',()=>{const q=posten(pool());if(!q.length)return;const id=weg(q,{art:'rest',summe:0});toast('Alles auf 0',()=>storno(id))})}
+  else if(d.storno){const z=S.zahlungen[d.storno];frage(`${stueck(z.pos)} Stück${z.art==='rest'?'':' ('+eur(z.summe)+')'} wieder auf offen setzen?`,'Auf offen setzen',()=>storno(d.storno))}
+  else if(d.aweg){const i=d.aweg,a=S.artikel[i];b.blur();put('artikel',i,{...a,aktiv:false});toast(a.name+' von der Karte genommen',()=>put('artikel',i,a))}
+  else if(b.id==='artneu'&&darf()){const i=uid();b.blur();put('artikel',i,{name:'Neuer Artikel',preis:null,symbol:'glas',farbe:'#2f6f9f',sort:Math.max(0,...Object.values(S.artikel).map(a=>a.sort||0))+1,aktiv:true});$('n-'+i)?.select()}
+  else if(b.id==='uknopf'){$('undo').hidden=true;undoFn?.()}
+  else if(b.id==='csv'){
+    const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',r=['Datum;Uhrzeit;Art;Artikel;Menge;Einzelpreis;Betrag'];
+    for(const[,z]of zahlungen()){const t=new Date(z.zeit);for(const p of z.pos)r.push([t.toLocaleDateString('de-AT'),t.toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}),z.art==='rest'?'nicht bezahlt':'bezahlt',q(p.name),p.n,((p.preis??0)/100).toFixed(2).replace('.',','),((z.art==='rest'?0:p.n*p.preis)/100).toFixed(2).replace('.',',')].join(';'))}
+    dl.save({filename:'ausschank.csv',data:'\ufeff'+r.join('\r\n')}).catch(()=>toast('Nicht gespeichert'));
+  }
+});
+$('zgeg').addEventListener('input',rueck);
+$('fzahl').addEventListener('submit',e=>{e.preventDefault();const p=posten(korb);if(!darf()||!p.length||fehlt(p))return;const s=summe(p),id=weg(p,{art:'bezahlt',summe:s});$('dzahl').close();$('zahlen').scrollTop=0;toast(eur(s)+' kassiert',()=>storno(id))});
+$('ffrage').addEventListener('submit',e=>{e.preventDefault();$('dfrage').close();frageFn?.()});
+$('kliste').addEventListener('change',e=>{
+  const i=e.target.closest('.art').dataset.id,f=e.target.dataset.f,a=S.artikel[i];let v=e.target.value.trim();if(!a||!darf())return;
+  if(f==='preis'){if(v&&cent(v)==null){toast('Preis bitte wie 3,50 eingeben');e.target.value=a.preis==null?'':(a.preis/100).toFixed(2).replace('.',',');return}v=v?cent(v):null;if(v!=null)e.target.value=(v/100).toFixed(2).replace('.',',')}
+  if(f==='name'&&!v){e.target.value=a.name;return}
+  put('artikel',i,{...a,[f]:v});
+});
+
+const start=h=>{if(h?.view){if(h.korb)korb=h.korb;show(h.view)}else draw()};
+window.claude?.hot?.snapshot(()=>({view,korb}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+setTimeout(()=>{if(!ready.konten||!ready.artikel){late=true;draw()}},10000);
+addEventListener('online',push);
+(async()=>{
+  dl=await window.claude?.use('downloads').catch(()=>null)??null;if(view==='verlauf')draw();
+})();
+(async()=>{
+  db=await window.claude?.use('db').catch(()=>null)??null;
+  if(!db){late=true;draw();return}
+  const hoer=(col,q)=>q.onSnapshot(s=>{
+    if(s.metadata.fromCache)return;            // nur bestätigter Stand
+    const n={};for(const d of s.docs)n[d.id]=d.data();
+    for(const[k,b]of Object.entries(dirty)){const[c,i]=k.split('/');if(c===col){if(b)n[i]=b;else delete n[i]}}
+    S[col]=n;ready[col]=true;mirror=keep()||mirror;draw();
+  },()=>{late=true;ready[col]=false;draw()});
+  hoer('artikel',db.collection('artikel'));hoer('konten',db.collection('konten'));hoer('zahlungen',db.collection('zahlungen').orderBy('zeit','desc').limit(1000));
+  push();
+})();
+}
+</script>
+</body>
+</html>

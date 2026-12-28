@@ -5,6 +5,7 @@ Home-Assistant-Apps:
 - **Inventar & Garantie**: Rechnung fotografieren, QR-Etikett drucken, Garantien im Blick.
 - **FF Prüfkartei**: Prüfkarteiblätter (ÖBFV) der Feuerwehr Neukirchen an der Wild – zentral für Handy, Tablet, PC und Fernseher.
 - **Energie-Berater**: rechnet laufend mit, wo Strom zu sparen ist und welcher Speicher sich lohnt.
+- **Ausschank**: Getränke und Kuchen antippen, am Abend kassieren, bis alles auf 0 steht.
 
 ## Installation
 Einstellungen → Apps → App Store → ⋮ → Repositories → diesen Link einfügen:

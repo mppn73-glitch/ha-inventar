@@ -1,0 +1,16 @@
+name: "Ausschank"
+version: "1.0.0"
+slug: ausschank
+description: "Getränke und Kuchen antippen, am Abend kassieren, bis alles auf 0 steht"
+url: "https://github.com/mppn73-glitch/ha-inventar"
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:glass-mug-variant
+panel_title: "Ausschank"
+panel_admin: false
