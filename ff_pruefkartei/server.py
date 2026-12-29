@@ -25,7 +25,7 @@ import online
 import schank
 import wastl
 
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -382,7 +382,7 @@ def gemini_recognize(image_data_url, categories):
 
 # ---------------------------------------------------------------- HTTP
 TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
-         ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json"}
+         ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff": "font/woff", ".json": "application/json", ".webmanifest": "application/manifest+json"}
 
 
 class Handler(BaseHTTPRequestHandler):

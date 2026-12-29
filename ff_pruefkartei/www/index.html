@@ -60,7 +60,7 @@ main{padding:14px;max-width:1500px;margin:0 auto;overflow-x:hidden}
  .tab-user{margin-left:0;padding:0 4px;gap:4px}.tab-user .tu-name{display:none}.tab-user button{padding:6px 8px}.tab-user .tu-t{display:none}
  main{padding:10px 8px 84px}#toast,.toast{bottom:76px!important}}
 #schank-screen iframe{display:block;width:100%;height:100%;border:0}
-#app-screen.schank{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}#app-screen.schank .tabs{position:static}#app-screen.schank main{display:none}#app-screen.schank #schank-screen{flex:1;min-height:0}
+#app-screen.schank{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}#app-screen.schank .tabs{position:static}#app-screen.schank main,#app-screen.schank.ohne-tabs .tabs{display:none}#app-screen.schank #schank-screen{flex:1;min-height:0}
 @media (max-width:760px){#app-screen.schank{flex-direction:column-reverse}}
 .ro-banner{border:1px solid #f59e0b;background:rgba(245,158,11,.14);color:var(--text);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-weight:600}
 button.ro,input.ro,select.ro,textarea.ro{opacity:.45;cursor:not-allowed}
@@ -3217,7 +3217,7 @@ function tryLogin(){
 }
 function doLogout(msg){
   flushSave(); if(SRV.on&&SRV.tok) api('abmelden',{},8000).catch(function(){}); CUR=null; CUR_ID=''; showOnline(null); lsSet('ff_tok',''); SRV.tok='';
-  $('schank-screen').innerHTML=''; schankZeigen(false);
+  $('schank-screen').innerHTML=''; $('app-screen').classList.remove('ohne-tabs'); schankZeigen(false);
   $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden');
   renderLoginUsers(); applyBackground(); updateCounts(); if(msg) $('login-status').textContent=msg;
 }

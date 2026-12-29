@@ -112,6 +112,8 @@ def pruefe(e):
             r.update(p=_id(e, "p", True), art=e["art"], pos=liste, summe=summe, gegeben=_zahl(e, "gegeben", 0, 9999999, True))
         else:
             raise ValueError("unbekannte Art")
+    if e.get("direkt") is True and typ in ("strich", "zahl"):
+        r["direkt"] = True
     if e.get("herkunft"):
         r["herkunft"] = str(e["herkunft"])[:40]
     return r

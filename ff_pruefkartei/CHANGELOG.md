@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.7.0
+- Ausschank neu gestaltet: Barregal mit gezeichneter Ware, Rechnung wie ein Kassabon, nur noch eine Menüleiste
+- „Gleich zahlen“: antippen und sofort kassieren, ohne vorher aufzuschreiben
+
 ## 1.6.0
 - Neuer Reiter „Ausschank“: aufschreiben, kassieren, auswerten – mit Veranstaltungen, die nach dem Abschluss zur Kontrolle gespeichert bleiben
 - Lückenloses Protokoll: jeder Tipp mit Uhrzeit und Name. Bei Verbindungsausfall zählt das Gerät weiter und trägt alles nach
