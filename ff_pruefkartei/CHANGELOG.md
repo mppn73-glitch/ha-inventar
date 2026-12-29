@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.7.1
+- Ausschank: Bild zu jedem Artikel selbst wählbar (Preise → Bild antippen), 30 Bilder, neu dabei Rum, Semmel, Pommes und Suppe
+- Behoben: Nach dem Ändern von Name oder Gruppe blieb unter „Preise“ das alte Bild stehen
+
 ## 1.7.0
 - Ausschank neu gestaltet: Barregal mit gezeichneter Ware, Rechnung wie ein Kassabon, nur noch eine Menüleiste
 - „Gleich zahlen“: antippen und sofort kassieren, ohne vorher aufzuschreiben

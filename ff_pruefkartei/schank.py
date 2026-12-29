@@ -14,6 +14,7 @@ import time
 
 _LOCK = threading.Lock()
 S = {"db": None, "ziel": None, "zuletzt": 0.0, "log": print}
+BILD = re.compile(r"[a-z]{1,20}")
 ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 ZEIT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z")
 GRUPPEN = ("kalt", "heiss", "alkohol", "speisen")
@@ -82,6 +83,10 @@ def pruefe(e):
             raise ValueError("Feld gruppe")
         r.update(a=_id(e, "a"), name=_text(e, "name"), gruppe=e["gruppe"], preis=_zahl(e, "preis", 0, 9999999, True),
                  sort=_zahl(e, "sort", 0, 99999), aktiv=e.get("aktiv") is not False)
+        if e.get("bild"):  # selbst gewähltes Bild; ohne Angabe wählt die Oberfläche nach dem Namen
+            if not isinstance(e["bild"], str) or not BILD.fullmatch(e["bild"]):
+                raise ValueError("Feld bild")
+            r["bild"] = e["bild"]
     else:
         r["v"] = _id(e, "v")
         if typ == "va":
