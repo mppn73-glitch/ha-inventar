@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.7.2
+- Ausschank: Beim Kassieren steht das Wechselgeld groß da, Scheine (z. B. 20 €) lassen sich direkt antippen
+
 ## 1.7.1
 - Ausschank: Bild zu jedem Artikel selbst wählbar (Preise → Bild antippen), 30 Bilder, neu dabei Rum, Semmel, Pommes und Suppe
 - Behoben: Nach dem Ändern von Name oder Gruppe blieb unter „Preise“ das alte Bild stehen
