@@ -59,6 +59,9 @@ main{padding:14px;max-width:1500px;margin:0 auto;overflow-x:hidden}
  .tab{flex-direction:column;gap:1px;padding:5px 9px;font-size:10px;font-weight:600}.tab i{font-size:20px}.tab .count-tag{position:absolute;top:0;right:2px;font-size:9px;padding:0 4px}
  .tab-user{margin-left:0;padding:0 4px;gap:4px}.tab-user .tu-name{display:none}.tab-user button{padding:6px 8px}.tab-user .tu-t{display:none}
  main{padding:10px 8px 84px}#toast,.toast{bottom:76px!important}}
+#schank-screen iframe{display:block;width:100%;height:100%;border:0}
+#app-screen.schank{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column}#app-screen.schank .tabs{position:static}#app-screen.schank main{display:none}#app-screen.schank #schank-screen{flex:1;min-height:0}
+@media (max-width:760px){#app-screen.schank{flex-direction:column-reverse}}
 .ro-banner{border:1px solid #f59e0b;background:rgba(245,158,11,.14);color:var(--text);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-weight:600}
 button.ro,input.ro,select.ro,textarea.ro{opacity:.45;cursor:not-allowed}
 .login-users{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
@@ -535,6 +538,7 @@ body.tv{background:#000;overflow:hidden}
     <button id="nav-kalender" class="tab" type="button"><i>🗓</i><span>Kalender</span></button>
     <button id="nav-lage" class="tab" type="button"><i>🚨</i><span>Einsatz &amp; Lage</span><b id="nav-lage-tag" class="count-tag hidden">!</b></button>
     <button id="nav-inventory" class="tab" type="button"><i>📦</i><span>Inventar</span><b id="nav-inv-count" class="count-tag">0</b></button>
+    <button id="nav-ausschank" class="tab hidden" type="button"><i>🧾</i><span>Ausschank</span></button>
     <button id="nav-verwaltung" class="tab" type="button"><i>⚙</i><span>Verwaltung</span></button>
     <div id="active-user-box" class="tab-user"></div>
   </nav>
@@ -545,6 +549,7 @@ body.tv{background:#000;overflow:hidden}
     <input id="import-file" type="file" accept=".json,application/json" />
     <button id="btn-logout" type="button"></button>
   </div>
+  <div id="schank-screen" class="hidden"></div>
   <main><div id="backup-warn" class="warn-box hidden"></div><div id="main-panel" class="card"></div></main>
 </section>
 
@@ -2636,9 +2641,12 @@ function renderApp(){
   $('tu-pin').onclick=function(){ pinDialog(CUR_ID); }; $('tu-out').onclick=function(){ doLogout(); };
   var av=state.activeView; if((av==='categories'||av==='settings')){ state.vwTab=av; av=state.activeView='verwaltung'; }
   if(av==='verwaltung' && !isCmd() && !canWrite()) av=state.activeView='desktop';
+  if(av==='ausschank' && !canSchank()) av=state.activeView='desktop';
+  schankZeigen(av==='ausschank');
   var tabOf={category:'blaetter'};
-  ['desktop','blaetter','overview','due','kalender','lage','inventory','verwaltung'].forEach(function(v){ $('nav-'+v).classList.toggle('active', (tabOf[av]||av)===v); });
-  $('nav-verwaltung').classList.toggle('hidden', !canWrite());
+  ['desktop','blaetter','overview','due','kalender','lage','inventory','ausschank','verwaltung'].forEach(function(v){ $('nav-'+v).classList.toggle('active', (tabOf[av]||av)===v); });
+  $('nav-verwaltung').classList.toggle('hidden', !canWrite()); $('nav-ausschank').classList.toggle('hidden', !canSchank());
+  if(av==='ausschank'){ updateCounts(); return; }
   var p=$('main-panel'); var v=av;
   if(v==='desktop') renderDesktop(p); else if(v==='blaetter') renderBlaetter(p); else if(v==='verwaltung') renderVerwaltung(p); else if(v==='inventory') renderInventory(p); else if(v==='overview') renderOverview(p);
   else if(v==='due') renderDue(p); else if(v==='kalender') renderKalender(p); else if(v==='lage') renderLage(p); else if(v==='categories') renderCategoriesManager(p); else if(v==='settings') renderSettings(p);
@@ -3164,6 +3172,9 @@ function ensureUsers(s){
   }
   Object.keys(s.users).forEach(function(id){ var u=s.users[id]; if(!u||typeof u!=='object'){ delete s.users[id]; return; } if(!ROLLEN[u.rolle]) u.rolle='pruefer'; if(!Array.isArray(u.kats)) u.kats=[]; if(u.aktiv==null) u.aktiv=true; });
 }
+/* Ausschank: eigene Seite im Rahmen. Bleibt beim Wechseln der Reiter offen, damit sie auch ohne Verbindung weiterläuft. */
+function canSchank(){ return SRV.on && !!CUR && (CUR.rolle==='admin'||CUR.rolle==='kdt'||CUR.schank===true); }
+function schankZeigen(an){ var s=$('schank-screen'); if(an && !s.firstChild){ var f=document.createElement('iframe'); f.src='ausschank.html'; f.title='Ausschank'; s.appendChild(f); } s.classList.toggle('hidden',!an); $('app-screen').classList.toggle('schank',an); }
 function isAdmin(){ return !!CUR && CUR.rolle==='admin'; }
 function canWrite(){ return !!CUR && CUR.rolle!=='lesen'; }
 function canEdit(cat){ if(!canWrite()) return false; if(CUR.rolle==='admin'||CUR.rolle==='kdt') return true; return !(CUR.kats||[]).length || CUR.kats.indexOf(cat)>=0; }
@@ -3206,6 +3217,7 @@ function tryLogin(){
 }
 function doLogout(msg){
   flushSave(); if(SRV.on&&SRV.tok) api('abmelden',{},8000).catch(function(){}); CUR=null; CUR_ID=''; showOnline(null); lsSet('ff_tok',''); SRV.tok='';
+  $('schank-screen').innerHTML=''; schankZeigen(false);
   $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden');
   renderLoginUsers(); applyBackground(); updateCounts(); if(msg) $('login-status').textContent=msg;
 }
@@ -3233,7 +3245,7 @@ function renderBenutzer(panel){
   panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">👥 Benutzer &amp; Berechtigungen</h3><button type="button" class="btn-green" id="bn-add">+ Person anlegen</button></div>'+
     '<p style="color:var(--muted);font-size:13px">Jede Person meldet sich mit ihrem Namen und eigener PIN an. Ihr Name kommt automatisch bei „Name Geräteprüfer“ hinein.</p>'+
     '<table class="inv-table"><thead><tr><th>Name</th><th>Rolle</th><th>Darf bearbeiten</th><th></th></tr></thead><tbody>'+ids.map(function(id){ var u=state.users[id];
-      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+'</td>'+
+      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='admin'||u.rolle==='kdt'||u.schank?'Ausschank, ':'')+(u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+'</td>'+
         '<td><div class="row" style="gap:6px"><button type="button" class="btn-blue" data-bn-ed="'+esc(id)+'" style="padding:5px 10px">Bearbeiten</button><button type="button" class="btn-ghost" data-bn-pin="'+esc(id)+'" style="padding:5px 10px">PIN</button></div></td></tr>'; }).join('')+'</tbody></table>'+
     '<div style="margin-top:14px">'+Object.keys(ROLLEN).map(function(r){ return '<div style="font-size:13px;margin:3px 0"><strong>'+esc(ROLLEN[r])+':</strong> <span style="color:var(--muted)">'+esc(ROLLEN_TXT[r])+'</span></div>'; }).join('')+'</div>';
   $('bn-add').onclick=function(){ userForm(null); };
@@ -3248,6 +3260,7 @@ function userForm(id){
     '<div class="ki-grid"><label style="grid-column:1/-1">Name<input id="uf-name" value="'+esc(u.name)+'" placeholder="z. B. Max Mustermann"></label>'+
     '<label>Rolle<select id="uf-rolle">'+Object.keys(ROLLEN).map(function(r){ return '<option value="'+r+'"'+(r===u.rolle?' selected':'')+'>'+esc(ROLLEN[r])+'</option>'; }).join('')+'</select></label>'+
     '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-aktiv" type="checkbox" style="width:auto"'+(u.aktiv!==false?' checked':'')+'> Zugang aktiv</label>'+
+    '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-schank" type="checkbox" style="width:auto"'+(u.schank?' checked':'')+'> Darf im Ausschank buchen und kassieren</label>'+
     (id?'':'<label>PIN (3–8 Ziffern)<input id="uf-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>PIN wiederholen<input id="uf-pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>')+'</div>'+
     '<div id="uf-katbox" style="margin-top:12px;text-align:left"><strong>Welche Prüfkarteiblätter darf diese Person bearbeiten?</strong><br>'+
       '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="uf-k" value="alle" style="width:auto"'+(!u.kats.length?' checked':'')+'> Alle</label>'+
@@ -3263,7 +3276,7 @@ function userForm(id){
     var kats=[]; if(rolle==='pruefer' && document.querySelector('input[name="uf-k"][value="ausw"]').checked){ $('uf-kats').querySelectorAll('input:checked').forEach(function(c){ kats.push(cats[+c.value]); }); if(!kats.length) return toast('Bitte mindestens ein Prüfkarteiblatt anhaken oder „Alle“ wählen', true); }
     var nid=id, pin='';
     if(!id){ pin=$('uf-pin').value.trim(); if(!/^\d{3,8}$/.test(pin)) return toast('PIN: 3 bis 8 Ziffern', true); if(pin!==$('uf-pin2').value.trim()) return toast('Die beiden PINs sind verschieden', true); nid=uid('u_'); }
-    var nu=Object.assign({}, state.users[nid]||{}, {name:name,rolle:rolle,kats:kats,aktiv:aktiv});
+    var nu=Object.assign({}, state.users[nid]||{}, {name:name,rolle:rolle,kats:kats,aktiv:aktiv,schank:$('uf-schank').checked});
     if(!id && !SRV.on) nu.pinHash=pinHash(nid,pin);
     state.users[nid]=nu; if(nid===CUR_ID) CUR=nu;
     saveState(id?'Person gespeichert':'Person angelegt');
@@ -3946,7 +3959,7 @@ document.querySelectorAll('[data-digit]').forEach(function(b){ b.onclick=functio
 $('pin-clear').onclick=function(){ pinBuffer=''; renderPinDots(); };
 $('pin-submit').onclick=tryLogin;
 document.addEventListener('keydown',function(e){ if($('login-screen').classList.contains('hidden')) return; if(/^\d$/.test(e.key)&&pinBuffer.length<8){ pinBuffer+=e.key; renderPinDots(); } else if(e.key==='Enter') $('pin-submit').click(); else if(e.key==='Backspace'){ pinBuffer=pinBuffer.slice(0,-1); renderPinDots(); } });
-['desktop','blaetter','overview','due','kalender','lage','inventory','verwaltung'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
+['desktop','blaetter','overview','due','kalender','lage','inventory','ausschank','verwaltung'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
 $('btn-logout').onclick=function(){ doLogout(); };
 window.addEventListener('beforeunload',function(){ if(saveTimer){ clearTimeout(saveTimer); flushSave(); } });
 

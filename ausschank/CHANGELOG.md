@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.0
+- Verlauf → Übertragen: alle Daten in die Prüfkartei der Feuerwehr mitnehmen. Hier bleibt alles erhalten
+
 ## 1.2.0
 - Neue Seite Auswertung: Gesamt, bezahlt, offen, fehlt und Geld je Artikel, je Tag oder über alle Tage
 

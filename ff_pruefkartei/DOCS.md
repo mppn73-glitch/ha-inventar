@@ -71,3 +71,11 @@ ausschließlich die Fernseher-Ansicht. Mit „Sperren“ ist ein Link sofort ung
 
 Für Personen außerhalb: in Tailscale den Lenovo teilen und in der Zugriffsregel (Access controls) geteilten
 Personen nur Port 8097 erlauben, dem Kommandanten zusätzlich Port 8098 für die Prüfkartei.
+
+## Ausschank
+
+- Reiter **Ausschank**: Veranstaltung starten, beim Ausgeben antippen, am Abend kassieren, dann unter „Veranstaltungen“ abschließen.
+- Abgeschlossene Veranstaltungen bleiben mit Auswertung, Zahlungen und lückenlosem Protokoll gespeichert.
+- Fällt die Verbindung aus, die Seite offen lassen: Sie zählt weiter und trägt alles nach. Neu öffnen geht erst wieder mit Verbindung, Gebuchtes bleibt am Gerät gesichert.
+- Zugriff: Administrator und Kommandant immer, andere unter Verwaltung → Benutzer freischalten.
+- Sicherung: täglich `ausschank-DATUM.db` im selben Ordner wie die Prüfkartei, dazu in jedem Home-Assistant-Backup.

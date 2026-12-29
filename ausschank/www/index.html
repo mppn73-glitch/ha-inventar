@@ -83,6 +83,7 @@ dialog form{display:grid;gap:14px}.zwei{display:flex;gap:10px;flex-wrap:wrap}.zw
 <div id="undo" hidden><span id="utext" role="status"></span><button id="uknopf">Rückgängig</button></div>
 <dialog id="dgast"><form id="fgast"><h2>Person anlegen</h2><label>Name<input id="gname" maxlength="40" autocomplete="off" autocapitalize="words" required></label><p id="gfehler" class="mute" role="status"></p><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go">Anlegen</button></div></form></dialog>
 <dialog id="dzahl"><form id="fzahl"><h2 id="zname"></h2><div id="zpos"></div><div class="reihe"><b>Summe</b><span class="gross num" id="zsumme"></span></div><label>Gegeben (freiwillig)<input id="zgeg" inputmode="decimal" autocomplete="off" placeholder="z. B. 50"></label><p id="zrueck" role="status"></p><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="zok">Bezahlt</button></div></form></dialog>
+<dialog id="dexport"><form id="fexport"><h2>Zur Feuerwehr übertragen</h2><p>Text kopieren und in der Prüfkartei unter Ausschank → Veranstaltungen → „Aus Haus 27 übernehmen“ einfügen. Hier wird dabei nichts gelöscht.</p><textarea id="etext" rows="5" readonly spellcheck="false" style="width:100%"></textarea><p id="emeld" role="status"></p><div class="zwei"><button type="button" id="ekop">Text kopieren</button><button type="button" id="edat">Als Datei speichern</button><button type="button" data-zu>Schließen</button></div></form></dialog>
 <dialog id="dfrage"><form id="ffrage"><h2 id="ftext"></h2><div class="zwei"><button type="button" data-zu>Abbrechen</button><button class="go" id="fok"></button></div></form></dialog>
 <script src="speicher.js"></script>
 <script>
@@ -195,7 +196,7 @@ const zahlungen=()=>Object.entries(S.zahlungen).sort((a,b)=>b[1].zeit.localeComp
 function drawVerlauf(){
   const tage=new Map();for(const z of zahlungen()){const t=abend(z[1].zeit);tage.has(t)||tage.set(t,[]);tage.get(t).push(z)}
   const mengen=zs=>{const m={};for(const[,z]of zs)for(const q of z.pos)m[q.name]=(m[q.name]||0)+q.n;return Object.entries(m).map(([n,c])=>c+'× '+esc(n)).join(', ')};
-  $('vinhalt').innerHTML=`<div class="kpf"><h2>Verlauf</h2>${tage.size&&dl?'<button id="csv">Als Tabelle speichern</button>':''}</div>`+(tage.size?[...tage].map(([t,zs])=>{
+  $('vinhalt').innerHTML=`<div class="kpf"><h2>Verlauf</h2><div class="zwei"><button id="export" ${darf()&&!Object.keys(dirty).length?'':'disabled'}>Übertragen</button>${tage.size&&dl?'<button id="csv">Als Tabelle speichern</button>':''}</div></div>`+(tage.size?[...tage].map(([t,zs])=>{
     const b=zs.filter(z=>z[1].art!=='rest'),f=zs.filter(z=>z[1].art==='rest');
     return `<div class="kpf tag"><div><h2>${esc(t)}</h2>${b.length?`<p class="mute">Bezahlt: ${mengen(b)}</p>`:''}${f.length?`<p>Nicht bezahlt: ${mengen(f)}</p>`:''}</div><span class="gross num">${eur(b.reduce((s,z)=>s+z[1].summe,0))}</span></div>`+zs.map(([i,z])=>`<div class="reihe"><div><b>${new Date(z.zeit).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}${z.name?' '+esc(z.name):''}${z.art==='rest'?' Rest ausgebucht':''}</b><br><span class="mute">${z.pos.map(q=>esc(q.n)+'× '+esc(q.name)).join(', ')}</span></div><b class="num">${z.art==='rest'?'fehlt '+eur(summe(z.pos)):eur(z.summe)}</b><button data-storno="${esc(i)}" ${darf()?'':'disabled'}>Zurückholen</button></div>`).join('')}).join(''):'<p class="mute">Noch nichts kassiert. Jede Zahlung steht dann hier.</p>');
 }
@@ -270,6 +271,9 @@ document.addEventListener('click',e=>{
   else if(d.aweg){const i=d.aweg,a=S.artikel[i];b.blur();put('artikel',i,{...a,aktiv:false});toast(a.name+' von der Karte genommen',()=>put('artikel',i,a))}
   else if(b.id==='artneu'&&darf()){const i=uid();b.blur();put('artikel',i,{name:'Neuer Artikel',preis:null,symbol:'glas',farbe:'#2f6f9f',sort:Math.max(0,...Object.values(S.artikel).map(a=>a.sort||0))+1,aktiv:true});$('n-'+i)?.select()}
   else if(b.id==='uknopf'){$('undo').hidden=true;undoFn?.()}
+  else if(b.id==='export'){$('etext').value=JSON.stringify({art:'ausschank-export',zeit:new Date().toISOString(),artikel:S.artikel,konten:S.konten,zahlungen:S.zahlungen});$('emeld').textContent=`${zahlungen().length} Zahlungen, ${stueck(posten(alles()))} Stück offen`;$('dexport').showModal()}
+  else if(b.id==='ekop'){const t=$('etext'),gut=()=>$('emeld').textContent='Kopiert. Jetzt in der Prüfkartei einfügen.',alt=()=>{t.focus();t.select();document.execCommand('copy')?gut():$('emeld').textContent='Bitte den Text lange antippen, alles markieren und kopieren.'};navigator.clipboard?navigator.clipboard.writeText(t.value).then(gut,alt):alt()}
+  else if(b.id==='edat')dl?.save({filename:'ausschank-haus27.json',data:$('etext').value}).catch(()=>{});
   else if(b.id==='csv'){
     const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',r=['Datum;Uhrzeit;Art;Name;Artikel;Menge;Einzelpreis;Betrag'];
     for(const[,z]of zahlungen()){const t=new Date(z.zeit);for(const p of z.pos)r.push([t.toLocaleDateString('de-AT'),t.toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}),z.art==='rest'?'nicht bezahlt':'bezahlt',q(z.name||''),q(p.name),p.n,((p.preis??0)/100).toFixed(2).replace('.',','),((z.art==='rest'?0:p.n*p.preis)/100).toFixed(2).replace('.',',')].join(';'))}

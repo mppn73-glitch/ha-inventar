@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.6.0
+- Neuer Reiter „Ausschank“: aufschreiben, kassieren, auswerten – mit Veranstaltungen, die nach dem Abschluss zur Kontrolle gespeichert bleiben
+- Lückenloses Protokoll: jeder Tipp mit Uhrzeit und Name. Bei Verbindungsausfall zählt das Gerät weiter und trägt alles nach
+- Zugriff: Administrator und Kommandant immer, andere Personen einzeln (Verwaltung → Benutzer). In Kiosk-Links und am Fernseher nicht sichtbar
+- Übernahme der Daten aus der Ausschank-App von Haus 27
+
 ## 1.5.0
 - Ganz oben steht klein, wer gerade online ist. Antippen zeigt alle Benutzer mit „zuletzt online“. Gespeichert wird nur der letzte Zeitpunkt, kein Verlauf
 - Behoben: Jedes offene Gerät schickte alle 10 Sekunden unveränderte Einstellungen. Dadurch stieg der „Stand“ ständig, und Gerätewarte sahen „Einige Änderungen wurden nicht übernommen“

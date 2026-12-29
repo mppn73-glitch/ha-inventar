@@ -22,9 +22,10 @@ import auth
 import kiosk
 import lage
 import online
+import schank
 import wastl
 
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -388,7 +389,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "FFPruefkartei/" + VERSION
 
     def log_message(self, fmt, *args):
-        if "/api/rev" not in (args[0] if args else ""):
+        if not any(x in str(args[0] if args else "") for x in ("/api/rev", "/api/schank")):
             log("%s %s" % (self.client_address[0], fmt % args))
 
     def _send(self, code, obj=None, raw=None, ctype="application/json; charset=utf-8"):
@@ -563,6 +564,17 @@ class Handler(BaseHTTPRequestHandler):
             if a in ("ein", "pruefen") and OPT["zugangscode"]:
                 wastl.abfragen(jetzt, lambda q: lage.geocode(q, s.get("lat"), s.get("lon")), sofort=True)
             return self._send(200, dict(wastl.info(True), ok=True, zugangscode=bool(OPT["zugangscode"])))
+        if path == "/api/schank":
+            with LOCK:
+                uid, user = auth.user_for(DB["state"], token)
+            if not user:
+                return self._send(403, {"error": "Bitte neu anmelden", "login": True})
+            if not schank.darf(user):
+                return self._send(403, {"error": "Keine Berechtigung für den Ausschank"})
+            try:
+                return self._send(200, schank.abgleich(uid, user, body))
+            except (ValueError, AttributeError) as e:
+                return self._send(400, {"error": str(e)})
         if path == "/api/qr":
             return self._send(200, qr_lesen(body.get("bild") or ""))
         if path == "/api/erkennen":
@@ -593,6 +605,7 @@ def main():
     kiosk.init(DATA_DIR)
     wastl.init(DATA_DIR)
     online.init(DATA_DIR)
+    schank.init(DATA_DIR, backup_dir(), log)
     log("WASTL-Infoscreen: " + ("eingeschaltet" if wastl.S["aktiv"] else "ausgeschaltet"))
     kh = kiosk.make_handler({"db": DB, "lock": LOCK, "www_dir": WWW_DIR, "version": VERSION, "lage": lage.lage, "opt": OPT})
     threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", KIOSK_PORT), kh).serve_forever, daemon=True).start()
