@@ -6,6 +6,7 @@ Home-Assistant-Apps:
 - **FF Prüfkartei**: Prüfkarteiblätter (ÖBFV) der Feuerwehr Neukirchen an der Wild – zentral für Handy, Tablet, PC und Fernseher.
 - **Energie-Berater**: rechnet laufend mit, wo Strom zu sparen ist und welcher Speicher sich lohnt.
 - **Ausschank**: Getränke und Kuchen antippen, am Abend kassieren, bis alles auf 0 steht.
+- **Wächter**: prüft Archer, Hauptrouter, Internet und Wechselrichter und zeigt, wer beim Ausfall schuld ist.
 
 ## Installation
 Einstellungen → Apps → App Store → ⋮ → Repositories → diesen Link einfügen:

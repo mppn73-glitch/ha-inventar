@@ -1,0 +1,23 @@
+name: "Wächter"
+version: "1.0.0"
+slug: waechter
+description: "Prüft Archer, Hauptrouter, Internet und Wechselrichter und zeigt, wer beim Ausfall schuld ist"
+url: "https://github.com/mppn73-glitch/ha-inventar"
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+host_network: true
+ingress: true
+ingress_port: 8177
+panel_icon: mdi:shield-search
+panel_title: "Wächter"
+panel_admin: false
+options:
+  haus: "H51"
+schema:
+  haus: list(H51|H27)
+  hauptrouter: str?
+  wechselrichter: str?

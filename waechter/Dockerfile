@@ -1,0 +1,9 @@
+ARG BUILD_FROM=ghcr.io/home-assistant/amd64-base-python:3.12-alpine3.20
+FROM ${BUILD_FROM}
+
+RUN apk add --no-cache tzdata
+COPY server.py urteil.py /app/
+COPY www /app/www
+WORKDIR /app
+
+CMD ["python3", "-u", "/app/server.py"]

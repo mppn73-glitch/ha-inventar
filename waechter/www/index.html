@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wächter</title>
+<style>
+:root{color-scheme:dark;--bg:#070D14;--card:#111E2B;--line:#2B3D4D;--ink:#F4F7FA;--mut:#AAB8C6;--gold:#FFC83D;--ok:#2FA36B;--teil:#FFC83D;--weg:#FF6B4A}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:900px;margin:auto;padding:16px 16px 48px;display:grid;gap:16px}
+header{display:flex;align-items:center;gap:12px}h1{font-size:25px;font-weight:500;flex:1}
+#nr{min-width:52px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:27px;font-weight:800;color:#04121c;background:#27AEE4}#nr.H27{background:var(--gold)}
+#stand{font-size:14px;color:var(--mut);text-align:right}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;min-width:0}
+h2{font-size:20px;font-weight:500;margin-bottom:8px}p,.mut{color:var(--mut)}
+#kopf b{display:block;font-size:26px;line-height:1.25;font-weight:600}#kopf.weg{border-color:var(--weg)}#kopf.weg b{color:#FF9B6A}
+.zeit{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+button{font:inherit;min-height:48px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer;padding:6px 10px}
+button.an{border-color:var(--gold);color:var(--gold);background:rgba(255,200,61,.14);font-weight:600}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5}
+.z{padding:10px 0}.z>div:first-child{display:flex;gap:10px;align-items:baseline}.z b{flex:1;font-weight:600}.z span{font-size:15px;color:var(--mut)}.z span.weg{color:#FF9B6A;font-weight:600}
+.b{display:flex;gap:1px;height:34px;margin-top:6px}.b i{flex:1;background:var(--ok);min-width:0}.b i:first-child{border-radius:6px 0 0 6px}.b i:last-child{border-radius:0 6px 6px 0}
+.b .s0{background:#22303d}.b .s2{background:var(--teil)}.b .s3{background:var(--weg)}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:2px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut);margin-top:10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.a{padding:12px 0;border-top:1px solid var(--line)}.a:first-child{border-top:0}.a b{font-weight:600;font-size:18px}.a small{display:block;font-size:15px;color:var(--gold)}.a p{font-size:16px}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px}
+#ger button{display:block;width:100%;text-align:left;margin-top:8px;color:var(--ink)}#ger small{display:block;color:var(--mut);font-size:14px;overflow-wrap:anywhere}
+#mehr{margin-top:12px;width:100%}[hidden]{display:none!important}
+</style></head><body><main>
+<header><div id="nr"></div><h1>Wächter</h1><div id="stand"></div></header>
+<section class="card" id="kopf" aria-live="polite"><b>Lade …</b><p></p></section>
+<section class="card"><div class="zeit"><button data-h="3">3 Stunden</button><button data-h="24" class="an">24 Stunden</button><button data-h="168">7 Tage</button></div>
+<div id="bal"></div><div class="leg"><span><i style="background:var(--ok)"></i>läuft</span><span><i style="background:var(--teil)"></i>kurz weg</span><span><i style="background:var(--weg)"></i>ausgefallen</span><span><i style="background:#22303d"></i>nicht gemessen</span></div></section>
+<section class="card"><h2>Ausfälle</h2><div id="aus"></div></section>
+<section class="card"><h2>Einstellen</h2>
+<p>Wo steckt das Kabel vom Lenovo?</p><div class="zwei"><button id="amA">Am Archer</button><button id="amR">Am Hauptrouter</button></div>
+<p id="wer"></p><button id="mehr">Archer auswählen</button><div id="ger" hidden></div><p id="meld" role="status"></p></section>
+</main><script>
+const $=i=>document.getElementById(i),N={archer:"Archer im Keller",router:"Hauptrouter",internet:"Internet",wechselrichter:"Wechselrichter"};
+let H=24,D=null,auf=false;
+const el=(t,k,x)=>{const e=document.createElement(t);if(k)e.className=k;if(x!=null)e.textContent=x;return e};
+const uhr=t=>new Date(t*1000).toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"});
+const tag=t=>{const d=new Date(t*1000),h=new Date(D.jetzt*1000),g=new Date(h);g.setDate(g.getDate()-1);return d.toDateString()==h.toDateString()?"Heute":d.toDateString()==g.toDateString()?"Gestern":d.toLocaleDateString("de-AT",{weekday:"short",day:"numeric",month:"numeric"})};
+const dauer=s=>s<60?"unter 1 Minute":s<5400?(m=>m==1?"1 Minute":m+" Minuten")(Math.round(s/60)):(s/3600).toLocaleString("de-AT",{maximumFractionDigits:1})+" Stunden";
+const zeitraum=()=>({3:"In den letzten 3 Stunden",24:"In den letzten 24 Stunden",168:"In den letzten 7 Tagen"})[H];
+function kopf(){const k=$("kopf"),b=k.querySelector("b"),p=k.querySelector("p"),a=D.ausfaelle,o=a.find(x=>!x.bis);k.className="card"+(o?" weg":"");
+ if(!D.t||D.jetzt-D.t>60){b.textContent="Erste Messung läuft …";p.textContent="Einen Moment bitte.";return}
+ if(o){b.textContent="Gerade gestört: "+o.titel;p.textContent=`Seit ${uhr(o.von)} Uhr. ${o.text}`;return}
+ const n=a.filter(x=>x.schuld=="archer").length,s=a.filter(x=>x.schuld&&x.schuld!="archer").length;
+ b.textContent=n?`Archer: ${n==1?"1 Ausfall":n+" Ausfälle"}`:"Gerade läuft alles";
+ const g=D.jetzt-(D.seit||D.jetzt),rest=s?` ${s==1?"Eine andere Störung":s+" andere Störungen"}, siehe unten.`:"";
+ p.textContent=n?`${zeitraum()}. Gerade läuft alles.${rest}`:g<H*3600?`Gemessen wird seit ${tag(D.seit||D.jetzt)}, ${uhr(D.seit||D.jetzt)} Uhr.${rest||" Bisher kein Ausfall."}`:`${zeitraum()} ${s?"kein Ausfall vom Archer."+rest:"gab es keinen Ausfall."}`}
+function balken(){const w=$("bal");w.replaceChildren();for(const z of ["archer","router","internet","wechselrichter"]){const l=D.live[z],r=el("div","z"),o=el("div");o.append(el("b","",N[z]));
+ const nix=!l,t=nix?(z=="archer"&&!D.wahl.ip?(D.sucht?"wird gesucht …":"unten auswählen"):"…"):l.weg?"ausgefallen":l.nie?(l.ms==null?"antwortet nicht auf Ping":"läuft"):l.ms==null?"wackelt":"läuft, "+(l.ms<1?"unter 1":Math.round(l.ms))+" ms";
+ o.append(el("span",l&&l.weg?"weg":"",t));const b=el("div","b"),f=D.balken[z]||Array(96).fill(0),nie=l&&l.nie&&l.ms==null;b.setAttribute("role","img");b.setAttribute("aria-label",`${N[z]}: ${f.filter(x=>x==3).length} Abschnitte ausgefallen, ${f.filter(x=>x==2).length} kurz weg`);
+ f.forEach((s,i)=>{const e=el("i","s"+(nie?0:s));e.title=uhr(D.jetzt-D.stunden*3600+i*D.stunden*37.5)+" Uhr";b.append(e)});r.append(o,b);w.append(r)}
+ const x=el("div","ax"),a=D.jetzt-D.stunden*3600;for(const q of [0,.5,1])x.append(el("span","",q==1?"jetzt":D.stunden==168?tag(a+q*604800):uhr(a+q*D.stunden*3600)));w.append(x)}
+function aus(){const w=$("aus");w.replaceChildren();if(!D.ausfaelle.length)w.append(el("p","",zeitraum()+" nichts aufgezeichnet."));
+ D.ausfaelle.slice(0,40).forEach(a=>{const r=el("div","a");r.append(el("b","",a.titel),el("small","",`${tag(a.von)}, ${uhr(a.von)} Uhr, ${a.bis?dauer(a.bis-a.von):"läuft noch"}`),el("p","",a.text));w.append(r)});
+ if(D.ausfaelle.length>40)w.append(el("p","",`… und ${D.ausfaelle.length-40} weitere.`))}
+function ein(){$("amA").className=D.wahl.am_archer?"an":"";$("amR").className=D.wahl.am_archer?"":"an";
+ $("wer").textContent=!D.wahl.ip?(D.sucht?"Ich suche den Archer gerade.":"Den Archer habe ich nicht erkannt. Bitte auswählen."):`Archer: ${D.wahl.ip}`+(D.wahl.sicher?"":". Das ist nur vermutet, bitte einmal prüfen.");
+ $("mehr").textContent=auf?"Liste schließen":D.wahl.ip?"Anderes Gerät auswählen":"Archer auswählen";const g=$("ger");g.hidden=!auf;if(!auf)return;g.replaceChildren();
+ const s=el("button","",D.sucht?"Suche läuft …":"Neu suchen");s.disabled=D.sucht;s.onclick=()=>senden("suchen",{});g.append(s);
+ [...D.geraete].filter(x=>!x.fest).sort((a,b)=>b.archer-a.archer).forEach(x=>{const b=el("button",x.mac==D.wahl.mac?"an":"",x.name||"Gerät ohne Namen");b.append(el("small","",`${x.ip}, ${x.mac.toUpperCase()}`));b.onclick=()=>{auf=false;senden("wahl",{mac:x.mac})};g.append(b)})}
+async function senden(w,d){$("meld").textContent="";try{const r=await fetch("api/"+w,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});if(!r.ok)$("meld").textContent=(await r.json()).fehler}catch{$("meld").textContent="Keine Verbindung zum Wächter."}laden()}
+async function laden(){const h=H;try{const r=await fetch("api/daten?h="+h);if(!r.ok)throw 0;const d=await r.json();if(h!=H)return;D=d;$("nr").textContent=D.kennung.slice(1);$("nr").className=D.kennung;$("stand").textContent=D.t?uhr(D.t)+" Uhr":"";kopf();balken();aus();ein()}catch(e){$("kopf").className="card weg";$("kopf").querySelector("b").textContent="Keine Verbindung zum Wächter";$("kopf").querySelector("p").textContent="Ich versuche es weiter."}}
+document.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{H=+b.dataset.h;document.querySelectorAll("[data-h]").forEach(x=>x.className=x==b?"an":"");laden()});
+$("amA").onclick=()=>senden("wahl",{am_archer:true});$("amR").onclick=()=>senden("wahl",{am_archer:false});$("mehr").onclick=()=>{auf=!auf;if(D)ein()};
+laden();setInterval(laden,10000);
+</script></body></html>

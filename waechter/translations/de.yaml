@@ -1,0 +1,10 @@
+configuration:
+  haus:
+    name: Haus
+    description: H51 oder H27. Damit sind die Adressen schon eingestellt.
+  hauptrouter:
+    name: Andere Adresse vom Hauptrouter (optional)
+    description: Sonst 192.168.1.1.
+  wechselrichter:
+    name: Andere Adresse vom Wechselrichter (optional)
+    description: Sonst 192.168.1.104 in Haus 51 und 192.168.1.200 in Haus 27.
