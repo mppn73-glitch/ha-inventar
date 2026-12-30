@@ -1,5 +1,8 @@
 # Änderungen
 
+## 1.7.4
+- Ausschank: eigenes Zahlenfeld im Kassier-Fenster, am Tablet geht ohne Tastatur
+
 ## 1.7.3
 - Ausschank: Trinkgeld beim Kassieren – Gast rundet auf einen Betrag auf oder „Passt so“. Wird getrennt vom Verkauf gezählt und in der Auswertung gezeigt
 - „Gegeben (freiwillig)“ heißt jetzt „Gast gibt“
