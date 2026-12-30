@@ -2907,10 +2907,13 @@ function renderCategoryPanel(panel){
     '<div class="row" style="justify-content:space-between;margin-bottom:10px;">'+
       '<div><small style="color:var(--muted);">'+sheets.length+' Blatt/Blätter · <span class="badge '+st.cls+'">'+esc(st.code)+'</span></small><h2 style="margin:4px 0;">'+esc(spec.freeTitle?(cat+(m.devTitle?' – '+m.devTitle:'')):spec.title)+'</h2>'+(spec.layout==='2008'?'<small style="color:var(--muted)">Ausgabe '+esc(spec.center||'ÖBFV 2008')+'</small>':'')+'</div>'+
       '<div class="row"><button id="add-sheet" class="btn-blue" type="button">+ Neues Blatt</button>'+(canEdit(cat)?'<button id="del-sheet" class="btn-red" type="button">🗑 Blatt löschen</button>':'')+
-      '<button id="prev-sheet" class="btn-green" type="button">👁 Vorschau / Drucken</button><button id="prev-all" class="btn-ghost" type="button">Alle Blätter</button><button id="prev-blank" class="btn-ghost" type="button">Leerblatt</button><button id="qr-sheet" class="btn-ghost" type="button">🏷 QR</button><button id="photo-sheet" class="btn-blue" type="button">📷 Neues Blatt mit Foto</button>'+(SRV.ai?'<button id="ki-sheet" class="btn-blue" type="button">🤖 Gerät oder Papierblatt per Foto</button>':'')+'</div>'+
+      '<button id="prev-sheet" class="btn-green" type="button">👁 Vorschau / Drucken</button><button id="prev-all" class="btn-ghost" type="button">Alle Blätter</button><button id="prev-blank" class="btn-ghost" type="button">Leerblatt</button><button id="qr-sheet" class="btn-ghost" type="button">🏷 QR</button><button id="photo-sheet" class="btn-blue" type="button">📷 Neues Blatt mit Gerätefoto</button>'+(SRV.ai?'<button id="ki-sheet" class="btn-blue" type="button">🤖 Gerät oder Papierblatt per Foto</button>':'')+'</div>'+
     '</div>'+
     '<div class="manual-bar"><div class="row" style="gap:12px;"><strong>📷 Gerätefoto:</strong> '+(sheet.photo?'<img id="ph-view" src="'+sheet.photo+'" alt="Gerätefoto" style="height:64px;max-width:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer">':'<span style="color:var(--muted);font-size:13px;">Noch kein Foto</span>')+'</div><div class="row">'+
       '<button type="button" id="ph-pick" class="btn-blue">'+(sheet.photo?'Foto ändern':'+ Foto aufnehmen / wählen')+'</button>'+(sheet.photo?'<button type="button" id="ph-rm" class="btn-ghost">✕</button>':'')+'</div></div>'+
+    '<div class="manual-bar"><div class="row" style="gap:12px;"><strong>📄 Papierblatt:</strong> '+(sheet.paperPhoto?'<img id="pp-view" src="'+sheet.paperPhoto+'" alt="Foto vom Papierblatt" style="height:64px;max-width:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer">':'<span style="color:var(--muted);font-size:13px;">Noch kein Foto vom Original</span>')+'</div><div class="row">'+
+      (sheet.photo&&!sheet.paperPhoto?'<button type="button" id="pp-move" class="btn-blue">↑ Foto oben ist das Papierblatt</button>':'')+
+      '<button type="button" id="pp-pick" class="btn-ghost">'+(sheet.paperPhoto?'Foto ändern':'+ Foto aufnehmen / wählen')+'</button>'+(sheet.paperPhoto?'<button type="button" id="pp-rm" class="btn-ghost">✕</button>':'')+'</div></div>'+
     '<div class="manual-bar"><div><strong>📖 Bedienungsanleitung:</strong> '+(sheet.manualData?'<span class="badge">'+esc(sheet.manualName||'Hinterlegt')+'</span>':'<span style="color:var(--muted);font-size:13px;">Noch keine hinterlegt</span>')+'</div><div class="row">'+
       (sheet.manualData?'<button type="button" id="btn-open-manual" class="btn-blue">Öffnen</button><button type="button" id="btn-rm-manual" class="btn-ghost">✕</button>':'')+
       '<button type="button" id="btn-pick-manual" class="btn-ghost">'+(sheet.manualData?'Ersetzen':'+ PDF / Foto laden')+'</button></div></div>'+
@@ -2991,6 +2994,10 @@ function renderCategoryPanel(panel){
   if($('ki-sheet')) $('ki-sheet').onclick=function(){ sync(); saveState(); kiNewSheet(cat); };
   $('qr-sheet').onclick=function(){ var code=(sheet.meta.inv||sheet.meta.ser||('Blatt '+sheet.sheetNo)); openModal(code, spec.title, labelCard(code, spec.title, sheet.meta.lager||'', qrPayload('S',sheet.id)), ffName()); };
   $('ph-pick').onclick=function(){ sync(); pickImage(function(u){ sheet.photo=u; saveState('Gerätefoto gespeichert'); renderCategoryPanel(panel); }); };
+  $('pp-pick').onclick=function(){ sync(); var id=sheet.id; pickImage(function(u){ var x=(state.sheets[cat]||[]).find(function(y){ return y.id===id; }); if(!x) return; x.paperPhoto=u; saveState('Foto vom Papierblatt gespeichert'); renderCategoryPanel(panel); }); };
+  if($('pp-move')) $('pp-move').onclick=function(){ sync(); sheet.paperPhoto=sheet.photo; sheet.photo=''; saveState('Verschoben – jetzt kannst du oben ein Gerätefoto aufnehmen'); renderCategoryPanel(panel); };
+  if($('pp-rm')) $('pp-rm').onclick=function(){ if(!confirm('Foto vom Papierblatt entfernen?')) return; sheet.paperPhoto=''; saveState('Foto entfernt'); renderCategoryPanel(panel); };
+  if($('pp-view')) $('pp-view').onclick=function(){ openModal('PAPIERBLATT', (spec.freeTitle?(m.devTitle||cat):spec.title)+' – Blatt '+sheet.sheetNo, '<img class="photo-view" src="'+sheet.paperPhoto+'">', 'Foto vom Original'); };
   if($('ph-rm')) $('ph-rm').onclick=function(){ if(!confirm('Gerätefoto entfernen?')) return; sheet.photo=''; saveState('Foto entfernt'); renderCategoryPanel(panel); };
   if($('ph-view')) $('ph-view').onclick=function(){ openModal('GERÄTEFOTO', (spec.freeTitle?(m.devTitle||cat):spec.title)+' – Blatt '+sheet.sheetNo, '<img class="photo-view" src="'+sheet.photo+'">', [m.herst,m.lager,sheetIdent(sheet)].filter(Boolean).join(' · ')); };
   var om=$('btn-open-manual'); if(om) om.onclick=function(){ openManual(sheet, spec.title+' – Blatt '+sheet.sheetNo); };
@@ -3005,7 +3012,7 @@ function deleteDialog(cat,id){
   if(!canDelete(cat,s)) return openModal('TERMIN','Löschen nicht erlaubt','<p>Auf diesem Blatt sind schon Prüfungen eingetragen. Das darfst du mit deinem Benutzer nicht löschen.</p><p>Der Administrator kann es erlauben: <strong>Verwaltung → Benutzer → Bearbeiten → „Darf geprüfte Blätter löschen“</strong>.</p>','');
   var geprueft=hasRuns(s), n=s.dates.filter(Boolean).length, w=[];
   if(geprueft) w.push(n===1?'1 Prüfung':n?n+' Prüfungen':'eingetragene Prüfpunkte');
-  if(s.photo) w.push('das Foto'); if(s.manualData) w.push('die Bedienungsanleitung');
+  if(s.photo) w.push('das Gerätefoto'); if(s.paperPhoto) w.push('das Foto vom Papierblatt'); if(s.manualData) w.push('die Bedienungsanleitung');
   openModal('TERMIN','Blatt '+s.sheetNo+' wirklich löschen?',
     '<p style="font-size:17px;margin:6px 0"><strong>'+esc(cat)+' · Blatt '+esc(s.sheetNo)+'</strong>'+(sheetIdent(s)?'<br>'+esc(sheetIdent(s)):'')+'</p>'+
     '<p style="color:#b91c1c;font-weight:700">'+(w.length?'Gelöscht '+(w.length>1||n>1?'werden':'wird')+' auch: '+esc(w.join(', '))+'.<br>':'')+'Das kann man in der App nicht rückgängig machen.</p>'+
@@ -3370,7 +3377,7 @@ function userForm(id){
 
 /* ---- Nur-ansehen-Sperre für eine Ansicht ---- */
 function lockPanel(panel, msg, allow){
-  var ok=(allow||[]).concat(['[data-sid]','[data-run]','#prev-sheet','#prev-all','#prev-blank','#qr-sheet','#ph-view','#btn-open-manual','.m-flag','.back-link','[data-go-cat]','[data-day]','#sig-liste','#sig-next','#cal-prev','#cal-next','#cal-today']).join(',');
+  var ok=(allow||[]).concat(['[data-sid]','[data-run]','#prev-sheet','#prev-all','#prev-blank','#qr-sheet','#ph-view','#pp-view','#btn-open-manual','.m-flag','.back-link','[data-go-cat]','[data-day]','#sig-liste','#sig-next','#cal-prev','#cal-next','#cal-today']).join(',');
   panel.querySelectorAll('input,select,textarea,button').forEach(function(el){ if(el.matches(ok)||el.closest('.lock-ok')) return; el.disabled=true; el.classList.add('ro'); });
   panel.querySelectorAll('canvas').forEach(function(c){ c.style.pointerEvents='none'; c.style.opacity=.6; });
   var b=document.createElement('div'); b.className='ro-banner'; b.textContent='👁 '+(msg||'Nur ansehen – du darfst hier nichts ändern.');
@@ -3935,7 +3942,7 @@ function startTV(){
 
 /* ---------- Neues Blatt mit Foto / KI-Erkennung ---------- */
 function newSheetFrom(cat, photo, meta){
-  var spec=getSpec(cat), list=state.sheets[cat]=(state.sheets[cat]||[]).filter(function(x){ return sheetHasData(x)||x.photo; });
+  var spec=getSpec(cat), list=state.sheets[cat]=(state.sheets[cat]||[]).filter(function(x){ return sheetHasData(x)||x.photo||x.paperPhoto; });
   var s=makeSheet(cat); s.photo=photo||'';
   Object.keys(meta||{}).forEach(function(k){ if(meta[k]) s.meta[k]=meta[k]; });
   list.push(s); state.activeSheet[cat]=s.id; state.activeCategory=cat; state.activeView='category';
@@ -3982,7 +3989,7 @@ function punktWert(v){
 }
 var PW_TXT={ '':'', OK:'✓', M:'✗', NA:'–' };
 function blattForm(u,cat,r){
-  var spec=getSpec(cat), keys=itemKeys(spec), cats=visibleCats(), list=(state.sheets[cat]||[]).filter(function(x){ return sheetHasData(x)||x.photo; });
+  var spec=getSpec(cat), keys=itemKeys(spec), cats=visibleCats(), list=(state.sheets[cat]||[]).filter(function(x){ return sheetHasData(x)||x.photo||x.paperPhoto; });
   var std=spec.meta==='std'||spec.meta==='strom', F=[['no','Blatt Nr.',r.blatt_nr||freeNo(list)]];
   F.push([spec.freeTitle?'devTitle':'bez','Bezeichnung / Typ',r.bezeichnung]);
   if(spec.meta==='fl') F.push(['blattJahr','Jahr',r.jahr]);
@@ -4033,7 +4040,7 @@ function blattForm(u,cat,r){
     if(k.retire) k.retire=/^\d{1,2}\.\s*\d{1,2}\./.test(k.retire)?toIso(k.retire)||k.retire:k.retire;
     klein(u,function(foto){
       closeModal();
-      var s=newSheetFrom(cat,foto,k); if(no) s.sheetNo=no;
+      var s=newSheetFrom(cat,'',k); s.paperPhoto=foto; if(no) s.sheetNo=no;
       P.forEach(function(p,i){ var q=p.spalte-1;
         s.dates[q]=/^\d{1,2}\s*\//.test(dat[i])?dat[i]:(toIso(dat[i])||dat[i]); s.names[q]=nam[i]||''; if(hatBefund) s.findings[q]=bef[i]||'';
         if(/^ja/i.test(p.unterschrift_pruefer)) setSigNote(s,'p',q,'papier'); if(hasCmdSig(spec)&&/^ja/i.test(p.unterschrift_kommandant)) setSigNote(s,'k',q,'papier');

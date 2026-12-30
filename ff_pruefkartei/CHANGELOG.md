@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.1
+- Eigenes Feld „Papierblatt“: Das Foto vom ausgelesenen Original liegt jetzt dort, „Gerätefoto“ bleibt frei für das echte Gerät
+- Bei schon angelegten Blättern verschiebt „Foto oben ist das Papierblatt“ das Bild mit einem Tipp
+
 ## 1.9.0
 - Neue Liste „Fehlende Unterschriften“ (Start und Prüfkarteiblätter), filterbar nach Prüfer und Kommandant. Antippen springt direkt zum Unterschriftsfeld, von dort geht es weiter zur nächsten
 - ✍-Markierung an Kacheln, Blättern und Prüfungen, wo noch eine Unterschrift fehlt
