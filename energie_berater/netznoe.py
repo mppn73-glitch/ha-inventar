@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from rechnen import Q, lokal
+from rechnen import MAX_KWH, Q, lokal
 
 BASIS = os.environ.get("EB_NETZNOE", "https://smartmeter.netz-noe.at/orchestration")
 PAUSE = float(os.environ.get("EB_NETZNOE_PAUSE", 1.0))      # Sekunden zwischen zwei Anfragen
@@ -40,6 +40,7 @@ class _Abgelaufen(Fehler):
 class Portal:
     def __init__(self, benutzer, passwort):
         self._zugang = {"user": benutzer, "pwd": passwort}
+        self.raus = []            # Messfehler vom zuletzt geholten Tag: (t, kWh)
         self._web = urllib.request.build_opener(urllib.request.HTTPSHandler(context=_tls()),
                                                 urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
@@ -87,6 +88,7 @@ class Portal:
 
     def tag(self, zp, tag):
         """{t: (kWh, kWh der Energiegemeinschaft oder None)}. Zeiten kommen als UTC und nennen das Ende der Viertelstunde."""
+        self.raus = []
         d = self._json("ConsumptionRecord/Day?" + urllib.parse.urlencode({"meterId": zp, "day": str(tag)}))
         if isinstance(d, list):          # ein Eintrag je Gemeinschaft, die Summe hat ec_id null
             d = next((x for x in d if isinstance(x, dict) and x.get("ec_id") is None), d[0] if d else {})
@@ -104,7 +106,10 @@ class Portal:
                 continue
             ende = ende if ende.tzinfo else ende.replace(tzinfo=dt.timezone.utc)
             t = int(ende.timestamp()) - Q
-            if t % Q or not 0 <= v <= 25 or lokal(t).date() != tag:
+            if t % Q or not v >= 0 or lokal(t).date() != tag:
+                continue
+            if v > MAX_KWH:
+                self.raus.append((t, v))
                 continue
             g = eeg[i] if i < len(eeg) else None
             aus[t] = (v, None if g is None else min(max(0.0, float(g)), v))

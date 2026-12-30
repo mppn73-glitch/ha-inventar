@@ -70,6 +70,8 @@ with DB_LOCK, DB:
     DB.execute("CREATE TABLE IF NOT EXISTS n_messung(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL, pv REAL, auto REAL)")
     DB.execute("CREATE TABLE IF NOT EXISTS n_netz(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL)")
 
+    DB.execute("CREATE TABLE IF NOT EXISTS messfehler(tab TEXT, art TEXT, t INTEGER, kwh REAL, PRIMARY KEY(tab, art, t))")
+
     for _t in ("netz", "n_netz"):          # ab 1.1: Anteil der Energiegemeinschaft
         _da = {x[1] for x in DB.execute(f"PRAGMA table_info({_t})")}
         for _s in ("eeg_bezug", "eeg_einsp"):
@@ -552,6 +554,25 @@ def ablegen(art, werte):
                        [(t, v, g) for t, (v, g) in werte.items()])
 
 
+def fehler_merken(tab, art, werte, raus):
+    """Messfehler nur zum Anzeigen. Meldet Netz NÖ später einen richtigen Wert, verschwindet der Eintrag."""
+    with DB_LOCK, DB:
+        DB.executemany("DELETE FROM messfehler WHERE tab=? AND art=? AND t=?", [(tab, art, t) for t in werte])
+        DB.executemany("INSERT OR REPLACE INTO messfehler VALUES(?,?,?,?)", [(tab, art, t, v) for t, v in raus])
+
+
+def fehler_liste():
+    with DB_LOCK:
+        r = DB.execute("SELECT tab,art,t,kwh FROM messfehler ORDER BY t DESC").fetchall()
+    aus = {}
+    for tab, art, t, v in r:
+        x = aus.setdefault("nachbar" if tab == "n_netz" else "hier", {"anzahl": 0, "liste": []})
+        x["anzahl"] += 1
+        if len(x["liste"]) < 20:
+            x["liste"].append({"art": art, "t": t, "kw": round(v * 4)})
+    return aus
+
+
 def tage_da(art):
     n = {}
     with DB_LOCK:
@@ -584,10 +605,15 @@ def netznoe_holen():
                     w = p.tag(zp[art], tage[i])
                     if w:
                         ablegen(art, w)
+                    if w or p.raus:
+                        fehler_merken("netz", art, w, p.raus)
                     ABRUF["rest"] -= 1
             if erster and i >= netznoe.NACHLAUF - 1:
                 erster = False
                 RECHNEN.set()
+        leer = [n for k, n in (("bezug", "Verbrauch"), ("einsp", "Einspeisung")) if not csv_stand()[k]]
+        if leer:
+            raise netznoe.Fehler(f"Anmeldung klappt, aber Netz NÖ schickt keine Werte für {' und '.join(leer)}. Bitte in der Konfiguration die Felder Zählpunkt leer machen und die App neu starten.")
     finally:
         p.abmelden()
 
@@ -664,7 +690,7 @@ class Seite(BaseHTTPRequestHandler):
             with open(WWW, "rb") as f:
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
-            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
+            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "messfehler": fehler_liste(), "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
                                       "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
                                       "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], schichtplan(), ANTEILE, time.time())},
                                       "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "hat_schicht": HAUS["schicht"], "hat_akku": bool(HAUS["akku"]),
@@ -687,15 +713,18 @@ class Seite(BaseHTTPRequestHandler):
             if art not in ("bezug", "einsp"):
                 return self.antwort(400, {"fehler": "Art fehlt"})
             try:
-                w = rechnen.csv_lesen(roh, art)
+                raus = []
+                w = rechnen.csv_lesen(roh, art, raus)
                 g = rechnen.csv_eeg(roh, art)
             except ValueError as e:
                 return self.antwort(400, {"fehler": str(e)})
             with DB_LOCK, DB:
                 DB.executemany(f"INSERT INTO {vor}netz(t,{art},eeg_{art}) VALUES(?,?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}, eeg_{art}=excluded.eeg_{art}",
                                [(t, v, g.get(t)) for t, v in w.items()])
+                DB.executemany(f"UPDATE {vor}netz SET {art}=NULL, eeg_{art}=NULL WHERE t=?", [(t,) for t, _ in raus])
+            fehler_merken(vor + "netz", art, w, raus)
             RECHNEN.set()
-            return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "eeg": round(sum(g.values())), "warnung": vergleich(w, art, vor)})
+            return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "eeg": round(sum(g.values())), "messfehler": len(raus), "warnung": vergleich(w, art, vor)})
         if u.path == "/api/abruf":
             if not ABRUF["an"] or ABRUF["laeuft"] or "Passwort" in ABRUF["fehler"] or time.time() - (ABRUF["t"] or 0) < 300:
                 return self.antwort(400, {"fehler": "Gerade erst abgerufen. Bitte in ein paar Minuten noch einmal." if ABRUF["an"] and not ABRUF["fehler"] else ABRUF["fehler"] or "Der Abruf ist nicht eingerichtet."})
@@ -757,6 +786,7 @@ class Seite(BaseHTTPRequestHandler):
         if u.path == "/api/csv/loeschen":
             with DB_LOCK, DB:
                 DB.execute("DELETE FROM n_netz" if u.query == "haus=nachbar" else "DELETE FROM netz")
+                DB.execute("DELETE FROM messfehler WHERE tab=?", ("n_netz" if u.query == "haus=nachbar" else "netz",))
             RECHNEN.set()
             return self.antwort(200, {"ok": True})
         self.antwort(404, {"fehler": "Nicht gefunden"})

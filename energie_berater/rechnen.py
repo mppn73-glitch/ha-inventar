@@ -41,8 +41,12 @@ def _zahl(s):
     return float(s)
 
 
-def csv_lesen(roh, art):
-    """Viertelstunden-CSV von Netz NÖ -> {t: kWh}. Der Zeitstempel ist dort das ENDE der Viertelstunde."""
+MAX_KWH = 25.0     # je Viertelstunde, das wären 100 kW: mehr kann nur ein Messfehler sein
+
+
+def csv_lesen(roh, art, raus=None):
+    """Viertelstunden-CSV von Netz NÖ -> {t: kWh}. Der Zeitstempel ist dort das ENDE der Viertelstunde.
+    Messfehler zählen nicht mit und kommen als (t, kWh) in die Liste raus."""
     try:
         text = roh.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -89,9 +93,12 @@ def csv_lesen(roh, art):
     abst = median(b - a for a, b in zip(ts, ts[1:]))
     if abst != Q:
         raise ValueError("Die Werte sind nicht im Viertelstunden-Abstand. Bitte im Portal Viertelstundenwerte wählen.")
-    if max(werte.values()) > 25:
-        raise ValueError("Die Werte sind unplausibel hoch (über 100 kW).")
-    return werte
+    fehler = [(t, werte[t]) for t in ts if werte[t] > MAX_KWH]
+    if len(fehler) > len(werte) * 0.02:
+        raise ValueError(f"{len(fehler)} von {len(werte)} Werten sind über 100 kW, der höchste {komma(round(max(werte.values()) * 4))} kW. Das ist kein einzelner Messfehler, darum wurde nichts geladen.")
+    if raus is not None:
+        raus.extend(fehler)
+    return {t: v for t, v in werte.items() if v <= MAX_KWH}
 
 
 def csv_eeg(roh, art):

@@ -109,7 +109,7 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <p id="dhaus"></p><div class="mon" id="mon"></div>
 <div class="knopf"><button data-art="bezug">Verbrauch laden</button><button data-art="einsp">Einspeisung laden</button></div>
 <input type="file" id="datei" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values" hidden>
-<p id="meld" class="meld" role="status"></p><p class="mut" id="csvst"></p><button class="klein" id="weg" hidden>Geladene Dateien löschen</button>
+<p id="meld" class="meld" role="status"></p><p class="mut" id="csvst"></p><div id="mfehl" hidden></div><button class="klein" id="weg" hidden>Geladene Dateien löschen</button>
 <details><summary id="nsum"></summary><p>Nur für „Strom teilen“.</p><div class="knopf"><button data-art="bezug" data-haus="nachbar"></button><button data-art="einsp" data-haus="nachbar"></button></div><p id="meld2" class="meld" role="status"></p><p class="mut" id="csv2"></p></details></section>
 <section class="card"><h2 id="ptitel">Preise</h2><p id="pinfo"></p><form id="preise" novalidate>
 <h3 class="z">Strom kaufen, Cent mit Netz und Abgaben</h3><div class="drei"><label>Hauptzeit<input inputmode="decimal" data-p="haupt"></label><label>Nebenzeit<input inputmode="decimal" data-p="neben"></label><label>Hauptzeit, nur Energie<input inputmode="decimal" data-p="energie"></label></div><div class="orte"><div><span>Nebenzeit</span><b style="text-align:right">April bis September<small>10 bis 16 Uhr</small></b></div><div><span>Hauptzeit</span><b style="text-align:right">April bis September<small>16 bis 10 Uhr</small>Oktober bis März<small>rund um die Uhr</small></b></div></div>
@@ -182,7 +182,10 @@ function zeige(){
  $('mon').innerHTML='JFMAMJJASOND'.split('').map((x,i)=>`<i class="${(S.monate||[]).includes(i+1)?'da':''}">${x}</i>`).join('');
  const C=S.csv||{},c=(k,w)=>C[k]?`${w}: ${tag(C[k].von)} bis ${tag(C[k].bis)}`:`${w}: noch keine Datei`;
  $('csvst').innerHTML=c('bezug','Verbrauch')+'<br>'+c('einsp','Einspeisung')+(C.einsp&&eg.einsp==null?'<br>Für die Energiegemeinschaft bitte beide Dateien noch einmal laden.':'');$('weg').hidden=!(C.bezug||C.einsp);
+ messf();
 }
+function messf(){const M=D.messfehler||{},z=(x,n)=>{if(!x)return'';const L=x.liste;return `<h3 class="z">${x.anzahl==1?'1 Messfehler':x.anzahl+' Messfehler'} von Netz NÖ${n?', '+esc(n):''}</h3><p class="mut">Mehr als 100 kW kann nicht stimmen. ${x.anzahl==1?'Der Wert zählt':'Diese Werte zählen'} nirgends mit.<br>${L.map(m=>`${new Date(m.t*1000).toLocaleString('de-AT',{day:'numeric',month:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'})} Uhr: ${m.art=='bezug'?'Verbrauch':'Einspeisung'} ${f(m.kw,0)} kW`).join('<br>')}${x.anzahl>L.length?`<br>und ${x.anzahl-L.length} weitere`:''}</p>`};
+ const h=z(M.hier,'')+z(M.nachbar,D.nachbar);$('mfehl').hidden=!h;$('mfehl').innerHTML=h}
 function profil(p){$('profk').hidden=!p.length;if(p.length)balken($('prof'),p.map(x=>[x.bezug,x.einsp]),i=>i%4?'':i,(i,v)=>`${i} bis ${i+1} Uhr<br>gekauft ${f(v[0],2)} kW<br>eingespeist ${f(v[1],2)} kW`)}
 const MO=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 function tarif(){const T=D.tarif;$('tarif').hidden=!T;if(!T)return;const p=h=>h/24*100,s=(a,b,n)=>`<i class="${n?'nb':''}" style="flex:${b-a} 1 0">${f(n?T.neben:T.haupt)}</i>`,z=T.sommer?[0,10,16,24]:[0,6,12,18,24];
@@ -258,7 +261,7 @@ document.querySelectorAll('[data-art]').forEach(b=>b.onclick=()=>{art=b.dataset.
 $('datei').onchange=async()=>{const d=$('datei').files[0];if(!d)return;meld('Wird gelesen …');
  try{const r=await fetch('api/csv?art='+art+(haus?'&haus=nachbar':''),{method:'POST',body:d}),a=await r.json();
   if(!r.ok)return meld(a.fehler,1);
-  meld(a.warnung||`${a.tage} Tage geladen, zusammen ${f(a.kwh,0)} kWh. Wird neu gerechnet …`,a.warnung);setTimeout(lade,2500);setTimeout(lade,7000)}
+  meld(a.warnung||`${a.tage} Tage geladen, zusammen ${f(a.kwh,0)} kWh.${a.messfehler?` ${a.messfehler} Messfehler nicht mitgezählt.`:''} Wird neu gerechnet …`,a.warnung);setTimeout(lade,2500);setTimeout(lade,7000)}
  catch(e){meld('Hochladen hat nicht geklappt. Bitte noch einmal probieren.',1)}};
 $('weg').onclick=async()=>{if(!confirm('Geladene Netz-NÖ-Dateien aus der App löschen? Die eigenen Messungen bleiben.'))return;await fetch('api/csv/loeschen',{method:'POST'});haus='';meld('Gelöscht.');setTimeout(lade,2500)};
 // Strom teilen
