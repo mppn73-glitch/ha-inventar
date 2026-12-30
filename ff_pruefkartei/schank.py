@@ -114,6 +114,8 @@ def pruefe(e):
             summe = sum(x["n"] * x["preis"] for x in liste) if e["art"] == "bezahlt" else 0
             if e.get("summe") != summe:
                 raise ValueError("Summe stimmt nicht")
+            if e["art"] == "bezahlt" and e.get("tg") is not None:  # Trinkgeld, zählt nicht zur Summe der Waren
+                r["tg"] = _zahl(e, "tg", 0, 9999999)
             r.update(p=_id(e, "p", True), art=e["art"], pos=liste, summe=summe, gegeben=_zahl(e, "gegeben", 0, 9999999, True))
         else:
             raise ValueError("unbekannte Art")

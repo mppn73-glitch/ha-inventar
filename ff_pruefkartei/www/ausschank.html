@@ -38,7 +38,7 @@ main{flex:1;min-height:0;overflow-y:auto;background:radial-gradient(120% 90% at 
 .rollen{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--linie);white-space:nowrap}th{font-size:14px;color:var(--grau);font-weight:500;border-bottom:2px dashed #c9c5ba}.l{text-align:left!important}.um{white-space:normal!important;min-width:160px}tbody tr:last-child td{border-bottom:0}tfoot td{font-weight:700;font-size:18px;border-top:2px dashed #c9c5ba;border-bottom:0}.papier button{background:none;color:var(--tinte);border-color:#b9b4a7}
 .vzeile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;padding:16px 20px;border-radius:6px;font-weight:400}.vzeile+.vzeile{margin-top:8px}.vzeile span:first-child{flex:1}.vzeile b{font-weight:600;font-size:18px}.vzeile>b{font-size:23px}
 .art{display:grid;grid-template-columns:60px minmax(0,1fr) 110px 235px auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #22344f}.artbild{position:relative;padding:0;min-height:56px;background:#14233b;display:grid;place-items:center}.artbild svg{height:50px}.artbild::after{content:"";position:absolute;right:4px;bottom:4px;border:5px solid transparent;border-right-color:var(--gold);border-bottom-color:var(--gold)}
-.scheine{display:flex;flex-wrap:wrap;gap:8px}.scheine button{flex:1 1 auto;min-height:56px;padding:8px 10px;font-size:19px;font-weight:600}.scheine [aria-pressed=true]{background:var(--tief);border-color:var(--tief);color:#fff}.retour{padding:10px 14px;border-radius:8px;background:#ece7da;color:var(--grau)}.retour.da{background:#1f6b3a;color:#fff}.retour.fehlt{background:var(--rot);color:#fff}
+.scheine{display:flex;flex-wrap:wrap;gap:8px}.scheine button{flex:1 1 auto;min-height:56px;padding:8px 10px;font-size:19px;font-weight:600}.scheine [aria-pressed=true]{background:var(--tief);border-color:var(--tief);color:#fff}.scheine input{flex:1 1 118px;width:118px;min-height:56px}.scheine button:disabled{opacity:.35}.geld{display:grid;gap:5px}.geld b{font-weight:500}dialog.kassa{width:min(620px,96vw)}.retour{align-items:center;min-height:66px;padding:10px 14px;border-radius:8px;background:#ece7da;color:var(--grau)}.retour.da{background:#1f6b3a;color:#fff}.retour.fehlt{background:var(--rot);color:#fff}
 .bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}.bilder button{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 3px;background:#1b3252;border-color:#1b3252;color:#fff;font-size:14px;line-height:1.1;font-weight:400}.bilder svg{height:66px}.bilder [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}dialog h3{font-size:16px;margin:2px 0 -6px}dialog.breit{width:min(760px,96vw)}
 dialog{border:0;border-radius:8px;background:var(--papier);color:var(--tinte);padding:22px;width:min(480px,94vw);max-height:94vh;overflow:auto;color-scheme:light}dialog::backdrop{background:rgba(4,10,20,.75)}dialog .mute{color:var(--grau)}dialog form{display:grid;gap:14px}dialog button,dialog input,dialog textarea{background:#fff;border-color:#b9b4a7}dialog .ok{background:var(--gold);border-color:var(--gold)}dialog .rot{background:var(--rot);border-color:var(--rot);color:#fff}label{display:grid;gap:4px}
 #undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:var(--papier);color:var(--tinte);border-radius:12px;padding:4px 4px 4px 16px;display:flex;align-items:center;gap:12px;max-width:min(400px,calc(100vw - 16px));box-shadow:0 6px 24px #000a;font-weight:500}#undo button{flex:none;background:var(--tief);color:#fff;border:0}.beleg #undo{position:static;transform:none;max-width:none;flex:none;justify-content:space-between;border-radius:0;box-shadow:none;background:#ece7da;padding:5px 12px 5px 20px;line-height:1.15}
@@ -194,20 +194,20 @@ function zeigArbeit(kassa){
 function rechne(v){
   const neu=()=>({bez:0,offen:0,fehlt:0,geld:0,ogeld:0,fgeld:0}),A={},P={},G=neu();
   const dazu=(q,p,n,w)=>{for(const x of[A[q.a]??={name:D.art[q.a]?.name??q.name,sort:D.art[q.a]?.sort??99999,...neu()},G,...(p?[P[p]??={name:pname(v,p),...neu()}]:[])]){x[n]+=q.n;x[w]+=q.n*(q.preis??0)}};
-  for(const z of zahlungen(v))for(const q of z.pos)z.art==='rest'?dazu(q,z.p,'fehlt','fgeld'):dazu(q,z.p,'bez','geld');
+  G.tg=0;for(const z of zahlungen(v)){G.tg+=z.tg||0;for(const q of z.pos)z.art==='rest'?dazu(q,z.p,'fehlt','fgeld'):dazu(q,z.p,'bez','geld')}
   for(const[p,l]of offenAlle(v))for(const q of l)dazu(q,p,'offen','ogeld');
   return{A:Object.values(A).sort((a,b)=>a.sort-b.sort),P:Object.values(P).sort((a,b)=>a.name.localeCompare(b.name,'de')),G};
 }
 const text=e=>{const n=a=>D.art[a]?.name??'Artikel';switch(e.typ){
   case'strich':return`${e.n>0?'+':'−'}${Math.abs(e.n)} ${n(e.a)}${e.p?' für '+pname(e.v,e.p):''}${e.direkt?' (gleich gezahlt)':''}`;
-  case'zahl':return(e.art==='rest'?'Ausgebucht: ':(e.direkt?'Gleich kassiert ':'Kassiert ')+eur(e.summe)+': ')+e.pos.map(q=>q.n+'× '+q.name+(q.extra?` (${q.extra} nicht aufgeschrieben)`:'')).join(', ')+(e.p?', '+pname(e.v,e.p):'')+(e.gegeben?`, gegeben ${eur(e.gegeben)}`:'')+(D.storno[e.id]?' [zurückgeholt]':'');
+  case'zahl':return(e.art==='rest'?'Ausgebucht: ':(e.direkt?'Gleich kassiert ':'Kassiert ')+eur(e.summe)+': ')+e.pos.map(q=>q.n+'× '+q.name+(q.extra?` (${q.extra} nicht aufgeschrieben)`:'')).join(', ')+(e.p?', '+pname(e.v,e.p):'')+(e.tg?`, Trinkgeld ${eur(e.tg)}`:'')+(e.gegeben?`, gegeben ${eur(e.gegeben)}`:'')+(D.storno[e.id]?' [zurückgeholt]':'');
   case'storno':return'Zurückgeholt: '+(D.zahl[e.ref]?wann(D.zahl[e.ref].zeit)+', '+eur(D.zahl[e.ref].summe):'Zahlung');
   case'pers':return(e.weg?'Person entfernt: ':'Person angelegt: ')+e.name;case'va':return'Veranstaltung: '+e.name+', '+dat(e.datum)+(e.probe?' (Probe)':'');case'va_ende':return e.zu?'Veranstaltung abgeschlossen':'Veranstaltung wieder geöffnet'}return''};
 const buch=v=>[...alle.values()].filter(e=>e.v===v).sort((a,b)=>a.zeit.localeCompare(b.zeit)||(a.nr||1e12)-(b.nr||1e12));
 function zeigListe(){
   if(detail&&D.va[detail]){zeigBericht(detail);return}detail='';
   const l=vas();rahmen('liste','<div class="seite" id="ls"></div>');
-  setz($('ls'),`<div class="kpf"><h2>Veranstaltungen</h2><div class="zwei"><button data-tu="import">Aus Haus 27 übernehmen</button><button class="ok" data-tu="vneu">Veranstaltung starten</button></div></div>`+(l.map(x=>{const G=rechne(x.v).G;return`<button class="vzeile papier" data-det="${esc(x.v)}"><span><b>${esc(x.name)}</b><br><span class="mute">${dat(x.datum)}, ${zu(x.v)?'abgeschlossen':'läuft'}${x.probe?', Probe':''}${G.offen?`, ${G.offen} Stück offen`:''}</span></span><b class="num">${eur(G.geld)}</b></button>`}).join('')||'<p class="mute">Noch keine Veranstaltung gespeichert.</p>'));
+  setz($('ls'),`<div class="kpf"><h2>Veranstaltungen</h2><div class="zwei"><button data-tu="import">Aus Haus 27 übernehmen</button><button class="ok" data-tu="vneu">Veranstaltung starten</button></div></div>`+(l.map(x=>{const G=rechne(x.v).G;return`<button class="vzeile papier" data-det="${esc(x.v)}"><span><b>${esc(x.name)}</b><br><span class="mute">${dat(x.datum)}, ${zu(x.v)?'abgeschlossen':'läuft'}${x.probe?', Probe':''}${G.offen?`, ${G.offen} Stück offen`:''}${G.tg?`, dazu ${eur(G.tg)} Trinkgeld`:''}</span></span><b class="num">${eur(G.geld)}</b></button>`}).join('')||'<p class="mute">Noch keine Veranstaltung gespeichert.</p>'));
 }
 function zeigBericht(v){
   const x=D.va[v],{A,P,G}=rechne(v),z=zahlungen(v),st=Object.values(D.storno).filter(s=>s.v===v).length;rahmen('liste','<div class="seite" id="ls"></div>');
@@ -215,9 +215,9 @@ function zeigBericht(v){
   const tab=(t,l,f)=>`<div class="rollen papier"><table class="num"><thead><tr><th class="l">${t}</th><th>Gesamt</th><th>Bezahlt</th><th>Offen</th><th>Fehlt</th><th>Kassiert</th><th>Wert gesamt</th></tr></thead><tbody>${l.map(a=>`<tr>${zl(a.name,a)}</tr>`).join('')}</tbody>${f?`<tfoot><tr>${zl('Gesamt',G)}</tr></tfoot>`:''}</table></div>`;
   setz($('ls'),`<div><button data-tu="zurueck">Alle Veranstaltungen</button></div><div class="kpf"><div><h2>${esc(x.name)}</h2><p class="mute">${dat(x.datum)}, ${zu(v)?'abgeschlossen am '+wann(D.ende[v].zeit)+(D.ende[v].wer?' von '+esc(D.ende[v].wer):''):'läuft noch'}${x.probe?', nur Probe':''}</p></div><div class="zwei">${zu(v)?'<button data-tu="auf">Wieder öffnen</button>':'<button class="rot" data-tu="ende">Abschließen</button>'}<button data-tu="umb">Name ändern</button><button data-tu="csv">Tabelle speichern</button><button data-tu="druck">Drucken</button></div></div>
   ${zu(v)&&G.offen?`<p><b>Achtung:</b> Nach dem Abschluss wurden noch ${G.offen} Stück nachgetragen. Bitte wieder öffnen und klären.</p>`:''}
-  <div class="werte papier"><div>Kassiert<b class="num">${eur(G.geld)}</b></div><div>Noch offen<b class="num">${eur(G.ogeld)}</b></div><div>Fehlt<b class="num">${eur(G.fgeld)}</b></div><div>Zahlungen<b class="num">${z.filter(q=>q.art==='bezahlt').length}</b></div><div>Zurückgeholt<b class="num">${st}</b></div></div>
+  <div class="werte papier"><div>Kassiert<b class="num">${eur(G.geld)}</b></div>${G.tg?`<div>Trinkgeld<b class="num">${eur(G.tg)}</b></div><div>Zusammen<b class="num">${eur(G.geld+G.tg)}</b></div>`:''}<div>Noch offen<b class="num">${eur(G.ogeld)}</b></div><div>Fehlt<b class="num">${eur(G.fgeld)}</b></div><div>Zahlungen<b class="num">${z.filter(q=>q.art==='bezahlt').length}</b></div><div>Zurückgeholt<b class="num">${st}</b></div></div>
   ${A.length?tab('Artikel',A,true):'<p class="mute">Noch nichts gebucht.</p>'}${P.length?tab('Davon mit Namen',P):''}
-  ${z.length?`<h2>Zahlungen</h2><div class="rollen papier"><table><thead><tr><th class="l">Zeit</th><th class="l">Wer kassiert hat</th><th class="l">Was</th><th>Betrag</th><th></th></tr></thead><tbody>${z.map(q=>`<tr><td class="l num">${wann(q.zeit)}</td><td class="l">${esc(q.wer||'wird übertragen')}</td><td class="l um">${q.p?esc(pname(v,q.p))+': ':''}${q.pos.map(y=>y.n+'× '+esc(y.name)).join(', ')}</td><td class="num">${q.art==='rest'?'fehlt '+eur(sum(q.pos)):eur(q.summe)}</td><td>${zu(v)?'':`<button data-storno="${esc(q.id)}">Zurückholen</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}
+  ${z.length?`<h2>Zahlungen</h2><div class="rollen papier"><table><thead><tr><th class="l">Zeit</th><th class="l">Wer kassiert hat</th><th class="l">Was</th><th>Betrag</th><th></th></tr></thead><tbody>${z.map(q=>`<tr><td class="l num">${wann(q.zeit)}</td><td class="l">${esc(q.wer||'wird übertragen')}</td><td class="l um">${q.p?esc(pname(v,q.p))+': ':''}${q.pos.map(y=>y.n+'× '+esc(y.name)).join(', ')}</td><td class="num">${q.art==='rest'?'fehlt '+eur(sum(q.pos)):eur(q.summe)}${q.tg?'<br>+ '+eur(q.tg)+' Trinkgeld':''}</td><td>${zu(v)?'':`<button data-storno="${esc(q.id)}">Zurückholen</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}
   <div class="kpf"><h2>Protokoll</h2><button data-tu="prot">${protokoll?'Ausblenden':'Jede Buchung anzeigen'}</button></div>${protokoll?`<div class="rollen papier"><table><thead><tr><th class="l">Zeit</th><th class="l">Wer</th><th class="l">Buchung</th></tr></thead><tbody>${buch(v).map(e=>`<tr><td class="l num">${wann(e.zeit)}</td><td class="l">${esc(e.wer||'wird übertragen')}${e.herkunft?' ('+esc(e.herkunft)+')':''}</td><td class="l um">${esc(text(e))}</td></tr>`).join('')}</tbody></table></div>`:''}`);
 }
 function zeigKarte(){
@@ -245,18 +245,31 @@ $('dform').addEventListener('submit',e=>{e.preventDefault();const f=dfn?.();if(f
 const setDk=k=>{dkorb=nurPlus(k);merk('ffschank_dkorb',dkorb)};
 function bezahlen(titel,k,fn){
   const s=sum(k);if(!k.length||fehlt(k))return;
-  const scheine=[...new Set([500,1000,2000,5000,10000].map(x=>Math.ceil(s/x)*x))].filter(x=>x>s).sort((a,b)=>a-b).slice(0,4);
-  dialog(`<h2>${esc(titel)}</h2><p class="mute">${k.map(q=>q.n+'× '+esc(q.name)).join(', ')}</p><div class="zeile"><span>Zu zahlen</span><span class="gross num">${eur(s)}</span></div><div class="scheine"><button type="button" data-geb="${s}">Passend</button>${scheine.map(x=>`<button type="button" data-geb="${x}">${x/100} €</button>`).join('')}</div><label>Gegeben (freiwillig)<input id="geg" inputmode="decimal" autocomplete="off" placeholder="oder Betrag eintippen"></label><div class="zeile retour" id="retour" role="status"><span>Wechselgeld</span><span class="gross num">–</span></div>`,'Bezahlt',()=>{
-    const g=$('geg').value.trim(),c=g?cent(g):null;if(g&&c==null)return'Betrag bitte wie 20 oder 20,50 eingeben.';if(c!=null&&c<s)return'Es fehlen noch '+eur(s-c)+'.';
-    const id=fn(c);zeig();meld(eur(s)+' kassiert'+(c!=null?', Wechselgeld '+eur(c-s):''),()=>hole(id))});
-  const r=$('retour'),rech=()=>{const c=cent($('geg').value),f=c!=null&&c<s;$('dfehler').textContent='';r.className='zeile retour'+(c==null?'':f?' fehlt':' da');r.firstChild.textContent=f?'Fehlt noch':'Wechselgeld';r.lastChild.textContent=c==null?'–':eur(Math.abs(c-s));for(const b of $('dform').querySelectorAll('[data-geb]'))b.setAttribute('aria-pressed',+b.dataset.geb===c)};
-  $('geg').addEventListener('input',rech);
-  $('dform').querySelector('.scheine').addEventListener('click',e=>{const g=e.target.dataset.geb;if(g){$('geg').value=komma(+g);rech()}});
+  const rund=(l,n)=>[...new Set(l.map(x=>Math.ceil(s/x)*x))].filter(x=>x>s).sort((a,b)=>a-b).slice(0,n),kn=(d,x,t)=>`<button type="button" data-${d}="${x}">${t||(x%100?eur(x):x/100+' €')}</button>`;
+  // auf: Betrag, auf den der Gast aufrundet; 'alles' = passt so; null = kein Trinkgeld
+  let auf=null;
+  const lage=()=>{const t=$('geg').value.trim(),c=t?cent(t):null,u=$('aufb').value.trim(),ziel=auf==='alles'?Math.max(s,c??s):u?cent(u):auf??s;return{t,c,ziel,tg:ziel==null?0:ziel-s}};
+  dialog(`<h2>${esc(titel)}</h2><p class="mute">${k.map(q=>q.n+'× '+esc(q.name)).join(', ')}</p><div class="zeile"><span>Zu zahlen</span><span class="gross num">${eur(s)}</span></div>
+  <div class="geld"><b>Gast gibt</b><div class="scheine">${kn('geb',s,'Passend')}${rund([500,1000,2000,5000,10000],4).map(x=>kn('geb',x)).join('')}<input id="geg" inputmode="decimal" autocomplete="off" aria-label="Gast gibt, anderer Betrag" placeholder="Betrag"></div></div>
+  <div class="geld"><b>Trinkgeld: Gast rundet auf</b><div class="scheine">${kn('auf','','Nein')}${rund([100,500,1000],3).map(x=>kn('auf',x)).join('')}${kn('auf','alles','Passt so')}<input id="aufb" inputmode="decimal" autocomplete="off" aria-label="Aufrunden auf, anderer Betrag" placeholder="auf Betrag"></div></div>
+  <div class="zeile retour" id="retour" role="status"><span></span><span class="gross num"></span></div>`,'Bezahlt',()=>{
+    const{t,c,ziel,tg}=lage();if(t&&c==null||ziel==null)return'Betrag bitte wie 20 oder 20,50 eingeben.';if(tg<0)return'Aufrunden geht nur auf mehr als '+eur(s)+'.';if(c!=null&&c<ziel)return'Es fehlen noch '+eur(ziel-c)+'.';
+    const id=fn(c,tg);zeig();meld(eur(s)+' kassiert'+(tg?', Trinkgeld '+eur(tg):'')+(c!=null?', Wechselgeld '+eur(c-ziel):''),()=>hole(id))});
+  $('dlg').className='kassa';
+  const rech=()=>{
+    const{c,ziel,tg}=lage(),r=$('retour'),gut=ziel!=null&&tg>=0,f=c!=null&&gut&&c<ziel;$('dfehler').textContent='';
+    r.className='zeile retour'+(c==null||!gut?'':f?' fehlt':' da');r.firstChild.innerHTML=(f?'Fehlt noch':'Wechselgeld')+(gut&&tg?`<br><b>Trinkgeld ${eur(tg)}</b>`:'');r.lastChild.textContent=c==null||!gut?'–':eur(Math.abs(c-ziel));
+    for(const b of $('dform').querySelectorAll('[data-geb]'))b.setAttribute('aria-pressed',+b.dataset.geb===c);
+    for(const b of $('dform').querySelectorAll('[data-auf]')){const x=b.dataset.auf;b.setAttribute('aria-pressed',auf==='alles'?x==='alles':x===''?ziel===s:x!=='alles'&&+x===ziel);if(x==='alles')b.disabled=!(c>s)}
+    if(auf==='alles'&&!(c>s)){auf=null;rech()}
+  };
+  $('geg').addEventListener('input',rech);$('aufb').addEventListener('input',()=>{auf=null;rech()});
+  $('dform').querySelectorAll('.scheine').forEach(x=>x.addEventListener('click',e=>{const d=e.target.dataset;if(d.geb)$('geg').value=komma(+d.geb);else if('auf'in d){$('aufb').value='';auf=d.auf===''?null:d.auf==='alles'?'alles':+d.auf}else return;rech()}));rech();
 }
-function zahle(v,p,liste,art,gegeben){
+function zahle(v,p,liste,art,gegeben,tg){
   const e={...offen(v,p)},o={...offen(v,'')},plus=x=>Math.max(0,x||0);
   const pos=liste.map(q=>{const eig=p?Math.min(q.n,plus(e[q.a])):0,b=Math.min(q.n-eig,plus(o[q.a]));return{a:q.a,name:q.name,n:q.n,preis:q.preis??0,eig,extra:q.n-eig-b}});
-  return{typ:'zahl',v,p,art,pos,summe:art==='rest'?0:sum(pos),...(gegeben!=null&&{gegeben})};
+  return{typ:'zahl',v,p,art,pos,summe:art==='rest'?0:sum(pos),...(gegeben!=null&&{gegeben}),...(tg&&{tg})};
 }
 const rest=v=>offenAlle(v).map(([p,l])=>zahle(v,p,l,'rest'));
 function hole(id){const z=D.zahl[id];if(z&&!D.storno[id])buche({typ:'storno',v:z.v,ref:id},...(z.direkt?z.pos.map((q,i)=>({id:'z'+i+'-'+z.id,typ:'strich',v:z.v,p:'',a:q.a,n:-q.n,direkt:true})):[]))}
@@ -302,10 +315,10 @@ const TU={
   pneu(){dialog('<h2>Person anlegen</h2><label>Name<input id="pn" maxlength="40" required autocomplete="off" autocapitalize="words"></label>','Anlegen',()=>{const n=$('pn').value.trim(),v=V();if(!n)return'Bitte einen Namen eintragen.';if(leute(v).some(p=>p.name.toLowerCase()===n.toLowerCase()))return'Diesen Namen gibt es schon. Bitte z. B. den Nachnamen dazuschreiben.';const p=uid();buche({typ:'pers',v,p,name:n});waehle(p)})},
   pweg(){const v=V(),x=D.pers[v][sel];sel='';buche({typ:'pers',v,p:x.p,name:x.name,weg:true});meld(x.name+' entfernt',()=>buche({typ:'pers',v,p:x.p,name:x.name}))},
   leeren(){const k=korb,z=zsel;korb={};zsel='';zeig();meld('Verworfen',()=>{korb=k;zsel=z;zeig()})},
-  kassieren(){const v=V(),p=zsel,k=posten(korb);bezahlen(p?pname(v,p)+' zahlt':'Kassieren',k,c=>{const z=zahle(v,p,k,'bezahlt',c);korb={};zsel='';return buche(z)})},
-  dkassa(){const v=V(),k=posten(dkorb);bezahlen('Gleich zahlen',k,c=>{
+  kassieren(){const v=V(),p=zsel,k=posten(korb);bezahlen(p?pname(v,p)+' zahlt':'Kassieren',k,(c,tg)=>{const z=zahle(v,p,k,'bezahlt',c,tg);korb={};zsel='';return buche(z)})},
+  dkassa(){const v=V(),k=posten(dkorb);bezahlen('Gleich zahlen',k,(c,tg)=>{
     const pos=k.map(q=>({a:q.a,name:q.name,n:q.n,preis:q.preis,eig:0,extra:0})),id=uid();setDk({});
-    buche({id,typ:'zahl',v,p:'',art:'bezahlt',direkt:true,pos,summe:sum(pos),...(c!=null&&{gegeben:c})},...pos.map(q=>({typ:'strich',v,p:'',a:q.a,n:q.n,direkt:true})));return id})},
+    buche({id,typ:'zahl',v,p:'',art:'bezahlt',direkt:true,pos,summe:sum(pos),...(c!=null&&{gegeben:c}),...(tg&&{tg})},...pos.map(q=>({typ:'strich',v,p:'',a:q.a,n:q.n,direkt:true})));return id})},
   dleer(){const k=dkorb;setDk({});zeig();meld('Verworfen',()=>{setDk(k);zeig()})},
   auf0(){direkt=false;merk('ffschank_direkt',false);zeig()},direkt(){direkt=true;sel='';merk('ffschank_direkt',true);zeig()},
   aneu(){const a=uid();document.activeElement?.blur();buche({typ:'art',a,name:'Neuer Artikel',gruppe:'kalt',preis:null,sort:Math.max(0,...Object.values(D.art).map(x=>x.sort))+1,aktiv:true});$('n-'+a)?.select()},
@@ -313,7 +326,8 @@ const TU={
   datei:()=>$('datei').click(),
   csv(){const v=detail,q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',x=D.va[v],{A,G}=rechne(v),r=[q(x.name)+';'+x.datum,'','Artikel;Gesamt;Bezahlt;Offen;Fehlt;Kassiert;Wert gesamt'];
     for(const a of[...A,{name:'Gesamt',...G}])r.push([q(a.name),a.bez+a.offen+a.fehlt,a.bez,a.offen,a.fehlt,komma(a.geld),komma(a.geld+a.ogeld+a.fgeld)].join(';'));
-    r.push('','Datum;Uhrzeit;Wer;Buchung;Betrag');for(const e of buch(v))r.push([new Date(e.zeit).toLocaleDateString('de-AT'),uhr(e.zeit),q(e.wer||''),q(text(e)),e.typ==='zahl'&&!D.storno[e.id]?komma(e.summe):''].join(';'));
+    if(G.tg)r.push('','Trinkgeld;'+komma(G.tg),'Kassiert mit Trinkgeld;'+komma(G.geld+G.tg));
+    r.push('','Datum;Uhrzeit;Wer;Buchung;Betrag;Trinkgeld');for(const e of buch(v))r.push([new Date(e.zeit).toLocaleDateString('de-AT'),uhr(e.zeit),q(e.wer||''),q(text(e)),e.typ==='zahl'&&!D.storno[e.id]?komma(e.summe):'',e.tg&&!D.storno[e.id]?komma(e.tg):''].join(';'));
     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+r.join('\r\n')],{type:'text/csv'}));a.download='Ausschank_'+x.datum+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)},
   druck(){try{print()}catch{}},
 };
@@ -329,7 +343,7 @@ document.addEventListener('click',e=>{
     else{korb={...korb,[a]:(korb[a]||0)+1};zeig();if(korb[a]>da(a))meld(n+' war nicht aufgeschrieben, wird trotzdem verrechnet',()=>{korb={...korb,[a]:korb[a]-1};zeig()})}}
   else if(d.weg){const a=d.weg;if(view==='kassa'){korb=nurPlus({...korb,[a]:korb[a]-1});zeig()}else if(direkt){setDk({...dkorb,[a]:dkorb[a]-1});zeig()}else{const p=sel;buche({typ:'strich',v,p,a,n:-1});waehle(p);meld('1× '+(D.art[a]?.name??'Artikel')+' gestrichen',()=>buche({typ:'strich',v,p,a,n:1}))}}
   else if(d.det){detail=d.det;protokoll=false;$('haupt').scrollTop=0;zeig()}
-  else if(d.storno){const z=D.zahl[d.storno];dialog(`<h2>Zahlung zurückholen?</h2><p>${z.pos.map(q=>q.n+'× '+esc(q.name)).join(', ')}${z.summe?', '+eur(z.summe):''} ${z.direkt?'wird gelöscht, weil gleich gezahlt wurde. Im Protokoll bleibt es sichtbar.':'ist danach wieder offen.'}</p>`,'Zurückholen',()=>hole(z.id),true)}
+  else if(d.storno){const z=D.zahl[d.storno];dialog(`<h2>Zahlung zurückholen?</h2><p>${z.pos.map(q=>q.n+'× '+esc(q.name)).join(', ')}${z.summe?', '+eur(z.summe):''}${z.tg?' und '+eur(z.tg)+' Trinkgeld':''} ${z.direkt?'wird gelöscht, weil gleich gezahlt wurde. Im Protokoll bleibt es sichtbar.':'ist danach wieder offen.'}</p>`,'Zurückholen',()=>hole(z.id),true)}
   else if(d.bild)bilder(d.bild);
   else if('nimm'in d){$('dlg').close();document.activeElement?.blur();if((D.art[d.fuer].bild||'')!==d.nimm)artneu(D.art[d.fuer],{bild:d.nimm})}
   else if(d.aweg){const o=D.art[d.aweg];b.blur();artneu(o,{aktiv:false});meld(o.name+' von der Karte genommen',()=>artneu(o,{aktiv:true}))}

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.7.3
+- Ausschank: Trinkgeld beim Kassieren – Gast rundet auf einen Betrag auf oder „Passt so“. Wird getrennt vom Verkauf gezählt und in der Auswertung gezeigt
+- „Gegeben (freiwillig)“ heißt jetzt „Gast gibt“
+
 ## 1.7.2
 - Ausschank: Beim Kassieren steht das Wechselgeld groß da, Scheine (z. B. 20 €) lassen sich direkt antippen
 
