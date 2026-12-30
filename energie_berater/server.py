@@ -545,14 +545,18 @@ def rechenwerk():
 
 
 # ------------------------------------------------------------ Netz NÖ, automatisch
-ABRUF = {"an": bool(OPT.get("netznoe_benutzer") and OPT.get("netznoe_passwort")), "laeuft": False, "t": None, "ok": None, "fehler": "", "rest": 0}
+def abruf_neu(pfx):
+    return {"an": bool(OPT.get(pfx + "_benutzer") and OPT.get(pfx + "_passwort")), "laeuft": False, "t": None, "ok": None, "fehler": "", "rest": 0}
+
+
+ABRUF, NABRUF = abruf_neu("netznoe"), abruf_neu("nachbar")
 HOLEN = threading.Event()
 
 
-def ablegen(art, werte):
+def ablegen(art, werte, vor=""):
     """Anteil der Gemeinschaft nur überschreiben, wenn das Portal schon einen hat."""
     with DB_LOCK, DB:
-        DB.executemany(f"INSERT INTO netz(t,{art},eeg_{art}) VALUES(?,?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}, eeg_{art}=COALESCE(excluded.eeg_{art},eeg_{art})",
+        DB.executemany(f"INSERT INTO {vor}netz(t,{art},eeg_{art}) VALUES(?,?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}, eeg_{art}=COALESCE(excluded.eeg_{art},eeg_{art})",
                        [(t, v, g) for t, (v, g) in werte.items()])
 
 
@@ -588,30 +592,32 @@ def fehler_liste():
     return aus
 
 
-def tage_da(art):
+def tage_da(art, vor=""):
     n = {}
     with DB_LOCK:
-        for (t,) in DB.execute(f"SELECT t FROM netz WHERE {art} IS NOT NULL"):
+        for (t,) in DB.execute(f"SELECT t FROM {vor}netz WHERE {art} IS NOT NULL"):
             d = rechnen.lokal(t).date()
             n[d] = n.get(d, 0) + 1
     return {d for d, k in n.items() if k >= 92}
 
 
-def netznoe_holen():
-    p = netznoe.Portal(str(OPT["netznoe_benutzer"]).strip(), str(OPT["netznoe_passwort"]))
+def netznoe_holen(vor=""):
+    """vor "" für dieses Haus, "n_" für das andere Haus mit dessen eigenem Zugang."""
+    pfx, stand, merk = ("nachbar", NABRUF, "n_zaehlpunkte.json") if vor else ("netznoe", ABRUF, "zaehlpunkte.json")
+    p = netznoe.Portal(str(OPT[pfx + "_benutzer"]).strip(), str(OPT[pfx + "_passwort"]))
     p.anmelden()
     try:
         heute = rechnen.lokal(time.time()).date()
-        zp = {k: str(OPT.get(o) or "").replace(" ", "") for k, o in (("bezug", "netznoe_zaehlpunkt_bezug"), ("einsp", "netznoe_zaehlpunkt_einspeisung"))}
+        zp = {k: str(OPT.get(o) or "").replace(" ", "") for k, o in (("bezug", pfx + "_zaehlpunkt_bezug"), ("einsp", pfx + "_zaehlpunkt_einspeisung"))}
         if not all(zp.values()):
-            zp = datei_lesen("zaehlpunkte.json", {})
+            zp = datei_lesen(merk, {})
             if not all(zp.get(k) for k in ("bezug", "einsp")):
                 zp = netznoe.zuordnen(p, p.zaehlpunkte(), heute)
                 if len(zp) < 2:
                     raise netznoe.Fehler("Bezug und Einspeisung sind noch nicht beide erkennbar. Die App probiert es später wieder.")
-                datei_schreiben("zaehlpunkte.json", zp)
-        offen = {k: netznoe.tage_offen(tage_da(k), heute) for k in zp}
-        ABRUF["rest"] = sum(map(len, offen.values()))
+                datei_schreiben(merk, zp)
+        offen = {k: netznoe.tage_offen(tage_da(k, vor), heute) for k in zp}
+        stand["rest"] = sum(map(len, offen.values()))
         erster = True
         # erst die letzten Tage für beide, dann die Lücken davor
         for i in range(max(map(len, offen.values()), default=0)):
@@ -619,15 +625,15 @@ def netznoe_holen():
                 if i < len(tage):
                     w = p.tag(zp[art], tage[i], art)
                     if w:
-                        ablegen(art, w)
+                        ablegen(art, w, vor)
                     if w or p.raus:
-                        fehler_merken("netz", art, w, p.raus)
-                        summen_merken("netz", art, w, [tage[i]] if p.summe else [])
-                    ABRUF["rest"] -= 1
+                        fehler_merken(vor + "netz", art, w, p.raus)
+                        summen_merken(vor + "netz", art, w, [tage[i]] if p.summe else [])
+                    stand["rest"] -= 1
             if erster and i >= netznoe.NACHLAUF - 1:
                 erster = False
                 RECHNEN.set()
-        leer = [n for k, n in (("bezug", "Verbrauch"), ("einsp", "Einspeisung")) if not csv_stand()[k]]
+        leer = [n for k, n in (("bezug", "Verbrauch"), ("einsp", "Einspeisung")) if not csv_stand(vor)[k]]
         if leer:
             raise netznoe.Fehler(f"Anmeldung klappt, aber Netz NÖ schickt keine Werte für {' und '.join(leer)}. Bitte in der Konfiguration die Felder Zählpunkt leer machen und die App neu starten.")
     finally:
@@ -636,26 +642,33 @@ def netznoe_holen():
 
 def netznoe_schleife():
     time.sleep(20)
+    plan = {"": 0.0, "n_": 0.0}              # wann das nächste Mal, None = nicht mehr
     while True:
-        ABRUF.update(laeuft=True, t=time.time())
-        warte = 6 * 3600
-        try:
-            netznoe_holen()
-            ABRUF.update(ok=time.time(), fehler="")
-        except netznoe.Anmeldung as e:
-            ABRUF["fehler"] = f"{e} Bitte in der Konfiguration ausbessern und die App neu starten."
-            warte = None              # nicht wiederholen, sonst droht eine Kontosperre
-        except netznoe.Fehler as e:
-            ABRUF["fehler"], warte = str(e), 3600
-        except Exception as e:
-            print("Netz NÖ:", type(e).__name__)
-            ABRUF["fehler"], warte = "Der Abruf hat nicht geklappt.", 3600
-        ABRUF.update(laeuft=False, rest=0)
-        RECHNEN.set()
-        if warte is None:
-            return
-        HOLEN.wait(warte)
+        sofort = HOLEN.is_set()
         HOLEN.clear()
+        for vor, stand in (("", ABRUF), ("n_", NABRUF)):
+            if not stand["an"] or plan[vor] is None or time.time() < plan[vor] and not sofort:
+                continue
+            stand.update(laeuft=True, t=time.time())
+            warte = 6 * 3600
+            try:
+                netznoe_holen(vor)
+                stand.update(ok=time.time(), fehler="")
+            except netznoe.Anmeldung as e:
+                stand["fehler"] = f"{e} Bitte in der Konfiguration ausbessern und die App neu starten."
+                warte = None              # nicht wiederholen, sonst droht eine Kontosperre
+            except netznoe.Fehler as e:
+                stand["fehler"], warte = str(e), 3600
+            except Exception as e:
+                print("Netz NÖ:", type(e).__name__)
+                stand["fehler"], warte = "Der Abruf hat nicht geklappt.", 3600
+            stand.update(laeuft=False, rest=0)
+            plan[vor] = None if warte is None else time.time() + warte
+            RECHNEN.set()
+        offen = [x for v, x in plan.items() if x is not None and (NABRUF if v else ABRUF)["an"]]
+        if not offen:
+            return
+        HOLEN.wait(max(5, min(offen) - time.time()))
 
 
 # ------------------------------------------------------------ Webseite
@@ -706,7 +719,7 @@ class Seite(BaseHTTPRequestHandler):
             with open(WWW, "rb") as f:
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
-            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "messfehler": fehler_liste(), "tagessummen": summen_liste(), "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
+            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "abruf_nachbar": NABRUF, "messfehler": fehler_liste(), "tagessummen": summen_liste(), "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
                                       "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
                                       "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], schichtplan(), ANTEILE, time.time())},
                                       "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "hat_schicht": HAUS["schicht"], "hat_akku": bool(HAUS["akku"]),
@@ -819,6 +832,6 @@ if __name__ == "__main__":
     if HAUS["akku"]:
         threading.Thread(target=auto_schleife, daemon=True).start()
     threading.Thread(target=rechenwerk, daemon=True).start()
-    if ABRUF["an"]:
+    if ABRUF["an"] or NABRUF["an"]:
         threading.Thread(target=netznoe_schleife, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("EB_PORT", 8099))), Seite).serve_forever()

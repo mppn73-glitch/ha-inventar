@@ -15,6 +15,16 @@ configuration:
     name: Zählpunkt Bezug (nur wenn die App danach fragt)
   netznoe_zaehlpunkt_einspeisung:
     name: Zählpunkt Einspeisung (nur wenn die App danach fragt)
+  nachbar_benutzer:
+    name: Anderes Haus, Netz NÖ Benutzername (optional)
+    description: Nur für „Strom teilen“. Zugang vom anderen Haus zu smartmeter.netz-noe.at, dann kommen auch dessen Werte von selbst.
+  nachbar_passwort:
+    name: Anderes Haus, Netz NÖ Passwort (optional)
+    description: Bleibt auf diesem Home Assistant und geht nur an das Portal von Netz NÖ.
+  nachbar_zaehlpunkt_bezug:
+    name: Anderes Haus, Zählpunkt Bezug (nur wenn die App danach fragt)
+  nachbar_zaehlpunkt_einspeisung:
+    name: Anderes Haus, Zählpunkt Einspeisung (nur wenn die App danach fragt)
   sensor_zaehler:
     name: Anderer Stromzähler-Sensor (optional)
     description: Nur falls ein Sensor umbenannt wurde. Muss bei Einspeisung positiv sein.

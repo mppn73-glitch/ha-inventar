@@ -158,11 +158,12 @@ def csv_eeg(roh, art):
 # ------------------------------------------------------------ Preise
 # Vorgaben: EVN-Listenpreise (Garant Sonne, SonnenStrom Monat Mega 2026), Netz NÖ laut SNE-T-V 2027 (Arbeit 7,52, Sommer 10–16 Uhr 6,02, Verlust 0,269,
 # Pauschale 82,80 Euro mit Messung), Elektrizitätsabgabe 1,5, Förderbeiträge 2027 ausgesetzt. Alles mit 20 % USt. Cent je kWh, Grundpreise Euro im Jahr.
-PREIS_VORGABE = {"haupt": 23.7, "neben": 17.6, "energie": 12.6, "grund": 86.4, "grund_netz": 99.36,
+# Netz und Abgaben sind fix vorgegeben (Hauptzeit, Sonnenzeit), einzugeben ist nur der Energiepreis vom Lieferanten.
+PREIS_VORGABE = {"haupt": 23.7, "neben": 17.6, "energie": 12.6, "energie_neben": 8.25, "netz_haupt": 11.1, "netz_neben": 9.35, "grund": 86.4, "grund_netz": 99.36,
                  "monate": [5.93, 6.31, 4.81, 4.76, 4.06, 4.63, 5.11, 5.99, 7.35, 9.20, 10.93, 12.33],
                  "eeg_ein": 10.0, "eeg_bezug": 21.8, "montage": 1500.0, "foerderung": 0.0, "speicher_kwh": 0.0,
                  "akku_kwh": 68.3, "akku_ziel": 80.0, "arbeit": 21.0}
-PREIS_NAMEN = {"haupt": "Strom kaufen, Hauptzeit", "neben": "Strom kaufen, Sonnenzeit", "energie": "Davon reine Energie", "grund": "Grundpreis EVN", "grund_netz": "Grundpreis Netz NÖ",
+PREIS_NAMEN = {"energie": "Energiepreis Hauptzeit", "energie_neben": "Energiepreis Nebenzeit", "netz_haupt": "Netz und Abgaben Hauptzeit", "netz_neben": "Netz und Abgaben Nebenzeit", "grund": "Grundpreis EVN", "grund_netz": "Grundpreis Netz NÖ",
                "eeg_ein": "Verkauf an die EEG", "eeg_bezug": "Kauf von der EEG", "montage": "Montage",
                "foerderung": "Förderung", "speicher_kwh": "Speicherpreis je kWh", "akku_kwh": "Akkugröße vom Auto", "akku_ziel": "Laden bis", "arbeit": "Laden in der Arbeit"}
 
@@ -181,8 +182,15 @@ def preise_pruefen(d):
         return round(v, 2)
     if not isinstance(d, dict) or not isinstance(d.get("monate"), list) or len(d["monate"]) != 12:
         raise ValueError("Preise: Eingabe unlesbar")
+    if "energie_neben" not in d:            # bis 1.4.3 stand hier der ganze Preis – oder irrtümlich nur der Energiepreis
+        h, n = z(d.get("haupt", ""), "Hauptzeit", 100), z(d.get("neben", ""), "Nebenzeit", 100)
+        d = {**d, "netz_haupt": PREIS_VORGABE["netz_haupt"], "netz_neben": PREIS_VORGABE["netz_neben"],
+             "energie": h if h < 16 else round(h - PREIS_VORGABE["netz_haupt"], 2), "energie_neben": n if n < 12.5 else round(n - PREIS_VORGABE["netz_neben"], 2)}
     d = {**{k: PREIS_VORGABE[k] for k in ("grund", "grund_netz", "akku_kwh", "akku_ziel", "arbeit")}, **d}
     aus = {k: z(d.get(k, ""), n, 100 if k not in ("grund", "grund_netz", "montage", "foerderung", "speicher_kwh") else 20000) for k, n in PREIS_NAMEN.items()}
+    if aus["energie"] > 20 or aus["energie_neben"] > 20:
+        raise ValueError("Energiepreis: Bitte nur den Preis vom Lieferanten eingeben. Netz und Abgaben rechnet die App selbst dazu.")
+    aus["haupt"], aus["neben"] = round(aus["energie"] + aus["netz_haupt"], 2), round(aus["energie_neben"] + aus["netz_neben"], 2)
     aus["monate"] = [PREIS_VORGABE["monate"][i] if x is None or str(x).strip() == "" else z(x, f"Einspeisung {MONATE[i]}", 100)
                      for i, x in enumerate(d["monate"])]    # leer = Richtwert
     return aus

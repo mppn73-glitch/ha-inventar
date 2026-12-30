@@ -42,6 +42,8 @@ Verbrauch, Einspeisung und den Anteil der Energiegemeinschaft und füllt Lücken
 - Es ist keine offizielle Schnittstelle. Ändert Netz NÖ das Portal, kann der Abruf ausfallen. Dateien laden geht weiterhin.
 - Messfehler (über 100 kW in einer Viertelstunde) stehen unter **Einstellen → Dateien vom Netzbetreiber** und zählen nirgends mit.
 - Manche Zähler melden anfangs nur Tagessummen. Die Menge zählt voll, die Einspeisung wird nach dem Sonnenstand auf den Tag verteilt.
+- Strompreis: nur den Energiepreis vom Lieferanten eintragen. Netz und Abgaben (Netz NÖ 2027) sind fix hinterlegt und lassen sich bei Bedarf ändern.
+- Anderes Haus: Ist in der Konfiguration auch dessen Netz-NÖ-Zugang eingetragen, kommen die Werte für **Strom teilen** ebenfalls von selbst.
 - Preis der Gemeinschaft für gelieferten Strom: bis September 2026 sind 13 Cent eingetragen, danach gilt der eingestellte Preis (Vorgabe 10). Wird er geändert, behalten frühere Monate den alten.
 - Preise kommen nicht mit, die stehen auf den Abrechnungen.
 
