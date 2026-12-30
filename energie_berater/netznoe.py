@@ -10,7 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from rechnen import MAX_KWH, Q, lokal
+from rechnen import MAX_KWH, Q, lokal, tag_verteilen, tag_viertel
 
 BASIS = os.environ.get("EB_NETZNOE", "https://smartmeter.netz-noe.at/orchestration")
 PAUSE = float(os.environ.get("EB_NETZNOE_PAUSE", 1.0))      # Sekunden zwischen zwei Anfragen
@@ -41,6 +41,7 @@ class Portal:
     def __init__(self, benutzer, passwort):
         self._zugang = {"user": benutzer, "pwd": passwort}
         self.raus = []            # Messfehler vom zuletzt geholten Tag: (t, kWh)
+        self.summe = False        # zuletzt geholter Tag war nur eine Tagessumme
         self._web = urllib.request.build_opener(urllib.request.HTTPSHandler(context=_tls()),
                                                 urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
 
@@ -86,9 +87,9 @@ class Portal:
         d = self._json("User/GetMeteringPointsByBusinesspartnerId?context=2")
         return [str(x["meteringPointId"]) for x in d if isinstance(x, dict) and x.get("meteringPointId")] if isinstance(d, list) else []
 
-    def tag(self, zp, tag):
+    def tag(self, zp, tag, art="einsp"):
         """{t: (kWh, kWh der Energiegemeinschaft oder None)}. Zeiten kommen als UTC und nennen das Ende der Viertelstunde."""
-        self.raus = []
+        self.raus, self.summe = [], False
         d = self._json("ConsumptionRecord/Day?" + urllib.parse.urlencode({"meterId": zp, "day": str(tag)}))
         if isinstance(d, list):          # ein Eintrag je Gemeinschaft, die Summe hat ec_id null
             d = next((x for x in d if isinstance(x, dict) and x.get("ec_id") is None), d[0] if d else {})
@@ -108,12 +109,16 @@ class Portal:
             t = int(ende.timestamp()) - Q
             if t % Q or not v >= 0 or lokal(t).date() != tag:
                 continue
-            if v > MAX_KWH:
-                self.raus.append((t, v))
-                continue
             g = eeg[i] if i < len(eeg) else None
             aus[t] = (v, None if g is None else min(max(0.0, float(g)), v))
-        return aus
+        ende = tag_viertel(tag)[-1]
+        if ende in aus and (len(aus) == 1 or aus[ende][0] > 0 and not any(v for t, (v, _) in aus.items() if t != ende)):
+            v, g = aus[ende]              # nur ein Wert um Mitternacht: Tagessumme
+            self.summe = True
+            teile = tag_verteilen(tag, v, art)
+            aus = {t: (x, None if g is None else g * x / v if v else 0.0) for t, x in teile.items()}
+        self.raus = [(t, v) for t, (v, _) in aus.items() if v > MAX_KWH]
+        return {t: x for t, x in aus.items() if x[0] <= MAX_KWH}
 
 
 def zuordnen(portal, punkte, heute):

@@ -7,6 +7,7 @@ import calendar
 import csv
 import datetime as dt
 import io
+import math
 from collections import defaultdict
 from statistics import median
 from zoneinfo import ZoneInfo
@@ -44,9 +45,31 @@ def _zahl(s):
 MAX_KWH = 25.0     # je Viertelstunde, das wären 100 kW: mehr kann nur ein Messfehler sein
 
 
-def csv_lesen(roh, art, raus=None):
+def tag_viertel(tag):
+    a = int(dt.datetime.combine(tag, dt.time(), TZ).timestamp())
+    return range(a, int(dt.datetime.combine(tag + dt.timedelta(1), dt.time(), TZ).timestamp()), Q)
+
+
+def tag_verteilen(tag, kwh, art):
+    """Manche Zähler melden (noch) nur die Tagessumme. Einspeisung nach dem Sonnenstand auf den Tag verteilen, Verbrauch gleichmäßig. Die Summe bleibt exakt."""
+    ts = tag_viertel(tag)
+    if art == "bezug":
+        g = [1.0] * len(ts)
+    else:
+        dekl = math.radians(-23.44) * math.cos(math.radians(360 / 365 * (tag.timetuple().tm_yday + 10)))
+        br = math.radians(48.7)
+        g = []
+        for t in ts:
+            u = dt.datetime.fromtimestamp(t + Q / 2, dt.timezone.utc)
+            w = math.radians(15 * (u.hour + u.minute / 60 + 15.5 / 15 - 12))
+            g.append(max(0.0, math.sin(br) * math.sin(dekl) + math.cos(br) * math.cos(dekl) * math.cos(w)))
+    s = sum(g)
+    return {t: kwh * x / s for t, x in zip(ts, g)}
+
+
+def csv_lesen(roh, art, raus=None, summen=None):
     """Viertelstunden-CSV von Netz NÖ -> {t: kWh}. Der Zeitstempel ist dort das ENDE der Viertelstunde.
-    Messfehler zählen nicht mit und kommen als (t, kWh) in die Liste raus."""
+    Messfehler zählen nicht mit und kommen als (t, kWh) in die Liste raus, Tage mit bloßer Tagessumme in die Liste summen."""
     try:
         text = roh.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -93,6 +116,21 @@ def csv_lesen(roh, art, raus=None):
     abst = median(b - a for a, b in zip(ts, ts[1:]))
     if abst != Q:
         raise ValueError("Die Werte sind nicht im Viertelstunden-Abstand. Bitte im Portal Viertelstundenwerte wählen.")
+    # Tage mit einem einzigen Wert um Mitternacht sind Tagessummen
+    tage = defaultdict(list)
+    for t in ts:
+        tage[lokal(t).date()].append(t)
+    folge = sorted(tage)
+    for i, tag in enumerate(folge):
+        if len(tage[tag]) != 1 or tage[tag][0] != tag_viertel(tag)[-1]:
+            continue
+        v = werte.pop(tage[tag][0])
+        if i == 0 and len(folge) > 1 and len(tage[folge[1]]) > 1:
+            continue                         # nur der Rest vom Vortag am Dateianfang
+        werte.update(tag_verteilen(tag, v, art))
+        if summen is not None:
+            summen.append(tag)
+    ts = sorted(werte)
     fehler = [(t, werte[t]) for t in ts if werte[t] > MAX_KWH]
     if len(fehler) > len(werte) * 0.02:
         raise ValueError(f"{len(fehler)} von {len(werte)} Werten sind über 100 kW, der höchste {komma(round(max(werte.values()) * 4))} kW. Das ist kein einzelner Messfehler, darum wurde nichts geladen.")
@@ -186,7 +224,24 @@ def anteile(daten):
     return {k: {m: min(1.0, a / b) for m, (a, b) in x.items() if b > 0} for k, x in s.items()}
 
 
-def gemeinschaft(daten, preise):
+# Frühere Preise der Gemeinschaft für gelieferten Strom: (bis einschließlich Monat, Cent). Danach gilt der eingestellte Preis.
+EEG_FRUEHER = [("2026-09", 13.0)]
+
+
+def eeg_preis(jahr, monat, preise, frueher=None):
+    m = f"{jahr:04d}-{monat:02d}"
+    return next((c for bis, c in sorted(EEG_FRUEHER if frueher is None else frueher) if m <= bis), preise["eeg_ein"])
+
+
+def eeg_wechsel(frueher, alt, neu, heute):
+    """Neuer Preis gilt ab diesem Monat, die Monate davor behalten den alten."""
+    vormonat = str(heute.replace(day=1) - dt.timedelta(1))[:7]
+    if alt == neu or any(bis >= vormonat for bis, _ in frueher):
+        return frueher
+    return sorted([*frueher, (vormonat, alt)])
+
+
+def gemeinschaft(daten, preise, frueher=None):
     """Gemessene kWh von und an die Energiegemeinschaft, je Monat, letzte zwölf Monate mit Daten. None ohne Netz NÖ-Spalte.
     Die ganze Einspeisung zählt, auch Viertelstunden ohne Angabe zum Anteil. Ohne jede Angabe zur Lieferung ist hin None, nicht 0."""
     mon = {}
@@ -209,9 +264,9 @@ def gemeinschaft(daten, preise):
     liste = []
     for (j, m), x in sorted(mon.items())[-12:]:
         hin = round(x["hin"], 1) if x["ne"] else None
-        tage = calendar.monthrange(j, m)[1]
+        tage, cent = calendar.monthrange(j, m)[1], eeg_preis(j, m, preise, frueher)
         liste.append({"jahr": j, "monat": m, "hin": hin, "evn": round(x["einsp"] - x["hin"], 1), "her": round(x["her"], 1),
-                      "euro": None if hin is None else round(x["hin"] * preise["eeg_ein"] / 100, 2),
+                      "euro": None if hin is None else round(x["hin"] * cent / 100, 2), "cent": cent,
                       "tage": min(tage, round(x["n"] / 96)), "von": tage, "voll": x["n"] >= 96 * tage - 8})
     s = {k: round(sum(x[k] or 0 for x in liste), 1) for k in ("hin", "evn", "her", "euro")}
     kennt = [x for x in liste if x["hin"] is not None]

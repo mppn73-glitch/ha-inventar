@@ -71,6 +71,7 @@ with DB_LOCK, DB:
     DB.execute("CREATE TABLE IF NOT EXISTS n_netz(t INTEGER PRIMARY KEY, bezug REAL, einsp REAL)")
 
     DB.execute("CREATE TABLE IF NOT EXISTS messfehler(tab TEXT, art TEXT, t INTEGER, kwh REAL, PRIMARY KEY(tab, art, t))")
+    DB.execute("CREATE TABLE IF NOT EXISTS tagessumme(tab TEXT, art TEXT, tag TEXT, PRIMARY KEY(tab, art, tag))")
 
     for _t in ("netz", "n_netz"):          # ab 1.1: Anteil der Energiegemeinschaft
         _da = {x[1] for x in DB.execute(f"PRAGMA table_info({_t})")}
@@ -238,6 +239,7 @@ def datei_schreiben(name, wert):
 
 NACHRICHT = {**melder.STANDARD, **datei_lesen("nachricht.json", {})}
 PREISE = datei_lesen("preise.json", None)
+EEG_FRUEHER = [tuple(x) for x in datei_lesen("eeg_frueher.json", rechnen.EEG_FRUEHER)]
 try:
     PREISE = rechnen.preise_pruefen(PREISE) if PREISE else None
 except ValueError:
@@ -454,7 +456,7 @@ def rechne():
     pr, werte = PREISE or rechnen.PREIS_VORGABE, alle_werte(mess)
     ant = rechnen.anteile(werte)
     ANTEILE.update(ant)
-    ERG["gemeinschaft"] = rechnen.gemeinschaft(werte, pr)
+    ERG["gemeinschaft"] = rechnen.gemeinschaft(werte, pr, EEG_FRUEHER)
     ERG["eeg_heute"] = rechnen.gemeinschaft_heute(werte, ant, time.time())
     ERG["analyse"] = rechnen.analyse(mess, pr, ant)
     sonne, jahr = {}, {}
@@ -561,6 +563,19 @@ def fehler_merken(tab, art, werte, raus):
         DB.executemany("INSERT OR REPLACE INTO messfehler VALUES(?,?,?,?)", [(tab, art, t, v) for t, v in raus])
 
 
+def summen_merken(tab, art, werte, summen):
+    """Welche Tage nur als Tagessumme da sind. Kommen später Viertelstunden, verschwindet der Eintrag."""
+    with DB_LOCK, DB:
+        DB.executemany("DELETE FROM tagessumme WHERE tab=? AND art=? AND tag=?", [(tab, art, str(d)) for d in {rechnen.lokal(t).date() for t in werte}])
+        DB.executemany("INSERT OR REPLACE INTO tagessumme VALUES(?,?,?)", [(tab, art, str(d)) for d in summen])
+
+
+def summen_liste():
+    with DB_LOCK:
+        r = DB.execute("SELECT tab,art,min(tag),max(tag),count(*) FROM tagessumme GROUP BY tab,art").fetchall()
+    return [{"nachbar": tab == "n_netz", "art": art, "von": a, "bis": b, "tage": n} for tab, art, a, b, n in r]
+
+
 def fehler_liste():
     with DB_LOCK:
         r = DB.execute("SELECT tab,art,t,kwh FROM messfehler ORDER BY t DESC").fetchall()
@@ -602,11 +617,12 @@ def netznoe_holen():
         for i in range(max(map(len, offen.values()), default=0)):
             for art, tage in offen.items():
                 if i < len(tage):
-                    w = p.tag(zp[art], tage[i])
+                    w = p.tag(zp[art], tage[i], art)
                     if w:
                         ablegen(art, w)
                     if w or p.raus:
                         fehler_merken("netz", art, w, p.raus)
+                        summen_merken("netz", art, w, [tage[i]] if p.summe else [])
                     ABRUF["rest"] -= 1
             if erster and i >= netznoe.NACHLAUF - 1:
                 erster = False
@@ -690,7 +706,7 @@ class Seite(BaseHTTPRequestHandler):
             with open(WWW, "rb") as f:
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
-            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "messfehler": fehler_liste(), "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
+            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "messfehler": fehler_liste(), "tagessummen": summen_liste(), "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
                                       "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
                                       "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], schichtplan(), ANTEILE, time.time())},
                                       "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "hat_schicht": HAUS["schicht"], "hat_akku": bool(HAUS["akku"]),
@@ -713,8 +729,8 @@ class Seite(BaseHTTPRequestHandler):
             if art not in ("bezug", "einsp"):
                 return self.antwort(400, {"fehler": "Art fehlt"})
             try:
-                raus = []
-                w = rechnen.csv_lesen(roh, art, raus)
+                raus, summen = [], []
+                w = rechnen.csv_lesen(roh, art, raus, summen)
                 g = rechnen.csv_eeg(roh, art)
             except ValueError as e:
                 return self.antwort(400, {"fehler": str(e)})
@@ -723,6 +739,7 @@ class Seite(BaseHTTPRequestHandler):
                                [(t, v, g.get(t)) for t, v in w.items()])
                 DB.executemany(f"UPDATE {vor}netz SET {art}=NULL, eeg_{art}=NULL WHERE t=?", [(t,) for t, _ in raus])
             fehler_merken(vor + "netz", art, w, raus)
+            summen_merken(vor + "netz", art, w, summen)
             RECHNEN.set()
             return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "eeg": round(sum(g.values())), "messfehler": len(raus), "warnung": vergleich(w, art, vor)})
         if u.path == "/api/abruf":
@@ -763,12 +780,15 @@ class Seite(BaseHTTPRequestHandler):
             datei_schreiben("schicht.json", AUSNAHMEN)
             return self.antwort(200, {"ok": True})
         if u.path == "/api/preise":
-            global PREISE
+            global PREISE, EEG_FRUEHER
+            alt = (PREISE or rechnen.PREIS_VORGABE)["eeg_ein"]
             try:
                 PREISE = rechnen.preise_pruefen(json.loads(roh.decode()))
             except ValueError as e:
                 return self.antwort(400, {"fehler": "Eingabe unlesbar" if isinstance(e, (json.JSONDecodeError, UnicodeDecodeError)) else str(e)})
             datei_schreiben("preise.json", PREISE)
+            EEG_FRUEHER = rechnen.eeg_wechsel(EEG_FRUEHER, alt, PREISE["eeg_ein"], rechnen.lokal(time.time()).date())
+            datei_schreiben("eeg_frueher.json", EEG_FRUEHER)
             RECHNEN.set()
             return self.antwort(200, {"ok": True})
         if u.path == "/api/nachricht":
@@ -786,7 +806,8 @@ class Seite(BaseHTTPRequestHandler):
         if u.path == "/api/csv/loeschen":
             with DB_LOCK, DB:
                 DB.execute("DELETE FROM n_netz" if u.query == "haus=nachbar" else "DELETE FROM netz")
-                DB.execute("DELETE FROM messfehler WHERE tab=?", ("n_netz" if u.query == "haus=nachbar" else "netz",))
+                for x in ("messfehler", "tagessumme"):
+                    DB.execute(f"DELETE FROM {x} WHERE tab=?", ("n_netz" if u.query == "haus=nachbar" else "netz",))
             RECHNEN.set()
             return self.antwort(200, {"ok": True})
         self.antwort(404, {"fehler": "Nicht gefunden"})
