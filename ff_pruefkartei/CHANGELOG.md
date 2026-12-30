@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.9.0
+- Neue Liste „Fehlende Unterschriften“ (Start und Prüfkarteiblätter), filterbar nach Prüfer und Kommandant. Antippen springt direkt zum Unterschriftsfeld, von dort geht es weiter zur nächsten
+- ✍-Markierung an Kacheln, Blättern und Prüfungen, wo noch eine Unterschrift fehlt
+- Bei jeder neuen Unterschrift stehen Datum, Uhrzeit und angemeldeter Benutzer dabei, spätere als „Nachgereicht“
+- „Am Papier vorhanden“: Unterschriften am Original zählen nicht als fehlend. Beim Auslesen eines Papierblatts wird das automatisch vermerkt
+
 ## 1.8.0
 - Papierblatt per Foto: liest Kopf, Blatt Nr., Lfd. Nr., Inv. Nr. und alle Prüfungen mit Datum, Häkchen, Befund und Prüfer aus. Vor dem Anlegen wird alles zum Vergleichen angezeigt, Unsicheres ist markiert
 - Warnt, wenn Blatt Nr. oder Inv. Nr. schon vorhanden ist, und zeigt, wo am Papier eine Unterschrift fehlt

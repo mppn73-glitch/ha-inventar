@@ -201,9 +201,17 @@ def filter_patches(state, user, patches):
             old = next((s for s in (state.get("sheets") or {}).get(cat, []) if s.get("id") == sid), None)
             v = dict(v)
             v["cmdSigs"] = (old or {}).get("cmdSigs") or [""] * len(v.get("cmdSigs") or [])
+            # Vermerke zur Kommandanten-Unterschrift: nur beim neuen Blatt (Papier ausgelesen), später nicht änderbar
+            info = v.get("sigInfo") if isinstance(v.get("sigInfo"), dict) else {}
+            kdt = ((old.get("sigInfo") or {}).get("k") or {}) if old else {
+                n: e for n, e in (info.get("k") or {}).items() if isinstance(e, dict) and e.get("art") == "papier"}
+            if "sigInfo" in v or kdt:
+                v["sigInfo"] = dict(info, k=kdt)
             q = dict(p, v=v)
             if isinstance(p.get("b"), dict):
                 q["b"] = dict(p["b"], cmdSigs=v["cmdSigs"])
+                if "sigInfo" in v:
+                    q["b"]["sigInfo"] = dict(q["b"].get("sigInfo") or {}, k=kdt)
             ok.append(q)
         elif k == "inv":
             if rolle == "pruefer" and p.get("v") is None:
