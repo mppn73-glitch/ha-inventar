@@ -187,26 +187,38 @@ def anteile(daten):
 
 
 def gemeinschaft(daten, preise):
-    """Gemessene kWh von und an die Energiegemeinschaft, je Monat, letzte zwölf Monate mit Daten. None ohne Netz NÖ-Spalte."""
+    """Gemessene kWh von und an die Energiegemeinschaft, je Monat, letzte zwölf Monate mit Daten. None ohne Netz NÖ-Spalte.
+    Die ganze Einspeisung zählt, auch Viertelstunden ohne Angabe zum Anteil. Ohne jede Angabe zur Lieferung ist hin None, nicht 0."""
     mon = {}
     for d in daten:
-        if d.get("eeg_e") is None and d.get("eeg_b") is None:
+        if "eeg_e" not in d:                 # nur eigene Messung, keine Werte von Netz NÖ
             continue
-        l = lokal(d["t"])
-        x = mon.setdefault((l.year, l.month), {"hin": 0.0, "evn": 0.0, "her": 0.0, "n": 0})
-        hin = min(d.get("eeg_e") or 0.0, d["einsp"])
-        x["hin"] += hin
-        x["evn"] += d["einsp"] - hin
-        x["her"] += d.get("eeg_b") or 0.0
+        l, ge, gb = lokal(d["t"]), d["eeg_e"], d["eeg_b"]
+        x = mon.setdefault((l.year, l.month), {"hin": 0.0, "einsp": 0.0, "her": 0.0, "n": 0, "ne": 0, "nb": 0})
+        x["einsp"] += d["einsp"]
         x["n"] += 1
+        if ge is not None:
+            x["hin"] += min(ge, d["einsp"])
+            x["ne"] += 1
+        if gb is not None:
+            x["her"] += gb
+            x["nb"] += 1
+    mon = {k: x for k, x in mon.items() if x["ne"] or x["nb"]}
     if not any(x["hin"] or x["her"] for x in mon.values()):
         return None
-    liste = [{"jahr": j, "monat": m, "hin": round(x["hin"], 1), "evn": round(x["evn"], 1), "her": round(x["her"], 1),
-              "euro": round(x["hin"] * preise["eeg_ein"] / 100, 2), "voll": x["n"] >= 96 * calendar.monthrange(j, m)[1] - 8}
-             for (j, m), x in sorted(mon.items())[-12:]]
-    s = {k: round(sum(x[k] for x in liste), 1) for k in ("hin", "evn", "her", "euro")}
-    alles = s["hin"] + s["evn"]
-    return {"monate": liste, **s, "prozent": round(s["hin"] / alles * 100) if alles else 0}
+    liste = []
+    for (j, m), x in sorted(mon.items())[-12:]:
+        hin = round(x["hin"], 1) if x["ne"] else None
+        tage = calendar.monthrange(j, m)[1]
+        liste.append({"jahr": j, "monat": m, "hin": hin, "evn": round(x["einsp"] - x["hin"], 1), "her": round(x["her"], 1),
+                      "euro": None if hin is None else round(x["hin"] * preise["eeg_ein"] / 100, 2),
+                      "tage": min(tage, round(x["n"] / 96)), "von": tage, "voll": x["n"] >= 96 * tage - 8})
+    s = {k: round(sum(x[k] or 0 for x in liste), 1) for k in ("hin", "evn", "her", "euro")}
+    kennt = [x for x in liste if x["hin"] is not None]
+    alles = sum(x["hin"] + x["evn"] for x in kennt)
+    if not kennt:
+        s["hin"] = s["euro"] = None
+    return {"monate": liste, **s, "prozent": None if not kennt else round(s["hin"] / alles * 100) if alles else 0}
 
 
 def gemeinschaft_heute(daten, ant, jetzt):
