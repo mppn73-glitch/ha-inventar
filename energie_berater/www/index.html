@@ -58,6 +58,9 @@ input:focus-visible{outline:3px solid var(--gold)}.fl .hr{color:var(--gold);font
 .sch3{display:flex;gap:10px;margin-top:8px}.sch3 button{flex:1;font-size:20px;border-color:var(--line);color:var(--mut)}.sch3 small{display:block;font-size:13px;font-weight:400}.sch3 .an{border-color:var(--gold);color:var(--gold);background:rgba(255,200,61,.14)}
 .sch.heute>span{color:var(--gold);font-weight:600}
 .sch{display:flex;align-items:center;gap:6px;padding:6px 0}.sch>span{flex:0 0 52px;font-size:15px;white-space:nowrap}.sch button{min-height:44px;font-size:15px;font-weight:500;padding:4px 0;flex:1 1 0;min-width:0;border-color:var(--line);color:var(--mut)}.sch button.an{border-color:var(--gold);color:var(--gold);background:rgba(255,200,61,.14)}
+#tarif .ab,#eegh .ab{display:block;font-size:26px;line-height:1.25;font-weight:600}
+.uhr{position:relative;display:flex;gap:2px;height:34px;margin-top:14px}.uhr i{font-style:normal;font-size:14px;font-weight:600;display:grid;place-items:center;background:#24445A;color:var(--ink);white-space:nowrap;overflow:hidden}.uhr i.nb{background:var(--gold);color:#111}.uhr i:first-child{border-radius:8px 0 0 8px}.uhr i:nth-last-child(2){border-radius:0 8px 8px 0}.uhr i:first-child:nth-last-child(2){border-radius:8px}
+.uhr u{position:absolute;top:-5px;bottom:-5px;width:4px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 0 2px var(--card)}.uhrz{position:relative;height:22px;margin-top:6px;font-size:13px;color:var(--mut)}.uhrz span{position:absolute;white-space:nowrap;transform:translateX(-50%)}.uhrz span:first-child{transform:none}.uhrz span:last-child{transform:translateX(-100%)}
 /* Seiten */
 .seite{display:none;gap:16px}.seite.an{display:grid}main{padding-bottom:110px}
 #leiste{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;gap:4px;background:#0a121c;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
@@ -78,6 +81,8 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <section class="card" id="fehler" hidden></section>
 <div class="seite" id="s-heute">
 <section class="card" id="jetzt"><b>Lädt …</b></section>
+<section class="card" id="eegh" hidden></section>
+<section class="card" id="tarif" hidden></section>
 <section class="card" id="an" hidden></section>
 <section class="card" id="mg" hidden><div id="mgo"></div></section>
 <section class="card" id="schk" hidden><div class="wo"><button type="button" id="wz" aria-label="Woche zurück">‹</button><h2 id="wt"></h2><button type="button" id="wv" aria-label="Woche vor">›</button></div><div id="schl"></div><p class="mut" id="schm"></p></section>
@@ -85,7 +90,9 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <section class="card" id="toptipp" hidden></section>
 </div>
 <div class="seite" id="s-sparen">
-<section class="card"><h2 id="gtitel">Dein Stromgeld</h2><div class="geld" id="geld"></div><div id="gchart" hidden><div class="leg"><span><i style="background:var(--netz)"></i>bezahlt</span><span><i style="background:var(--sonne)"></i>verdient</span></div><div class="balken" id="gbal"></div><p class="mut">Euro je Monat</p></div></section>
+<section class="card"><h2 id="gtitel">Dein Stromgeld</h2><div class="geld" id="geld"></div><div id="gchart" hidden><div class="leg"><span><i style="background:var(--netz)"></i>bezahlt</span><span><i style="background:var(--sonne)"></i>verdient</span></div><div class="balken" id="gbal"></div><p class="mut">Euro je Monat</p></div><p class="mut" id="ggrund"></p></section>
+<section class="card" id="eegk" hidden><h2>Energiegemeinschaft</h2><p id="eegz" style="margin-bottom:10px"></p><div class="geld" id="eegs"></div><div class="leg"><span><i style="background:var(--netz)"></i>an die Gemeinschaft</span><span><i style="background:var(--sonne)"></i>an die EVN</span></div><div class="balken" id="eegb"></div><p class="mut">kWh je Monat</p>
+<details><summary>Alle Monate als Tabelle</summary><div class="tab" id="eegt" style="margin-top:0"></div></details><p class="mut" id="eega" style="margin-top:10px"></p></section>
 <section class="card"><h2>Was du anpassen kannst</h2><div id="tipps"></div></section>
 <section class="card" id="profk" hidden><h2>Dein durchschnittlicher Tag</h2>
 <div class="leg"><span><i style="background:var(--netz)"></i>gekauft</span><span><i style="background:var(--sonne)"></i>eingespeist</span></div>
@@ -96,6 +103,8 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <section class="card"><h2 id="tt">Strom teilen</h2><div id="turteil" class="gross"></div><p id="tgrund"></p><p class="mut" id="tann" style="margin-top:8px"></p></section>
 </div>
 <div class="seite" id="s-einstellen">
+<section class="card"><h2>Daten von Netz NÖ</h2><p id="abst"></p><div class="knopf" id="abkn" style="grid-template-columns:1fr" hidden><button type="button" id="abjetzt">Jetzt abrufen</button></div><p id="abmeld" class="meld" role="status"></p>
+<details id="abein"><summary>Automatischen Abruf einrichten</summary><p>In Home Assistant: Einstellungen → Apps → Energie-Berater → Konfiguration. Dort Benutzername und Passwort von smartmeter.netz-noe.at eintragen, speichern und die App neu starten.</p></details></section>
 <section class="card"><h2>Dateien vom Netzbetreiber</h2>
 <p id="dhaus"></p><div class="mon" id="mon"></div>
 <div class="knopf"><button data-art="bezug">Verbrauch laden</button><button data-art="einsp">Einspeisung laden</button></div>
@@ -103,7 +112,8 @@ details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}summar
 <p id="meld" class="meld" role="status"></p><p class="mut" id="csvst"></p><button class="klein" id="weg" hidden>Geladene Dateien löschen</button>
 <details><summary id="nsum"></summary><p>Nur für „Strom teilen“.</p><div class="knopf"><button data-art="bezug" data-haus="nachbar"></button><button data-art="einsp" data-haus="nachbar"></button></div><p id="meld2" class="meld" role="status"></p><p class="mut" id="csv2"></p></details></section>
 <section class="card"><h2 id="ptitel">Preise</h2><p id="pinfo"></p><form id="preise" novalidate>
-<h3 class="z">Strom kaufen, Cent mit Netz und Abgaben</h3><div class="drei"><label>Hauptzeit<input inputmode="decimal" data-p="haupt"></label><label>April bis Sept. 10–16 Uhr<input inputmode="decimal" data-p="neben"></label><label>Davon reine Energie<input inputmode="decimal" data-p="energie"></label></div>
+<h3 class="z">Strom kaufen, Cent mit Netz und Abgaben</h3><div class="drei"><label>Hauptzeit<input inputmode="decimal" data-p="haupt"></label><label>Nebenzeit<input inputmode="decimal" data-p="neben"></label><label>Hauptzeit, nur Energie<input inputmode="decimal" data-p="energie"></label></div><div class="orte"><div><span>Nebenzeit</span><b style="text-align:right">April bis September<small>10 bis 16 Uhr</small></b></div><div><span>Hauptzeit</span><b style="text-align:right">April bis September<small>16 bis 10 Uhr</small>Oktober bis März<small>rund um die Uhr</small></b></div></div>
+<h3 class="z">Grundpreis, Euro im Jahr mit Steuer</h3><div class="zwo"><label>EVN<input inputmode="decimal" data-p="grund"></label><label>Netz NÖ<input inputmode="decimal" data-p="grund_netz"></label></div>
 <h3 class="z">Einspeisung je Monat, Cent</h3><p class="mut" id="pstand" style="margin-top:4px"></p><div class="drei" id="pmon"></div>
 <h3 class="z">Energiegemeinschaft, Cent</h3><div class="zwo"><label>Du bekommst<input inputmode="decimal" data-p="eeg_ein"></label><label>Du zahlst, mit Netz und Abgaben<input inputmode="decimal" data-p="eeg_bezug"></label></div>
 <h3 class="z">Speicher, Euro</h3><div class="drei"><label>Montage<input inputmode="decimal" data-p="montage"></label><label>Förderung<input inputmode="decimal" data-p="foerderung"></label><label>Preis je kWh, 0 = Liste<input inputmode="decimal" data-p="speicher_kwh"></label></div>
@@ -146,13 +156,14 @@ function zeige(){
  else{t=`${f(-n)} kW aus dem Netz`;u='Große Geräte warten lassen, wenn es geht.'}
  $('jetzt').className='card'+(g?' gut':'');
  $('jetzt').innerHTML=`<b>${t}</b><p>${u}</p>${fluss(L.pv,n,v,L.auto,D.mg&&D.mg.plan?D.mg.stand:null)}`;
+ tarif();eegHeute();abruf();
  // Zeiten
  $('zeiten').innerHTML=D.prognose?D.prognose.map(p=>`<div class="card zeit ${p.von==null?'nix':''}"><h2>${p.name}</h2><b>${p.von==null?'Kein Überschuss zu erwarten':p.von+' bis '+p.bis+' Uhr'}</b><p>${p.von==null?'':`Beste Zeit für Geräte, etwa ${f(p.kw)} kW übrig. `}Sonnenertrag${p.name=='Heute'?' noch':''} rund ${f(p.pv_kwh,0)} kWh</p></div>`).join(''):(O.wetter_prognose&&D.prognose_fehler?`<div class="card" style="grid-column:1/-1"><h2>Beste Zeit für Geräte</h2><p>${esc(D.prognose_fehler)}</p></div>`:'');
  // Tipps
  const tippHtml=x=>`<div class="tipp ${x.art}"><svg viewBox="0 0 24 24" aria-hidden="true">${IC[x.art]}</svg><div><strong>${esc(x.titel)}</strong><p>${esc(x.text)}</p></div>${x.monat?`<em>${x.monat} €<small>im Monat</small></em>`:''}</div>`;
  $('tipps').innerHTML=(A.tipps||[]).map(tippHtml).join('')||`<p>${(A.tage||0)<3?`Die App misst seit ${f(A.tage||0)} Tagen. Nach drei Tagen kommen die ersten Tipps.`:'Alles im grünen Bereich, gerade gibt es nichts zu verbessern.'}</p>`;
  const T1=(A.tipps||[])[0];$('toptipp').hidden=!T1;if(T1)$('toptipp').innerHTML='<h2>Dein wichtigster Tipp</h2>'+tippHtml(T1);
- profil(A.profil||[]);geld(S,A);preise();anst();mg();schicht();rhythmus();
+ profil(A.profil||[]);geld(S,A);eeg();preise();anst();mg();schicht();rhythmus();
  dachZeigen();teilen();handy();
  // Speicher
  const G=S.groessen||[],b=G.find(z=>z.kwh==S.best);let T,W;
@@ -174,13 +185,30 @@ function zeige(){
 }
 function profil(p){$('profk').hidden=!p.length;if(p.length)balken($('prof'),p.map(x=>[x.bezug,x.einsp]),i=>i%4?'':i,(i,v)=>`${i} bis ${i+1} Uhr<br>gekauft ${f(v[0],2)} kW<br>eingespeist ${f(v[1],2)} kW`)}
 const MO=['Jänner','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-function geld(S,A){const g=S.geld,x=g?g.reduce((a,m)=>[a[0]+m[0],a[1]+m[1]],[0,0]):A.geld30?[A.geld30.kosten,A.geld30.erloes]:null,d=x&&x[1]-x[0];
+function tarif(){const T=D.tarif;$('tarif').hidden=!T;if(!T)return;const p=h=>h/24*100,s=(a,b,n)=>`<i class="${n?'nb':''}" style="flex:${b-a} 1 0">${f(n?T.neben:T.haupt)}</i>`,z=T.sommer?[0,10,16,24]:[0,6,12,18,24];
+ $('tarif').innerHTML=`<h2>Strom aus dem Netz</h2><b class="ab">Jetzt ${f(T.cent)} Cent</b><p>${esc(T.text)}</p><div class="uhr" role="img" aria-label="${T.sommer?'Nebenzeit 10 bis 16 Uhr, sonst Hauptzeit':'Hauptzeit von 0 bis 24 Uhr'}">${T.sommer?s(0,10)+s(10,16,1)+s(16,24):s(0,24)}<u style="left:${p(T.stunde)}%"></u></div><div class="uhrz" aria-hidden="true">${z.map(h=>`<span style="left:${p(h)}%">${h}${h==24?' Uhr':''}</span>`).join('')}</div>`}
+function geld(S,A){const gp=((D.preise.grund||0)+(D.preise.grund_netz||0))/12,g=S.geld&&S.geld.map(m=>[m[0]+gp,m[1]]),x=g?g.reduce((a,m)=>[a[0]+m[0],a[1]+m[1]],[0,0]):A.geld30?[A.geld30.kosten+gp,A.geld30.erloes]:null,d=x&&x[1]-x[0];
  $('gtitel').textContent=g?'Dein Stromjahr'+(S.status=='schaetz'?' (vorläufig)':''):'Dein Strommonat';
  $('geld').innerHTML=x?`<div>bezahlt<b>${euro(x[0])}</b></div><div>verdient<b>${euro(x[1])}</b></div><div>${d<0?'bleibt zu zahlen':'bleibt übrig'}<b style="color:${d<0?'#fff':'var(--ok)'}">${euro(Math.abs(d))}</b></div>`:'<p style="grid-column:1/-1">Kommt nach drei Tagen Messung oder sobald die Dateien geladen sind.</p>';
+ $('ggrund').textContent=x&&gp?`Fixe Gebühren von EVN und Netz NÖ sind dabei: ${g?f(gp*12,2)+' € im Jahr':f(gp,2)+' € im Monat'}.`:'';
  $('gchart').hidden=!g;if(g)balken($('gbal'),g,i=>MO[i][0],(i,v)=>`${MO[i]}<br>bezahlt ${euro(v[0])}<br>verdient ${euro(v[1])}`)}
+function abruf(){const A=D.abruf||{},C=(D.speicher.csv||{}).einsp,bis=C?` Werte da bis ${tag(C.bis)}.`:'',u=t=>new Date(t*1000).toLocaleString('de-AT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr';
+ $('abkn').hidden=!A.an;$('abein').hidden=!!A.an;$('abjetzt').disabled=!!A.laeuft;
+ $('abst').textContent=!A.an?'Verbrauch, Einspeisung und Gemeinschaft können von selbst kommen, ohne Dateien zu laden.':A.laeuft?`Holt gerade Daten${A.rest?`, noch ${A.rest} Tageswerte`:''}.${bis}`:(A.ok?`Zuletzt geholt am ${u(A.ok)}.`:'Startet gleich.')+bis+' Die App schaut alle 6 Stunden nach.';
+ if(A.fehler&&!A.laeuft){$('abst').textContent=A.fehler+bis}}
+$('abjetzt').onclick=()=>post('api/abruf','','abmeld','Wird geholt …').then(()=>setTimeout(lade,3000));
+function eegHeute(){const E=D.eeg_heute,G=D.gemeinschaft;$('eegh').hidden=!E;if(!E)return;const h=Math.floor(D.tarif.stunde),n=D.live.netz,a=E.stunden[h],ein=n!=null&&n>.05,m=G&&[...G.monate].reverse().find(x=>x.voll);
+ const neu=E.tag!==new Date(D.jetzt*1000).toLocaleDateString('sv-SE',{timeZone:'Europe/Vienna'}),k=neu?0:E.kwh,z=neu?0:E.einsp;
+ $('eegh').innerHTML=`<h2>An die Energiegemeinschaft</h2><b class="ab">${n==null?'Kein Zählerwert':ein?`Jetzt ≈ ${f(n*a)} kW`:'Gerade nichts'}</b><p>${ein?`von ${f(n)} kW, die du gerade verkaufst.`:n==null?'':'Du verkaufst im Moment keinen Strom.'}</p><div class="orte"><div><span>Heute bisher</span><b>≈ ${f(k)} von ${f(z)} kWh</b></div>${m?`<div><span>${MO[m.monat-1]} ${m.jahr}<small>gemessen von Netz NÖ</small></span><b>${f(m.hin)} von ${f(m.hin+m.evn)} kWh</b></div>`:''}</div><p class="mut" style="margin-top:8px">≈ ist geschätzt, mit deinem üblichen Anteil um diese Uhrzeit. Netz NÖ meldet die echten Werte erst später.</p>`}
+function eeg(){const G=D.gemeinschaft;$('eegk').hidden=!G;if(!G)return;const M=G.monate,n=m=>MO[m.monat-1]+' '+m.jahr,k=m=>MO[m.monat-1].slice(0,3)+' '+String(m.jahr).slice(2)+(m.voll?'':' *');
+ $('eegz').textContent=`${n(M[0])} bis ${n(M[M.length-1])}: ${G.prozent} % von deinem verkauften Strom gingen an die Gemeinschaft.`;
+ $('eegs').innerHTML=`<div>kWh geliefert<b>${f(G.hin,0)}</b></div><div>kWh erhalten<b>${f(G.her,0)}</b></div><div>verdient<b style="color:var(--ok)">${euro(G.euro)}</b></div>`;
+ balken($('eegb'),M.map(m=>[m.hin,m.evn]),i=>MO[M[i].monat-1][0],(i,v)=>`${n(M[i])}<br>Gemeinschaft ${f(v[0],0)} kWh<br>EVN ${f(v[1],0)} kWh`);
+ $('eegt').innerHTML=`<table><thead><tr><th>Monat</th><th>geliefert<br>kWh</th><th>erhalten<br>kWh</th><th>verdient</th></tr></thead><tbody>${[...M].reverse().map(m=>`<tr><td>${k(m)}</td><td>${f(m.hin)}</td><td>${f(m.her)}</td><td>${f(m.euro,2)} €</td></tr>`).join('')}</tbody></table>`;
+ $('eega').textContent=`Die kWh sind von Netz NÖ gemessen. Der Betrag ist mit ${f(D.preise.eeg_ein,2)} Cent gerechnet, bitte mit deiner Abrechnung vergleichen.`+(M.some(m=>!m.voll)?' * Monat nicht vollständig.':'')}
 function balken(z,p,name,tipp){
  if(!z.clientWidth)return;
- const N=p.length,B=z.clientWidth,H=210,l=38,u=24,o=8,m=Math.max(.5,...p.flat()),e=10**Math.floor(Math.log10(m/3)),st=[1,2,5,10].map(x=>x*e).find(x=>m/x<=4),top=Math.ceil(m/st-1e-9)*st,y=v=>o+(H-o-u)*(1-v/top),s=(B-l)/N,w=Math.max(3,Math.min(16,(s-4)/2));
+ const N=p.length,B=z.clientWidth,H=210,u=24,o=8,m=Math.max(.5,...p.flat()),l=m>750?50:38,e=10**Math.floor(Math.log10(m/3)),st=[1,2,5,10].map(x=>x*e).find(x=>m/x<=4),top=Math.ceil(m/st-1e-9)*st,y=v=>o+(H-o-u)*(1-v/top),s=(B-l)/N,w=Math.max(3,Math.min(16,(s-4)/2));
  let g='';for(let v=0;v<=top+st/9;v+=st)g+=`<line x1="${l}" x2="${B}" y1="${y(v)}" y2="${y(v)}" stroke="#22313f"/><text x="${l-7}" y="${y(v)+4}" text-anchor="end">${f(v,st<1?1:0)}</text>`;
  const bar=(x,v,c)=>{const h=y(0)-y(v),r=Math.min(3,h,w/2);return h<.5?'':`<path fill="${c}" d="M${x} ${y(0)}v${-(h-r)}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}v${h-r}z"/>`};
  p.forEach((q,i)=>{const x=l+i*s+s/2;g+=bar(x-w-1,q[0],'var(--netz)')+bar(x+1,q[1],'var(--sonne)')+`<text x="${x}" y="${H-5}" text-anchor="middle">${name(i)}</text>`});
@@ -221,7 +249,7 @@ function seite(n){if(!$('s-'+n))n='heute';document.querySelectorAll('.seite').fo
 document.querySelectorAll('#leiste button').forEach(b=>b.onclick=()=>seite(b.dataset.s));
 // Preise
 $('pmon').innerHTML=MO.map((m,i)=>`<label>${m}<input inputmode="decimal" data-m="${i}"><small data-r="${i}"></small></label>`).join('');let preisDa=false;
-function preise(){$('pinfo').textContent=D.preise_eigen?'Ändert sich etwas, hier anpassen und speichern.':'Das sind Vorgaben: EVN-Preise 2026 und Netz NÖ 2027 laut Entwurf. Bitte mit deinen Rechnungen vergleichen.';if(preisDa)return;preisDa=true;const w=v=>String(v).replace('.',',');
+function preise(){$('pinfo').textContent=D.preise_eigen?'Ändert sich etwas, hier anpassen und speichern.':'Das sind Vorgaben: EVN-Preise 2026, Netz NÖ und Abgaben 2027. Bitte mit deinen Rechnungen vergleichen.';if(preisDa)return;preisDa=true;const w=v=>String(v).replace('.',',');
  document.querySelectorAll('[data-p]').forEach(i=>i.value=w(D.preise[i.dataset.p]));document.querySelectorAll('[data-m]').forEach(i=>{i.value=w(D.preise.monate[i.dataset.m]);i.placeholder=w(D.richtwerte[i.dataset.m]);i.oninput=richt});richt()}
 function richt(){let n=0;document.querySelectorAll('[data-m]').forEach(i=>{const r=D.richtwerte[i.dataset.m],e=i.value.trim()!==''&&zahl(i.value)!==r,k=document.querySelector(`[data-r="${i.dataset.m}"]`);n+=e;k.className=e?'neu':'';k.textContent=(e?'✓ neu, 2026: ':'Richtwert 2026: ')+f(r,2)});$('pstand').textContent=(n?`${n} von 12 Monaten hast du aktualisiert. `:'')+'Leer lassen heißt: Richtwert von 2026 verwenden.'}
 $('preise').onsubmit=async e=>{e.preventDefault();const o={monate:[...document.querySelectorAll('[data-m]')].map(i=>i.value.trim())};document.querySelectorAll('[data-p]').forEach(i=>o[i.dataset.p]=i.value.trim());await post('api/preise',JSON.stringify(o),'pmeld','Gespeichert. Wird neu gerechnet …');setTimeout(lade,4000);setTimeout(lade,12000)};
@@ -270,5 +298,5 @@ $('plus').onclick=()=>flaeche();
 $('dach').onsubmit=async e=>{e.preventDefault();const m=(t,x)=>{$('dmeld').textContent=t;$('dmeld').className=x?'f':''};
  const l=[...document.querySelectorAll('.fl')].map(d=>Object.fromEntries([...d.querySelectorAll('input')].map(i=>[i.dataset.f,i.value.trim()])));
  $('sich').disabled=true;try{const r=await fetch('api/dach',{method:'POST',body:JSON.stringify(l)}),a=await r.json();if(!r.ok)m(a.fehler,1);else{m('Gespeichert. Wird neu gerechnet …');setTimeout(lade,4000);setTimeout(lade,12000)}}catch(x){m('Speichern hat nicht geklappt. Bitte noch einmal probieren.',1)}$('sich').disabled=false};
-addEventListener('resize',()=>D&&(profil(D.analyse.profil||[]),geld(D.speicher,D.analyse)));let s0='heute';try{s0=sessionStorage.getItem('seite')||s0}catch(e){}seite(s0);lade();setInterval(lade,10000);
+addEventListener('resize',()=>D&&(profil(D.analyse.profil||[]),geld(D.speicher,D.analyse),eeg()));let s0='heute';try{s0=sessionStorage.getItem('seite')||s0}catch(e){}seite(s0);lade();setInterval(lade,10000);
 </script></body></html>

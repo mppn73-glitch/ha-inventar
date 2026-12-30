@@ -1,5 +1,5 @@
 name: "Energie-Berater"
-version: "1.3.0"
+version: "1.4.0"
 slug: energie_berater
 description: "Rechnet laufend mit: Strom sparen, beste Zeit für Geräte, welcher Speicher sich lohnt"
 url: "https://github.com/mppn73-glitch/ha-inventar"
@@ -21,6 +21,10 @@ options:
 schema:
   haus: list(H51|H27)
   wetter_prognose: bool
+  netznoe_benutzer: str?
+  netznoe_passwort: password?
+  netznoe_zaehlpunkt_bezug: str?
+  netznoe_zaehlpunkt_einspeisung: str?
   sensor_zaehler: str?
   sensor_pv_1: str?
   sensor_pv_2: str?

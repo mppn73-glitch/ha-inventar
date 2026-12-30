@@ -5,6 +5,16 @@ configuration:
   wetter_prognose:
     name: Sonnenprognose und Wetterjahr
     description: Holt Vorhersage und Wetter vom letzten Jahr von open-meteo.com. Ohne das gibt es keine vorläufige Speicher-Empfehlung. Dafür wird der ungefähre Standort (auf etwa 10 km gerundet) übertragen.
+  netznoe_benutzer:
+    name: Netz NÖ Benutzername (optional)
+    description: Zugang zu smartmeter.netz-noe.at. Damit holt die App Verbrauch, Einspeisung und den Anteil der Energiegemeinschaft von selbst.
+  netznoe_passwort:
+    name: Netz NÖ Passwort (optional)
+    description: Bleibt auf diesem Home Assistant und geht nur an das Portal von Netz NÖ.
+  netznoe_zaehlpunkt_bezug:
+    name: Zählpunkt Bezug (nur wenn die App danach fragt)
+  netznoe_zaehlpunkt_einspeisung:
+    name: Zählpunkt Einspeisung (nur wenn die App danach fragt)
   sensor_zaehler:
     name: Anderer Stromzähler-Sensor (optional)
     description: Nur falls ein Sensor umbenannt wurde. Muss bei Einspeisung positiv sein.

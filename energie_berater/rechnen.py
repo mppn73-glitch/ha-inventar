@@ -111,12 +111,13 @@ def csv_eeg(roh, art):
 
 
 # ------------------------------------------------------------ Preise
-# Vorgaben: EVN-Listenpreise (Garant Sonne, SonnenStrom Monat Mega 2026), Netz NÖ 2027 laut Entwurf, Abgaben 2027. Cent je kWh.
-PREIS_VORGABE = {"haupt": 23.9, "neben": 17.8, "energie": 12.6,
+# Vorgaben: EVN-Listenpreise (Garant Sonne, SonnenStrom Monat Mega 2026), Netz NÖ laut SNE-T-V 2027 (Arbeit 7,52, Sommer 10–16 Uhr 6,02, Verlust 0,269,
+# Pauschale 82,80 Euro mit Messung), Elektrizitätsabgabe 1,5, Förderbeiträge 2027 ausgesetzt. Alles mit 20 % USt. Cent je kWh, Grundpreise Euro im Jahr.
+PREIS_VORGABE = {"haupt": 23.7, "neben": 17.6, "energie": 12.6, "grund": 86.4, "grund_netz": 99.36,
                  "monate": [5.93, 6.31, 4.81, 4.76, 4.06, 4.63, 5.11, 5.99, 7.35, 9.20, 10.93, 12.33],
-                 "eeg_ein": 13.0, "eeg_bezug": 24.3, "montage": 1500.0, "foerderung": 0.0, "speicher_kwh": 0.0,
+                 "eeg_ein": 10.0, "eeg_bezug": 21.8, "montage": 1500.0, "foerderung": 0.0, "speicher_kwh": 0.0,
                  "akku_kwh": 68.3, "akku_ziel": 80.0, "arbeit": 21.0}
-PREIS_NAMEN = {"haupt": "Strom kaufen, Hauptzeit", "neben": "Strom kaufen, Sonnenzeit", "energie": "Davon reine Energie",
+PREIS_NAMEN = {"haupt": "Strom kaufen, Hauptzeit", "neben": "Strom kaufen, Sonnenzeit", "energie": "Davon reine Energie", "grund": "Grundpreis EVN", "grund_netz": "Grundpreis Netz NÖ",
                "eeg_ein": "Verkauf an die EEG", "eeg_bezug": "Kauf von der EEG", "montage": "Montage",
                "foerderung": "Förderung", "speicher_kwh": "Speicherpreis je kWh", "akku_kwh": "Akkugröße vom Auto", "akku_ziel": "Laden bis", "arbeit": "Laden in der Arbeit"}
 
@@ -135,10 +136,34 @@ def preise_pruefen(d):
         return round(v, 2)
     if not isinstance(d, dict) or not isinstance(d.get("monate"), list) or len(d["monate"]) != 12:
         raise ValueError("Preise: Eingabe unlesbar")
-    d = {**{k: PREIS_VORGABE[k] for k in ("akku_kwh", "akku_ziel", "arbeit")}, **d}
-    aus = {k: z(d.get(k, ""), n, 100 if k not in ("montage", "foerderung", "speicher_kwh") else 20000) for k, n in PREIS_NAMEN.items()}
+    d = {**{k: PREIS_VORGABE[k] for k in ("grund", "grund_netz", "akku_kwh", "akku_ziel", "arbeit")}, **d}
+    aus = {k: z(d.get(k, ""), n, 100 if k not in ("grund", "grund_netz", "montage", "foerderung", "speicher_kwh") else 20000) for k, n in PREIS_NAMEN.items()}
     aus["monate"] = [PREIS_VORGABE["monate"][i] if x is None or str(x).strip() == "" else z(x, f"Einspeisung {MONATE[i]}", 100)
                      for i, x in enumerate(d["monate"])]    # leer = Richtwert
+    return aus
+
+
+def nebenzeit(l):
+    """Sonnenzeit im Tarif Optima Garant Sonne: April bis September, 10 bis 16 Uhr."""
+    return 4 <= l.month <= 9 and 10 <= l.hour < 16
+
+
+def tarif(preise, jetzt):
+    """Was kostet Strom aus dem Netz gerade, und wann ändert sich das?"""
+    l = lokal(jetzt)
+    h, n = preise["haupt"], preise["neben"]
+    billig = nebenzeit(l)
+    aus = {"cent": n if billig else h, "name": "Nebenzeit" if billig else "Hauptzeit", "sommer": 4 <= l.month <= 9,
+           "stunde": round(l.hour + l.minute / 60, 2), "haupt": h, "neben": n}
+    morgen = l.date() + dt.timedelta(days=1)
+    if billig:
+        aus["text"] = f"Nebenzeit bis 16 Uhr. Danach gilt die Hauptzeit mit {komma(h)} Cent."
+    elif aus["sommer"] and l.hour < 10:
+        aus["text"] = f"Hauptzeit bis 10 Uhr. Von 10 bis 16 Uhr kostet es {komma(n)} Cent."
+    elif 4 <= morgen.month <= 9:
+        aus["text"] = f"Hauptzeit bis morgen 10 Uhr. Von 10 bis 16 Uhr kostet es dann {komma(n)} Cent."
+    else:
+        aus["text"] = f"Hauptzeit rund um die Uhr, auch in der Nacht. Die Nebenzeit mit {komma(n)} Cent gibt es wieder ab 1. April, täglich von 10 bis 16 Uhr."
     return aus
 
 
@@ -154,6 +179,49 @@ def anteile(daten):
     return {k: {m: min(1.0, a / b) for m, (a, b) in x.items() if b > 0} for k, x in s.items()}
 
 
+def gemeinschaft(daten, preise):
+    """Gemessene kWh von und an die Energiegemeinschaft, je Monat, letzte zwölf Monate mit Daten. None ohne Netz NÖ-Spalte."""
+    mon = {}
+    for d in daten:
+        if d.get("eeg_e") is None and d.get("eeg_b") is None:
+            continue
+        l = lokal(d["t"])
+        x = mon.setdefault((l.year, l.month), {"hin": 0.0, "evn": 0.0, "her": 0.0, "n": 0})
+        hin = min(d.get("eeg_e") or 0.0, d["einsp"])
+        x["hin"] += hin
+        x["evn"] += d["einsp"] - hin
+        x["her"] += d.get("eeg_b") or 0.0
+        x["n"] += 1
+    if not any(x["hin"] or x["her"] for x in mon.values()):
+        return None
+    liste = [{"jahr": j, "monat": m, "hin": round(x["hin"], 1), "evn": round(x["evn"], 1), "her": round(x["her"], 1),
+              "euro": round(x["hin"] * preise["eeg_ein"] / 100, 2), "voll": x["n"] >= 96 * calendar.monthrange(j, m)[1] - 8}
+             for (j, m), x in sorted(mon.items())[-12:]]
+    s = {k: round(sum(x[k] for x in liste), 1) for k in ("hin", "evn", "her", "euro")}
+    alles = s["hin"] + s["evn"]
+    return {"monate": liste, **s, "prozent": round(s["hin"] / alles * 100) if alles else 0}
+
+
+def gemeinschaft_heute(daten, ant, jetzt):
+    """Netz NÖ meldet erst Tage später. Bis dahin schätzen: üblicher Anteil in diesem Monat zu dieser Stunde mal eigene Messung."""
+    if not ant["einsp"].get(0):
+        return None
+    l = lokal(jetzt)
+    s = defaultdict(lambda: [0.0, 0.0])
+    for d in daten:
+        if d.get("eeg_e") is not None:
+            x = lokal(d["t"])
+            if x.month == l.month:
+                s[x.hour][0] += d["eeg_e"]
+                s[x.hour][1] += d["einsp"]
+    monat = ant["einsp"].get(l.month, ant["einsp"][0])
+    def teil(h):
+        return min(1.0, s[h][0] / s[h][1]) if s[h][1] >= 1 else monat
+    heute = [(lokal(d["t"]).hour, d["einsp"]) for d in daten if d["t"] > jetzt - 90000 and lokal(d["t"]).date() == l.date()]
+    return {"tag": str(l.date()), "stunden": [round(teil(h), 3) for h in range(24)], "einsp": round(sum(e for _, e in heute), 1),
+            "kwh": round(sum(e * teil(h) for h, e in heute), 1)}
+
+
 def bepreist(daten, preise, ant):
     """[(t, Monat, bezug, einsp, Cent je gekaufter kWh, Cent je verkaufter kWh)]"""
     aus = []
@@ -165,7 +233,7 @@ def bepreist(daten, preise, ant):
                 return min(1.0, d[eeg] / menge)
             return ant[k].get(m, ant[k].get(0, 0.0))
         ab, ae = anteil("bezug", "eeg_b", b), anteil("einsp", "eeg_e", e)
-        kauf = preise["neben"] if 4 <= m <= 9 and 10 <= l.hour < 16 else preise["haupt"]
+        kauf = preise["neben"] if nebenzeit(l) else preise["haupt"]
         aus.append((d["t"], m, b, e, (1 - ab) * kauf + ab * preise["eeg_bezug"],
                     (1 - ae) * preise["monate"][m - 1] + ae * preise["eeg_ein"]))
     return aus
@@ -531,7 +599,7 @@ def analyse(daten, preise, ant):
     mon = 30 / tage
     eu = schieb * mon * (sp - es)
     if eu >= 2:
-        tipps.append({"art": "gut", "titel": "Geräte in die Sonnenzeit legen",
+        tipps.append({"art": "gut", "titel": "Geräte bei Sonne laufen lassen",
                       "text": f"{round(schieb * mon)} kWh im Monat hast du mittags eingespeist und am selben Tag wieder gekauft. So viel wäre höchstens zu holen, wenn Waschmaschine, Trockner und Geschirrspüler bei Überschuss laufen.",
                       "monat": round(eu)})
     if auto_ges > 5:
@@ -653,7 +721,7 @@ def auto_plan(stand, preise, prog, plan=None, ant=None, jetzt=0):
     eeg = ((ant or {}).get("einsp") or {})
     e = eeg.get(m, eeg.get(0, 0.0))
     sonne = (1 - e) * preise["monate"][m - 1] + e * preise["eeg_ein"]
-    orte = [{"ort": "Sonne daheim", "cent": round(sonne, 1)}, {"ort": "Netz daheim", "cent": preise["haupt"]}]
+    orte = [{"ort": "Sonne daheim", "cent": round(sonne, 1)}, {"ort": "Netz daheim 16–10 Uhr" if 4 <= m <= 9 else "Netz daheim", "cent": preise["haupt"]}]
     if 4 <= m <= 9:
         orte.append({"ort": "Netz daheim 10–16 Uhr", "cent": preise["neben"]})
     if preise["arbeit"]:
@@ -701,7 +769,7 @@ def anstecken(steckt, netz, auto_kw, preise, prog, ant, jetzt):
     m = lokal(jetzt).month
     eeg = (ant or {}).get("einsp") or {}
     e = eeg.get(m, eeg.get(0, 0.0))
-    aus = {"steckt": steckt, "sonne": round((1 - e) * preise["monate"][m - 1] + e * preise["eeg_ein"], 1), "netz": preise["haupt"], "tage": []}
+    aus = {"steckt": steckt, "sonne": round((1 - e) * preise["monate"][m - 1] + e * preise["eeg_ein"], 1), "netz": preise["neben"] if nebenzeit(lokal(jetzt)) else preise["haupt"], "tage": []}
     for p in prog or []:
         l = p.get("laden", [])
         if sum(u for _, u in l) >= 2:

@@ -13,8 +13,14 @@ beste Zeit für Geräte, Spartipps und welcher Speicher sich lohnt. Die App scha
 6. Unter **Einstellen** die Viertelstundenwerte von Netz NÖ laden (Verbrauch und Einspeisung, je ein Jahr).
 
 ## So wird gerechnet
-- Preise: Kauf in Haupt- und Sonnenzeit (April bis September 10 bis 16 Uhr), Einspeisung mit einem Preis je Monat.
-  Vorgaben sind EVN-Listenpreise 2026 und Netz NÖ 2027 laut Entwurf. Sie werden nicht von selbst aktualisiert.
+- Preise: Einspeisung mit einem Preis je Monat, Kauf nach dem Tarif Optima Garant Sonne:
+  - **Nebenzeit**: April bis September, täglich 10 bis 16 Uhr
+  - **Hauptzeit**: April bis September 16 bis 10 Uhr, Oktober bis März rund um die Uhr
+- Grundpreise mit Steuer (EVN 86,40 €, Netz NÖ 2027 99,36 € im Jahr samt Messung): zählen bei **Dein Stromgeld** mit, je Monat ein Zwölftel.
+  Bei Speicher, Tipps und Strom teilen nicht, weil sie immer gleich bleiben.
+  Vorgaben sind EVN-Listenpreise 2026 und Netz NÖ 2027 laut Tarifverordnung. Sie werden nicht von selbst aktualisiert.
+- Die Karte **Energiegemeinschaft** unter **Sparen** zeigt je Monat die gemessenen kWh aus den Dateien. Der Betrag ist gerechnet, mit dem Preis aus den Einstellungen.
+  Auf **Heute** steht eine Schätzung (≈): gemessene Einspeisung mal üblichem Anteil in diesem Monat zu dieser Stunde. Netz NÖ meldet die echten Werte erst später.
 - Energiegemeinschaft: Ihr Anteil steht in den Netz NÖ-Dateien. Für Tage ohne Datei gilt der Monatsschnitt.
 - Messung alle 10 Sekunden, gespeichert je Viertelstunde. Ausfälle zählen nicht als Null, sie fehlen einfach.
 - Speicher: jede Viertelstunde des letzten Jahres, Überschuss laden und Netzbezug decken, 10 % Verlust,
@@ -27,6 +33,14 @@ beste Zeit für Geräte, Spartipps und welcher Speicher sich lohnt. Die App scha
 - Liegen mehrere Größen fast gleichauf (bis 10 %), wird die kleinere empfohlen.
 - Nicht enthalten: Leistungspreis ab 2028 (eigene Spalte, laut Entwurf), dynamische Tarife, Zinsen.
 - Speicherpreise: Huawei LUNA2000-S1, Onlinehändler, 26.12.2026. Mit einem Angebot ersetzen.
+
+## Automatischer Abruf von Netz NÖ
+In der Konfiguration Benutzername und Passwort von smartmeter.netz-noe.at eintragen und die App neu starten. Sie holt dann alle 6 Stunden
+Verbrauch, Einspeisung und den Anteil der Energiegemeinschaft und füllt Lücken bis ein Jahr zurück. Dateien laden ist dann nicht mehr nötig.
+- Netz NÖ stellt neue Werte erst nach etwa einem Tag bereit, den Anteil der Gemeinschaft oft später. Darum fragt die App die letzten 10 Tage immer neu ab.
+- Das Passwort bleibt auf diesem Home Assistant. Ist es falsch, probiert die App es nicht noch einmal, damit das Konto nicht gesperrt wird.
+- Es ist keine offizielle Schnittstelle. Ändert Netz NÖ das Portal, kann der Abruf ausfallen. Dateien laden geht weiterhin.
+- Preise kommen nicht mit, die stehen auf den Abrechnungen.
 
 ## Strom teilen
 Rechnet je Viertelstunde, wie viel Überschuss das andere Haus gerade gebraucht hätte, und umgekehrt.

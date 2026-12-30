@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import melder
+import netznoe
 import rechnen
 
 HA_API = os.environ.get("EB_HA_API", "http://supervisor/core/api")
@@ -451,6 +452,8 @@ def rechne():
     pr, werte = PREISE or rechnen.PREIS_VORGABE, alle_werte(mess)
     ant = rechnen.anteile(werte)
     ANTEILE.update(ant)
+    ERG["gemeinschaft"] = rechnen.gemeinschaft(werte, pr)
+    ERG["eeg_heute"] = rechnen.gemeinschaft_heute(werte, ant, time.time())
     ERG["analyse"] = rechnen.analyse(mess, pr, ant)
     sonne, jahr = {}, {}
     flaechen, _ = dach()
@@ -537,6 +540,82 @@ def rechenwerk():
             n += 1
 
 
+# ------------------------------------------------------------ Netz NÖ, automatisch
+ABRUF = {"an": bool(OPT.get("netznoe_benutzer") and OPT.get("netznoe_passwort")), "laeuft": False, "t": None, "ok": None, "fehler": "", "rest": 0}
+HOLEN = threading.Event()
+
+
+def ablegen(art, werte):
+    """Anteil der Gemeinschaft nur überschreiben, wenn das Portal schon einen hat."""
+    with DB_LOCK, DB:
+        DB.executemany(f"INSERT INTO netz(t,{art},eeg_{art}) VALUES(?,?,?) ON CONFLICT(t) DO UPDATE SET {art}=excluded.{art}, eeg_{art}=COALESCE(excluded.eeg_{art},eeg_{art})",
+                       [(t, v, g) for t, (v, g) in werte.items()])
+
+
+def tage_da(art):
+    n = {}
+    with DB_LOCK:
+        for (t,) in DB.execute(f"SELECT t FROM netz WHERE {art} IS NOT NULL"):
+            d = rechnen.lokal(t).date()
+            n[d] = n.get(d, 0) + 1
+    return {d for d, k in n.items() if k >= 92}
+
+
+def netznoe_holen():
+    p = netznoe.Portal(str(OPT["netznoe_benutzer"]).strip(), str(OPT["netznoe_passwort"]))
+    p.anmelden()
+    try:
+        heute = rechnen.lokal(time.time()).date()
+        zp = {k: str(OPT.get(o) or "").replace(" ", "") for k, o in (("bezug", "netznoe_zaehlpunkt_bezug"), ("einsp", "netznoe_zaehlpunkt_einspeisung"))}
+        if not all(zp.values()):
+            zp = datei_lesen("zaehlpunkte.json", {})
+            if not all(zp.get(k) for k in ("bezug", "einsp")):
+                zp = netznoe.zuordnen(p, p.zaehlpunkte(), heute)
+                if len(zp) < 2:
+                    raise netznoe.Fehler("Bezug und Einspeisung sind noch nicht beide erkennbar. Die App probiert es später wieder.")
+                datei_schreiben("zaehlpunkte.json", zp)
+        offen = {k: netznoe.tage_offen(tage_da(k), heute) for k in zp}
+        ABRUF["rest"] = sum(map(len, offen.values()))
+        erster = True
+        # erst die letzten Tage für beide, dann die Lücken davor
+        for i in range(max(map(len, offen.values()), default=0)):
+            for art, tage in offen.items():
+                if i < len(tage):
+                    w = p.tag(zp[art], tage[i])
+                    if w:
+                        ablegen(art, w)
+                    ABRUF["rest"] -= 1
+            if erster and i >= netznoe.NACHLAUF - 1:
+                erster = False
+                RECHNEN.set()
+    finally:
+        p.abmelden()
+
+
+def netznoe_schleife():
+    time.sleep(20)
+    while True:
+        ABRUF.update(laeuft=True, t=time.time())
+        warte = 6 * 3600
+        try:
+            netznoe_holen()
+            ABRUF.update(ok=time.time(), fehler="")
+        except netznoe.Anmeldung as e:
+            ABRUF["fehler"] = f"{e} Bitte in der Konfiguration ausbessern und die App neu starten."
+            warte = None              # nicht wiederholen, sonst droht eine Kontosperre
+        except netznoe.Fehler as e:
+            ABRUF["fehler"], warte = str(e), 3600
+        except Exception as e:
+            print("Netz NÖ:", type(e).__name__)
+            ABRUF["fehler"], warte = "Der Abruf hat nicht geklappt.", 3600
+        ABRUF.update(laeuft=False, rest=0)
+        RECHNEN.set()
+        if warte is None:
+            return
+        HOLEN.wait(warte)
+        HOLEN.clear()
+
+
 # ------------------------------------------------------------ Webseite
 def vergleich(werte, spalte, vor):
     """Passt die Datei zu diesem Haus? Tagessummen mit der eigenen Messung vergleichen."""
@@ -585,7 +664,7 @@ class Seite(BaseHTTPRequestHandler):
             with open(WWW, "rb") as f:
                 return self.antwort(200, f.read(), "text/html; charset=utf-8")
         if pfad == "/api/daten":
-            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "live": LIVE, "jetzt": time.time(), **ERG,
+            return self.antwort(200, {"haus": HAUS["name"], "kennung": OPT["haus"], "abruf": ABRUF, "tarif": rechnen.tarif(PREISE or rechnen.PREIS_VORGABE, time.time()), "live": LIVE, "jetzt": time.time(), **ERG,
                                       "opt": {k: OPT[k] for k in STANDARD}, "preise": PREISE or rechnen.PREIS_VORGABE, "preise_eigen": bool(PREISE), "richtwerte": rechnen.PREIS_VORGABE["monate"], "nachbar": NACHBAR["name"], "nachbar_live": bool(NSENS),
                                       "nachricht": {**NACHRICHT, "handys": HANDYS}, "mg": {**MG, "plan": rechnen.auto_plan(MG["stand"], PREISE or rechnen.PREIS_VORGABE, ERG["prognose"], schichtplan(), ANTEILE, time.time())},
                                       "schichten": schichtplan(35, 440), "rhythmus": RHYTHMUS, "hat_schicht": HAUS["schicht"], "hat_akku": bool(HAUS["akku"]),
@@ -617,6 +696,11 @@ class Seite(BaseHTTPRequestHandler):
                                [(t, v, g.get(t)) for t, v in w.items()])
             RECHNEN.set()
             return self.antwort(200, {"tage": round(len(w) / 96), "kwh": round(sum(w.values())), "eeg": round(sum(g.values())), "warnung": vergleich(w, art, vor)})
+        if u.path == "/api/abruf":
+            if not ABRUF["an"] or ABRUF["laeuft"] or "Passwort" in ABRUF["fehler"] or time.time() - (ABRUF["t"] or 0) < 300:
+                return self.antwort(400, {"fehler": "Gerade erst abgerufen. Bitte in ein paar Minuten noch einmal." if ABRUF["an"] and not ABRUF["fehler"] else ABRUF["fehler"] or "Der Abruf ist nicht eingerichtet."})
+            HOLEN.set()
+            return self.antwort(200, {"ok": True})
         if u.path == "/api/dach":
             try:
                 d = rechnen.dach_pruefen(json.loads(roh.decode()))
@@ -684,4 +768,6 @@ if __name__ == "__main__":
     if HAUS["akku"]:
         threading.Thread(target=auto_schleife, daemon=True).start()
     threading.Thread(target=rechenwerk, daemon=True).start()
+    if ABRUF["an"]:
+        threading.Thread(target=netznoe_schleife, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("EB_PORT", 8099))), Seite).serve_forever()
