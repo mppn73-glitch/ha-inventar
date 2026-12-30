@@ -16,7 +16,7 @@ _LOCK = threading.Lock()
 K = {"dir": "/data", "links": {}}
 
 SETTINGS_OK = ("ffName", "ffAddr", "bgImage", "lat", "lon", "ortName", "waldbrandVO", "tvSeiten", "tvSek")
-SHEET_DROP = ("sigs", "cmdSigs", "manualName", "manualType", "manualData", "photo")
+SHEET_DROP = ("sigs", "cmdSigs", "manualName", "manualType", "manualData", "photo", "fotos", "paperPhoto", "sigInfo")
 
 
 def init(data_dir):

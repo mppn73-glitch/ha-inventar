@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.9.2
+- Bis zu 6 Gerätefotos pro Blatt, zum Durchblättern, mit wählbarem Hauptbild
+- Behoben: Foto vom Papierblatt und Vermerke zu Unterschriften werden nicht mehr an geteilte Kiosk-Links übertragen
+
 ## 1.9.1
 - Eigenes Feld „Papierblatt“: Das Foto vom ausgelesenen Original liegt jetzt dort, „Gerätefoto“ bleibt frei für das echte Gerät
 - Bei schon angelegten Blättern verschiebt „Foto oben ist das Papierblatt“ das Bild mit einem Tipp

@@ -2909,8 +2909,8 @@ function renderCategoryPanel(panel){
       '<div class="row"><button id="add-sheet" class="btn-blue" type="button">+ Neues Blatt</button>'+(canEdit(cat)?'<button id="del-sheet" class="btn-red" type="button">🗑 Blatt löschen</button>':'')+
       '<button id="prev-sheet" class="btn-green" type="button">👁 Vorschau / Drucken</button><button id="prev-all" class="btn-ghost" type="button">Alle Blätter</button><button id="prev-blank" class="btn-ghost" type="button">Leerblatt</button><button id="qr-sheet" class="btn-ghost" type="button">🏷 QR</button><button id="photo-sheet" class="btn-blue" type="button">📷 Neues Blatt mit Gerätefoto</button>'+(SRV.ai?'<button id="ki-sheet" class="btn-blue" type="button">🤖 Gerät oder Papierblatt per Foto</button>':'')+'</div>'+
     '</div>'+
-    '<div class="manual-bar"><div class="row" style="gap:12px;"><strong>📷 Gerätefoto:</strong> '+(sheet.photo?'<img id="ph-view" src="'+sheet.photo+'" alt="Gerätefoto" style="height:64px;max-width:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer">':'<span style="color:var(--muted);font-size:13px;">Noch kein Foto</span>')+'</div><div class="row">'+
-      '<button type="button" id="ph-pick" class="btn-blue">'+(sheet.photo?'Foto ändern':'+ Foto aufnehmen / wählen')+'</button>'+(sheet.photo?'<button type="button" id="ph-rm" class="btn-ghost">✕</button>':'')+'</div></div>'+
+    '<div class="manual-bar"><div class="row" style="gap:10px;flex-wrap:wrap"><strong>📷 Gerätefotos:</strong> '+(fotoListe(sheet).map(function(f,n){ return '<img data-ph="'+f.id+'" src="'+f.b+'" alt="Gerätefoto '+(n+1)+'" title="Antippen zum Vergrößern" style="height:64px;max-width:110px;object-fit:cover;border-radius:8px;border:'+(f.id?'1px solid var(--border)':'2px solid #60a5fa')+';cursor:pointer">'; }).join('')||'<span style="color:var(--muted);font-size:13px;">Noch kein Foto</span>')+'</div><div class="row">'+
+      (fotoListe(sheet).length<FOTO_MAX?'<button type="button" id="ph-pick" class="btn-blue">'+(sheet.photo?'+ Weiteres Foto':'+ Foto aufnehmen / wählen')+'</button>':'<span style="color:var(--muted);font-size:13px;">'+FOTO_MAX+' von '+FOTO_MAX+' Fotos</span>')+'</div></div>'+
     '<div class="manual-bar"><div class="row" style="gap:12px;"><strong>📄 Papierblatt:</strong> '+(sheet.paperPhoto?'<img id="pp-view" src="'+sheet.paperPhoto+'" alt="Foto vom Papierblatt" style="height:64px;max-width:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer">':'<span style="color:var(--muted);font-size:13px;">Noch kein Foto vom Original</span>')+'</div><div class="row">'+
       (sheet.photo&&!sheet.paperPhoto?'<button type="button" id="pp-move" class="btn-blue">↑ Foto oben ist das Papierblatt</button>':'')+
       '<button type="button" id="pp-pick" class="btn-ghost">'+(sheet.paperPhoto?'Foto ändern':'+ Foto aufnehmen / wählen')+'</button>'+(sheet.paperPhoto?'<button type="button" id="pp-rm" class="btn-ghost">✕</button>':'')+'</div></div>'+
@@ -2993,16 +2993,33 @@ function renderCategoryPanel(panel){
   $('photo-sheet').onclick=function(){ sync(); saveState(); photoNewSheet(cat, sheet); };
   if($('ki-sheet')) $('ki-sheet').onclick=function(){ sync(); saveState(); kiNewSheet(cat); };
   $('qr-sheet').onclick=function(){ var code=(sheet.meta.inv||sheet.meta.ser||('Blatt '+sheet.sheetNo)); openModal(code, spec.title, labelCard(code, spec.title, sheet.meta.lager||'', qrPayload('S',sheet.id)), ffName()); };
-  $('ph-pick').onclick=function(){ sync(); pickImage(function(u){ sheet.photo=u; saveState('Gerätefoto gespeichert'); renderCategoryPanel(panel); }); };
+  if($('ph-pick')) $('ph-pick').onclick=function(){ sync(); var id=sheet.id; pickImage(function(u){ var x=(state.sheets[cat]||[]).find(function(y){ return y.id===id; }); if(!x) return; if(x.photo&&fotoListe(x).length>=FOTO_MAX) return toast('Mehr als '+FOTO_MAX+' Fotos gehen nicht', true);
+    if(!x.photo){ x.photo=u; saveState('Gerätefoto gespeichert'); renderCategoryPanel(panel); return; }
+    klein(u,function(k){ if(!x.fotos) x.fotos={}; x.fotos[uid('f_')]=k; saveState('Gerätefoto '+fotoListe(x).length+' gespeichert'); renderCategoryPanel(panel); },1100,0.72); }); };
   $('pp-pick').onclick=function(){ sync(); var id=sheet.id; pickImage(function(u){ var x=(state.sheets[cat]||[]).find(function(y){ return y.id===id; }); if(!x) return; x.paperPhoto=u; saveState('Foto vom Papierblatt gespeichert'); renderCategoryPanel(panel); }); };
-  if($('pp-move')) $('pp-move').onclick=function(){ sync(); sheet.paperPhoto=sheet.photo; sheet.photo=''; saveState('Verschoben – jetzt kannst du oben ein Gerätefoto aufnehmen'); renderCategoryPanel(panel); };
+  if($('pp-move')) $('pp-move').onclick=function(){ sync(); sheet.paperPhoto=sheet.photo; sheet.photo=''; fotoVor(sheet); saveState('Verschoben – jetzt kannst du oben ein Gerätefoto aufnehmen'); renderCategoryPanel(panel); };
   if($('pp-rm')) $('pp-rm').onclick=function(){ if(!confirm('Foto vom Papierblatt entfernen?')) return; sheet.paperPhoto=''; saveState('Foto entfernt'); renderCategoryPanel(panel); };
   if($('pp-view')) $('pp-view').onclick=function(){ openModal('PAPIERBLATT', (spec.freeTitle?(m.devTitle||cat):spec.title)+' – Blatt '+sheet.sheetNo, '<img class="photo-view" src="'+sheet.paperPhoto+'">', 'Foto vom Original'); };
-  if($('ph-rm')) $('ph-rm').onclick=function(){ if(!confirm('Gerätefoto entfernen?')) return; sheet.photo=''; saveState('Foto entfernt'); renderCategoryPanel(panel); };
-  if($('ph-view')) $('ph-view').onclick=function(){ openModal('GERÄTEFOTO', (spec.freeTitle?(m.devTitle||cat):spec.title)+' – Blatt '+sheet.sheetNo, '<img class="photo-view" src="'+sheet.photo+'">', [m.herst,m.lager,sheetIdent(sheet)].filter(Boolean).join(' · ')); };
+  panel.querySelectorAll('[data-ph]').forEach(function(b){ b.onclick=function(){ sync(); fotoZeigen(cat,sheet.id,b.dataset.ph); }; });
   var om=$('btn-open-manual'); if(om) om.onclick=function(){ openManual(sheet, spec.title+' – Blatt '+sheet.sheetNo); };
   var rm=$('btn-rm-manual'); if(rm) rm.onclick=function(){ if(!confirm('Bedienungsanleitung entfernen?')) return; sheet.manualData=''; sheet.manualName=''; sheet.manualType=''; saveState('Anleitung entfernt'); renderCategoryPanel(panel); };
   $('btn-pick-manual').onclick=function(){ sync(); pendingManual=sheet; $('manual-file-input').click(); };
+}
+/* ---- Gerätefotos: sheet.photo ist das Hauptbild, weitere liegen in sheet.fotos { Kennung: Bild } ---- */
+var FOTO_MAX=6;
+function fotoListe(s){ return (s.photo?[{id:'',b:s.photo}]:[]).concat(Object.keys(s.fotos||{}).sort().map(function(k){ return {id:k,b:s.fotos[k]}; })); }
+function fotoVor(s){ var k=Object.keys(s.fotos||{}).sort()[0]; if(!s.photo&&k){ s.photo=s.fotos[k]; delete s.fotos[k]; } }
+function fotoZeigen(cat,sid,fid){
+  var s=(state.sheets[cat]||[]).find(function(x){ return x.id===sid; }); if(!s) return;
+  var l=fotoListe(s), n=l.findIndex(function(f){ return f.id===fid; }); if(n<0) return; var f=l[n], ed=canEdit(cat);
+  openModal('GERÄTEFOTO','Blatt '+s.sheetNo+(sheetIdent(s)?' · '+sheetIdent(s):''),'<img class="photo-view" src="'+f.b+'"><div class="row" style="justify-content:center;gap:10px">'+
+    (l.length>1?'<button type="button" class="btn-blue" id="fz-l" aria-label="Voriges Foto">◀</button><strong>'+(n+1)+' von '+l.length+'</strong><button type="button" class="btn-blue" id="fz-r" aria-label="Nächstes Foto">▶</button>':'')+
+    (ed&&f.id?'<button type="button" class="btn-green" id="fz-h">★ Als Hauptbild</button>':'')+(ed?'<button type="button" class="btn-red" id="fz-x">🗑 Foto löschen</button>':'')+'</div>',!f.id&&l.length>1?'★ Hauptbild – außen am Blatt zu sehen':'');
+  var zu=function(d){ return function(){ fotoZeigen(cat,sid,l[(n+d+l.length)%l.length].id); }; };
+  if($('fz-l')){ $('fz-l').onclick=zu(-1); $('fz-r').onclick=zu(1); }
+  var jetzt=function(){ return (state.sheets[cat]||[]).find(function(x){ return x.id===sid; }); };
+  if($('fz-h')) $('fz-h').onclick=function(){ var x=jetzt(); if(!x||!x.fotos||!x.fotos[fid]) return closeModal(); var a=x.photo; x.photo=x.fotos[fid]; if(a) x.fotos[fid]=a; else delete x.fotos[fid]; saveState('Hauptbild geändert'); renderApp(); fotoZeigen(cat,sid,''); };
+  if($('fz-x')) $('fz-x').onclick=function(){ if(!confirm('Dieses Foto wirklich löschen?')) return; var x=jetzt(); if(x){ if(fid) delete (x.fotos||{})[fid]; else { x.photo=''; fotoVor(x); } saveState('Foto gelöscht'); } closeModal(); renderApp(); };
 }
 /* ---- Blatt löschen: eigene Rückfrage, bei eingetragenen Prüfungen zusätzlich ein Haken ---- */
 function hasRuns(s){ return ['dates','findings','names','sigs','cmdSigs'].some(function(k){ return (s[k]||[]).some(Boolean); }) || Object.keys(s.vals||{}).some(function(k){ return (s.vals[k]||[]).some(Boolean); }); }
@@ -3012,7 +3029,7 @@ function deleteDialog(cat,id){
   if(!canDelete(cat,s)) return openModal('TERMIN','Löschen nicht erlaubt','<p>Auf diesem Blatt sind schon Prüfungen eingetragen. Das darfst du mit deinem Benutzer nicht löschen.</p><p>Der Administrator kann es erlauben: <strong>Verwaltung → Benutzer → Bearbeiten → „Darf geprüfte Blätter löschen“</strong>.</p>','');
   var geprueft=hasRuns(s), n=s.dates.filter(Boolean).length, w=[];
   if(geprueft) w.push(n===1?'1 Prüfung':n?n+' Prüfungen':'eingetragene Prüfpunkte');
-  if(s.photo) w.push('das Gerätefoto'); if(s.paperPhoto) w.push('das Foto vom Papierblatt'); if(s.manualData) w.push('die Bedienungsanleitung');
+  if(s.photo) w.push(fotoListe(s).length>1?fotoListe(s).length+' Gerätefotos':'das Gerätefoto'); if(s.paperPhoto) w.push('das Foto vom Papierblatt'); if(s.manualData) w.push('die Bedienungsanleitung');
   openModal('TERMIN','Blatt '+s.sheetNo+' wirklich löschen?',
     '<p style="font-size:17px;margin:6px 0"><strong>'+esc(cat)+' · Blatt '+esc(s.sheetNo)+'</strong>'+(sheetIdent(s)?'<br>'+esc(sheetIdent(s)):'')+'</p>'+
     '<p style="color:#b91c1c;font-weight:700">'+(w.length?'Gelöscht '+(w.length>1||n>1?'werden':'wird')+' auch: '+esc(w.join(', '))+'.<br>':'')+'Das kann man in der App nicht rückgängig machen.</p>'+
@@ -3377,7 +3394,7 @@ function userForm(id){
 
 /* ---- Nur-ansehen-Sperre für eine Ansicht ---- */
 function lockPanel(panel, msg, allow){
-  var ok=(allow||[]).concat(['[data-sid]','[data-run]','#prev-sheet','#prev-all','#prev-blank','#qr-sheet','#ph-view','#pp-view','#btn-open-manual','.m-flag','.back-link','[data-go-cat]','[data-day]','#sig-liste','#sig-next','#cal-prev','#cal-next','#cal-today']).join(',');
+  var ok=(allow||[]).concat(['[data-sid]','[data-run]','#prev-sheet','#prev-all','#prev-blank','#qr-sheet','#btn-open-manual','.m-flag','.back-link','[data-go-cat]','[data-day]','#sig-liste','#sig-next','#cal-prev','#cal-next','#cal-today']).join(',');
   panel.querySelectorAll('input,select,textarea,button').forEach(function(el){ if(el.matches(ok)||el.closest('.lock-ok')) return; el.disabled=true; el.classList.add('ro'); });
   panel.querySelectorAll('canvas').forEach(function(c){ c.style.pointerEvents='none'; c.style.opacity=.6; });
   var b=document.createElement('div'); b.className='ro-banner'; b.textContent='👁 '+(msg||'Nur ansehen – du darfst hier nichts ändern.');
@@ -3965,7 +3982,7 @@ function kiNewSheet(preCat){
   nimm.gross=2400; pickImage(nimm);   /* Handschrift braucht ein größeres Bild */
 }
 /* ---- Papierblatt samt allen Prüfungen auslesen ---- */
-function klein(u,done){ var im=new Image(); im.onload=function(){ var sc=Math.min(1,1400/im.width), c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height); done(c.toDataURL('image/jpeg',0.8)); }; im.onerror=function(){ done(u); }; im.src=u; }
+function klein(u,done,breit,q){ breit=breit||1400; var im=new Image(); im.onload=function(){ var sc=Math.min(1,breit/Math.max(im.width,im.height)), c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height); done(c.toDataURL('image/jpeg',q||0.8)); }; im.onerror=function(){ done(u); }; im.src=u; }
 function prueferNamen(){ var o={}; Object.keys(state.users||{}).forEach(function(k){ o[state.users[k].name]=1; }); allSheets().forEach(function(x){ x.sheet.names.forEach(function(n){ n=String(n||'').trim(); if(n) o[n]=1; }); }); return Object.keys(o).slice(0,30); }
 function blattLesen(u,cat){
   var spec=getSpec(cat);
