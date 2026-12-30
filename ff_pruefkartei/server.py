@@ -25,7 +25,7 @@ import online
 import schank
 import wastl
 
-VERSION = "1.7.4"
+VERSION = "1.8.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -322,7 +322,8 @@ def ha_ai_task(mime, raw, prompt):
             pass
 
 
-def gemini_recognize(image_data_url, categories):
+def ki_fragen(image_data_url, prompt):
+    """Schickt Foto und Auftrag an die KI (Gemini-Schlüssel oder Home Assistant) und liefert die JSON-Antwort."""
     key = OPT["gemini_api_key"]
     if not key and not ki_entity():
         raise RuntimeError("Keine KI verfügbar: in Home Assistant eine KI (AI Task, z. B. Google Gemini) einrichten oder einen Gemini-Schlüssel in den Einstellungen eintragen.")
@@ -330,25 +331,8 @@ def gemini_recognize(image_data_url, categories):
     if not m:
         raise RuntimeError("Kein gültiges Foto übermittelt.")
     mime, b64 = m.group(1), m.group(2)
-    raw = base64.b64decode(b64)
-    prompt = (
-        "Du hilfst einer österreichischen Freiwilligen Feuerwehr bei der Geräteprüfung. "
-        "Auf dem Foto ist ein Feuerwehrgerät oder sein Typenschild. "
-        "1) Wähle aus dieser Liste das passende Prüfkarteiblatt (genau so geschrieben, wie es in der Liste steht), "
-        "oder lass das Feld leer, wenn keines passt:\n- " + "\n- ".join(categories) + "\n"
-        "2) Lies vom Typenschild oder Etikett nur ab, was wirklich lesbar ist: Hersteller, Bezeichnung/Typ, "
-        "Seriennummer, Herstellungsjahr bzw. Herstellungsdatum, Ablauf-/Ausscheidedatum, Inventarnummer. "
-        "Nichts erfinden oder schätzen – nicht Lesbares bleibt ein leerer Text. "
-        "Antworte nur mit JSON: {\"kategorie\":\"\",\"hersteller\":\"\",\"bezeichnung\":\"\",\"seriennummer\":\"\","
-        "\"herstellungsjahr\":\"\",\"ausscheiden\":\"\",\"inventarnummer\":\"\",\"sicherheit\":\"hoch|mittel|niedrig\",\"hinweis\":\"\"}"
-    )
     if not key:
-        out = ha_ai_task(mime, raw, prompt)
-        if out.get("kategorie") not in categories:
-            out["kategorie"] = ""
-        return {k: str(out.get(k) or "") for k in
-                ("kategorie", "hersteller", "bezeichnung", "seriennummer", "herstellungsjahr", "ausscheiden",
-                 "inventarnummer", "sicherheit", "hinweis")}
+        return ha_ai_task(mime, base64.b64decode(b64), prompt)
     body = {
         "contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime, "data": b64}}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
@@ -360,7 +344,7 @@ def gemini_recognize(image_data_url, categories):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=120) as r:
             res = json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:300]
@@ -372,12 +356,91 @@ def gemini_recognize(image_data_url, categories):
         text = re.sub(r"^```(json)?|```$", "", text.strip()).strip()
         out = json.loads(text)
     except Exception:
+        out = None
+    if not isinstance(out, dict):
         raise RuntimeError("Antwort der KI konnte nicht gelesen werden.")
+    return out
+
+
+def gemini_recognize(image_data_url, categories):
+    prompt = (
+        "Du hilfst einer österreichischen Freiwilligen Feuerwehr bei der Geräteprüfung. "
+        "Auf dem Foto ist ein Feuerwehrgerät, sein Typenschild oder ein ausgefülltes Prüfkarteiblatt aus Papier (Formular des ÖBFV). "
+        "1) Wähle aus dieser Liste das passende Prüfkarteiblatt (genau so geschrieben, wie es in der Liste steht), "
+        "oder lass das Feld leer, wenn keines passt:\n- " + "\n- ".join(categories) + "\n"
+        "2) Lies vom Typenschild, Etikett oder Papierblatt nur ab, was wirklich lesbar ist: Hersteller, Bezeichnung/Typ, "
+        "Seriennummer, Herstellungsjahr bzw. Herstellungsdatum, Ablauf-/Ausscheidedatum, Inventarnummer. "
+        "Nichts erfinden oder schätzen – nicht Lesbares bleibt ein leerer Text. "
+        "3) papierblatt ist \"ja\", wenn das Foto ein Prüfkarteiblatt aus Papier zeigt, sonst \"nein\". "
+        "Antworte nur mit JSON: {\"papierblatt\":\"ja|nein\",\"kategorie\":\"\",\"hersteller\":\"\",\"bezeichnung\":\"\",\"seriennummer\":\"\","
+        "\"herstellungsjahr\":\"\",\"ausscheiden\":\"\",\"inventarnummer\":\"\",\"sicherheit\":\"hoch|mittel|niedrig\",\"hinweis\":\"\"}"
+    )
+    out = ki_fragen(image_data_url, prompt)
     if out.get("kategorie") not in categories:
         out["kategorie"] = ""
     return {k: str(out.get(k) or "") for k in
-            ("kategorie", "hersteller", "bezeichnung", "seriennummer", "herstellungsjahr", "ausscheiden",
+            ("papierblatt", "kategorie", "hersteller", "bezeichnung", "seriennummer", "herstellungsjahr", "ausscheiden",
              "inventarnummer", "sicherheit", "hinweis")}
+
+
+BLATT_KOPF = ("blatt_nr", "bezeichnung", "hersteller", "lieferant", "lagerungsort", "herstellungsjahr", "lfd_nr",
+              "inventarnummer", "seriennummer", "ausscheiden", "jahr")
+SPALTEN = 7
+
+
+def _kurz(v, n=200):
+    return "" if v is None or isinstance(v, (dict, list)) else str(v).strip()[:n]
+
+
+def blatt_lesen(image_data_url, kategorie, punkte, felder, namen):
+    """Liest ein ausgefülltes Prüfkarteiblatt aus Papier samt allen Prüfungen aus."""
+    punkte = [_kurz(p) for p in punkte or []][:60]
+    felder = [_kurz(p) for p in felder or []][:12]
+    namen = [_kurz(n, 40) for n in namen or [] if _kurz(n, 40)][:30]
+    prompt = (
+        "Auf dem Foto ist ein von Hand ausgefülltes Prüfkarteiblatt einer österreichischen Feuerwehr (Art: " + _kurz(kategorie) + "). "
+        "Schreib genau ab, was dort steht. Nichts erfinden, nichts ergänzen: Leere Felder bleiben ein leerer Text. "
+        "Durchgestrichenes zählt nicht. Ist etwas schwer lesbar, gib deine beste Lesung an und beschreibe es kurz in \"unsicher\".\n"
+        "KOPF: blatt_nr, bezeichnung (Gerätebezeichnung neben dem Wort Prüfkarteiblatt), hersteller, lieferant, lagerungsort, "
+        "herstellungsjahr, lfd_nr, inventarnummer, seriennummer, ausscheiden (längstens auszuscheiden), jahr.\n"
+        "PRÜFUNGEN: Die Tabelle hat bis zu 7 Spalten von links nach rechts. Gib jede Spalte an, in der etwas steht, mit ihrer Position (spalte 1 bis 7). "
+        "datum als TT.MM.JJJJ (zweistellige Jahre ergänzen; steht nur Monat und Jahr da, dann MM/JJJJ), befund wie geschrieben, "
+        "pruefer ist der Name in der Zeile Name Geräteprüfer. "
+        "unterschrift_pruefer und unterschrift_kommandant sind \"ja\", wenn dort unterschrieben ist, sonst \"nein\".\n"
+        "punkte: für jede Zeile dieser Liste der Eintrag in der Spalte, Schlüssel ist die Nummer:\n"
+        + "\n".join(f"{i}: {p or '(Leerzeile, handschriftlich ergänzt)'}" for i, p in enumerate(punkte, 1)) + "\n"
+        "Erlaubte Einträge: \"ok\" bei Haken oder i.O., \"mangel\" bei n.i.O., Kreuz als Mangel oder beschriebenem Mangel, \"entfaellt\" bei einem Strich, "
+        "\"\" wenn das Feld leer ist, sonst der geschriebene Text (z. B. ein Datum). Verfolge jede Zeile genau waagrecht, das Blatt kann schräg fotografiert sein.\n"
+        + ("felder: diese Zeilen haben je Spalte einen eigenen Text, Schlüssel ist die Nummer:\n"
+           + "\n".join(f"{i}: {p}" for i, p in enumerate(felder, 1)) + "\n" if felder else "")
+        + ("Diese Namen kommen bei der Feuerwehr vor. Nimm einen davon nur, wenn er zur Handschrift passt: " + ", ".join(namen) + "\n" if namen else "")
+        + "Antworte nur mit JSON: {" + ",".join(f'"{k}":""' for k in BLATT_KOPF)
+        + ',"pruefungen":[{"spalte":1,"datum":"","befund":"","pruefer":"","unterschrift_pruefer":"ja|nein","unterschrift_kommandant":"ja|nein",'
+        + '"punkte":{"1":"ok"},"felder":{}}],"unsicher":[""]}'
+    )
+    out = ki_fragen(image_data_url, prompt)
+    res = {k: _kurz(out.get(k)) for k in BLATT_KOPF}
+    laeufe = {}
+    for n, p in enumerate(out.get("pruefungen") if isinstance(out.get("pruefungen"), list) else [], 1):
+        if not isinstance(p, dict):
+            continue
+        try:
+            sp = int(p.get("spalte") or n)
+        except (TypeError, ValueError):
+            sp = n
+        if not 1 <= sp <= SPALTEN or sp in laeufe:
+            continue
+        pk = p.get("punkte") if isinstance(p.get("punkte"), dict) else {}
+        fe = p.get("felder") if isinstance(p.get("felder"), dict) else {}
+        laeufe[sp] = {
+            "spalte": sp, "datum": _kurz(p.get("datum"), 20), "befund": _kurz(p.get("befund")), "pruefer": _kurz(p.get("pruefer"), 60),
+            "unterschrift_pruefer": _kurz(p.get("unterschrift_pruefer"), 5), "unterschrift_kommandant": _kurz(p.get("unterschrift_kommandant"), 5),
+            "punkte": [_kurz(pk.get(str(i))) for i in range(1, len(punkte) + 1)],
+            "felder": [_kurz(fe.get(str(i))) for i in range(1, len(felder) + 1)]}
+    res["pruefungen"] = [laeufe[k] for k in sorted(laeufe)]
+    u = out.get("unsicher")
+    res["unsicher"] = [_kurz(x) for x in (u if isinstance(u, list) else [u]) if _kurz(x)][:12]
+    return res
 
 
 # ---------------------------------------------------------------- HTTP
@@ -577,12 +640,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": str(e)})
         if path == "/api/qr":
             return self._send(200, qr_lesen(body.get("bild") or ""))
-        if path == "/api/erkennen":
+        if path in ("/api/erkennen", "/api/blattlesen"):
             with LOCK:
                 uid, user = auth.user_for(DB["state"], token)
             if not user or user.get("rolle") == "lesen":
                 return self._send(403, {"error": "Keine Berechtigung", "login": not user})
             try:
+                if path == "/api/blattlesen":
+                    res = blatt_lesen(body.get("image"), body.get("kategorie"), body.get("punkte"), body.get("felder"), body.get("namen"))
+                    return self._send(200, {"ok": True, "result": res})
                 res = gemini_recognize(body.get("image"), [str(c) for c in body.get("categories") or []])
                 return self._send(200, {"ok": True, "result": res})
             except Exception as e:

@@ -236,6 +236,13 @@ body.tv .topbar{display:none!important}
 .tv-foot b{color:#e2e8f0}
 .qr-box select{color:#0f172a;background:#fff;border-color:#cbd5e1}
 .ki-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;text-align:left;margin-top:10px}
+.bl-hin{background:#fef3c7;color:#78350f;border-radius:10px;padding:10px 12px;margin:10px 0;text-align:left;font-size:14px;line-height:1.5}
+.bl-scroll{overflow-x:auto;margin-top:12px;border:1px solid #cbd5e1;border-radius:10px}
+.bl-tab{border-collapse:collapse;width:100%;font-size:13px}.bl-tab th,.bl-tab td{border-bottom:1px solid #e2e8f0;padding:4px 6px;text-align:center}
+.bl-tab tbody th{text-align:left;font-weight:600;min-width:130px;max-width:230px;position:sticky;left:0;background:#fff}.bl-tab .bl-sec th{background:#e2e8f0}
+.bl-tab input{width:100%;min-width:104px;box-sizing:border-box;padding:8px 6px;font-size:14px}
+.bl-tab button{width:100%;min-width:64px;min-height:40px;padding:4px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:14px}
+.bl-tab button.ok{background:#dcfce7;color:#166534;font-weight:800}.bl-tab button.m{background:#fee2e2;color:#991b1b;font-weight:800}.bl-tab button.t{background:#e0f2fe;color:#075985}
 .ki-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#334155;font-weight:600}
 #measure-root{position:absolute;left:-10000px;top:0;visibility:hidden}
 
@@ -1923,10 +1930,12 @@ function hasCmdSig(spec){ return spec.foot.indexOf('Unterschrift Feuerwehrkomman
 
 /* ---------- Zustand ---------- */
 function emptyRuns(){ return Array(RUNS).fill(''); }
+/* kleinste freie Blattnummer: beginnt bei 1 und füllt Lücken */
+function freeNo(list){ var u={}, n=1; list.forEach(function(s){ u[parseInt(s.sheetNo,10)]=1; }); while(u[n]) n++; return String(n); }
+function byNo(list){ return list.slice().sort(function(a,b){ var x=parseInt(a.sheetNo,10), y=parseInt(b.sheetNo,10); return ((isNaN(x)?1e9:x)-(isNaN(y)?1e9:y))||String(a.sheetNo).localeCompare(String(b.sheetNo)); }); }
 function makeSheet(cat){
   var list = (state.sheets[cat]||[]);
-  var maxNo = list.reduce(function(m,s){ var n=parseInt(s.sheetNo,10); return isNaN(n)?m:Math.max(m,n); },0);
-  return { id:uid('s_'), sheetNo:String(maxNo+1), meta:{}, special:'', locked:false,
+  return { id:uid('s_'), sheetNo:freeNo(list), meta:{}, special:'', locked:false,
     dates:emptyRuns(), findings:emptyRuns(), names:emptyRuns(), sigs:emptyRuns(), cmdSigs:emptyRuns(),
     vals:{}, col:{}, activeRun:0, manualName:'', manualType:'', manualData:'' };
 }
@@ -2438,7 +2447,7 @@ function readImageFile(file,maxW,quality,done){
 }
 var pendingImg=null;
 $('qr-file-input').onchange=function(e){ var f=e.target.files&&e.target.files[0]; if(f) qrFromFile(f); };
-$('img-file-input').onchange=function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=''; var cb=pendingImg; pendingImg=null; if(f&&cb) readImageFile(f,1400,0.8,cb); };
+$('img-file-input').onchange=function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=''; var cb=pendingImg; pendingImg=null; if(f&&cb) readImageFile(f,cb.gross||1400,cb.gross?0.86:0.8,cb); };
 
 /* ---------- QR ---------- */
 function qrSvg(text){
@@ -2654,7 +2663,7 @@ function renderApp(){
   updateCounts();
 }
 function go(view, cat, sheetId){
-  if(view==='category' && cat){ state.activeCategory=cat; if(sheetId) state.activeSheet[cat]=sheetId; }
+  if(view==='category' && cat){ state.activeCategory=cat; if(sheetId) state.activeSheet[cat]=sheetId; else delete state.activeSheet[cat]; }
   state.activeView=view; saveState(); renderApp(); window.scrollTo(0,0);
 }
 function visibleCats(){ return state.categories.filter(function(c){ return state.hidden.indexOf(c)<0; }); }
@@ -2846,7 +2855,7 @@ function renderCategoryPanel(panel){
   var spec=getSpec(cat);
   var sheets=state.sheets[cat]||(state.sheets[cat]=[]);
   if(!sheets.length) sheets.push(makeSheet(cat));
-  var sheet=sheets.find(function(s){return s.id===state.activeSheet[cat];})||sheets[0]; state.activeSheet[cat]=sheet.id;
+  var sheet=sheets.find(function(s){return s.id===state.activeSheet[cat];})||byNo(sheets)[0]; state.activeSheet[cat]=sheet.id;
   var rA=Math.max(0,Math.min(RUNS-1,Number(sheet.activeRun)||0));
   var m=sheet.meta, keys=itemKeys(spec), st=sheetStatus(cat,sheet);
 
@@ -2895,15 +2904,15 @@ function renderCategoryPanel(panel){
   panel.innerHTML=
     '<div class="row" style="justify-content:space-between;margin-bottom:10px;">'+
       '<div><small style="color:var(--muted);">'+sheets.length+' Blatt/Blätter · <span class="badge '+st.cls+'">'+esc(st.code)+'</span></small><h2 style="margin:4px 0;">'+esc(spec.freeTitle?(cat+(m.devTitle?' – '+m.devTitle:'')):spec.title)+'</h2>'+(spec.layout==='2008'?'<small style="color:var(--muted)">Ausgabe '+esc(spec.center||'ÖBFV 2008')+'</small>':'')+'</div>'+
-      '<div class="row"><button id="add-sheet" class="btn-blue" type="button">+ Neues Blatt</button>'+(isCmd()?'<button id="del-sheet" class="btn-ghost" type="button">Blatt löschen</button>':'')+
-      '<button id="prev-sheet" class="btn-green" type="button">👁 Vorschau / Drucken</button><button id="prev-all" class="btn-ghost" type="button">Alle Blätter</button><button id="prev-blank" class="btn-ghost" type="button">Leerblatt</button><button id="qr-sheet" class="btn-ghost" type="button">🏷 QR</button><button id="photo-sheet" class="btn-blue" type="button">📷 Neues Blatt mit Foto</button>'+(SRV.ai?'<button id="ki-sheet" class="btn-blue" type="button">🤖 Gerät per Foto erkennen</button>':'')+'</div>'+
+      '<div class="row"><button id="add-sheet" class="btn-blue" type="button">+ Neues Blatt</button>'+(canEdit(cat)?'<button id="del-sheet" class="btn-red" type="button">🗑 Blatt löschen</button>':'')+
+      '<button id="prev-sheet" class="btn-green" type="button">👁 Vorschau / Drucken</button><button id="prev-all" class="btn-ghost" type="button">Alle Blätter</button><button id="prev-blank" class="btn-ghost" type="button">Leerblatt</button><button id="qr-sheet" class="btn-ghost" type="button">🏷 QR</button><button id="photo-sheet" class="btn-blue" type="button">📷 Neues Blatt mit Foto</button>'+(SRV.ai?'<button id="ki-sheet" class="btn-blue" type="button">🤖 Gerät oder Papierblatt per Foto</button>':'')+'</div>'+
     '</div>'+
     '<div class="manual-bar"><div class="row" style="gap:12px;"><strong>📷 Gerätefoto:</strong> '+(sheet.photo?'<img id="ph-view" src="'+sheet.photo+'" alt="Gerätefoto" style="height:64px;max-width:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer">':'<span style="color:var(--muted);font-size:13px;">Noch kein Foto</span>')+'</div><div class="row">'+
       '<button type="button" id="ph-pick" class="btn-blue">'+(sheet.photo?'Foto ändern':'+ Foto aufnehmen / wählen')+'</button>'+(sheet.photo?'<button type="button" id="ph-rm" class="btn-ghost">✕</button>':'')+'</div></div>'+
     '<div class="manual-bar"><div><strong>📖 Bedienungsanleitung:</strong> '+(sheet.manualData?'<span class="badge">'+esc(sheet.manualName||'Hinterlegt')+'</span>':'<span style="color:var(--muted);font-size:13px;">Noch keine hinterlegt</span>')+'</div><div class="row">'+
       (sheet.manualData?'<button type="button" id="btn-open-manual" class="btn-blue">Öffnen</button><button type="button" id="btn-rm-manual" class="btn-ghost">✕</button>':'')+
       '<button type="button" id="btn-pick-manual" class="btn-ghost">'+(sheet.manualData?'Ersetzen':'+ PDF / Foto laden')+'</button></div></div>'+
-    '<div class="sheet-list" style="margin-bottom:14px;">'+sheets.map(function(s){ var ss=sheetStatus(cat,s); return '<button type="button" class="sheet-item '+(s.id===sheet.id?'active':'')+'" data-sid="'+s.id+'">'+(s.photo?'<img src="'+s.photo+'" alt="" style="float:right;width:40px;height:40px;object-fit:cover;border-radius:6px;margin-left:6px">':'')+'<strong>Blatt '+esc(s.sheetNo)+'</strong> <span class="badge '+ss.cls+'" style="font-size:10px;">'+esc(ss.code)+'</span><br><small style="color:var(--muted);">'+esc(sheetIdent(s)||s.meta.lager||'–')+'</small></button>'; }).join('')+'</div>'+
+    '<div class="sheet-list" style="margin-bottom:14px;">'+byNo(sheets).map(function(s){ var ss=sheetStatus(cat,s); return '<button type="button" class="sheet-item '+(s.id===sheet.id?'active':'')+'" data-sid="'+s.id+'">'+(s.photo?'<img src="'+s.photo+'" alt="" style="float:right;width:40px;height:40px;object-fit:cover;border-radius:6px;margin-left:6px">':'')+'<strong>Blatt '+esc(s.sheetNo)+'</strong> <span class="badge '+ss.cls+'" style="font-size:10px;">'+esc(ss.code)+'</span><br><small style="color:var(--muted);">'+esc(sheetIdent(s)||s.meta.lager||'–')+'</small></button>'; }).join('')+'</div>'+
     '<div class="edit-grid">'+metaHtml+'</div>'+
     (spec.hint||isAkkuSpec(spec,cat)?'<div class="akku-hint" style="margin:-4px 0 10px;font-size:12px;color:#fcd34d;">'+(isAkkuSpec(spec,cat)&&akkuInfo(m.akku)?'🔋 ':'')+esc(isAkkuSpec(spec,cat)?akkuHint(spec,m)||'':spec.hint)+'</div>':'')+
     '<div class="run-tabs">'+Array.from({length:RUNS},function(_,k){ return '<button type="button" class="run-tab '+(k===rA?'active':'')+'" data-run="'+k+'">Prüfung '+(k+1)+(sheet.dates[k]?' ('+esc(fmtDate2(sheet.dates[k]))+')':'')+'</button>'; }).join('')+'</div>'+
@@ -2963,12 +2972,9 @@ function renderCategoryPanel(panel){
   if($('sig2-canvas')){ var pad2=bindSigCanvas($('sig2-canvas'), sheet.cmdSigs[rA], function(d){ sheet.cmdSigs[rA]=d; saveState(); }); $('sig2-clear').onclick=function(){ pad2.clear(); sheet.cmdSigs[rA]=''; saveState('Unterschrift gelöscht'); }; }
 
   $('add-sheet').onclick=function(){ sync(); var s=makeSheet(cat); if(spec.freeTitle){ s.meta.devTitle=m.devTitle||''; s.meta.lager=m.lager||''; s.meta.herst=m.herst||''; } sheets.push(s); state.activeSheet[cat]=s.id; saveState('Blatt '+s.sheetNo+' angelegt'); renderCategoryPanel(panel); renderSidebarCats(); };
-  if($('del-sheet')) $('del-sheet').onclick=function(){
-    if(!confirm('Blatt '+sheet.sheetNo+' mit allen Prüfungen endgültig löschen?')) return;
-    sheets.splice(sheets.indexOf(sheet),1); if(!sheets.length) sheets.push(makeSheet(cat)); state.activeSheet[cat]=sheets[0].id;
-    saveState('Blatt gelöscht'); renderCategoryPanel(panel); renderSidebarCats(); };
+  if($('del-sheet')) $('del-sheet').onclick=function(){ sync(); saveState(); deleteDialog(cat, sheet.id); };
   $('prev-sheet').onclick=function(){ sync(); saveState(); showPreview(spec.title+' – Blatt '+sheet.sheetNo, paginateSheet(cat,sheet)); };
-  $('prev-all').onclick=function(){ sync(); saveState(); var pg=[]; sheets.forEach(function(s){ pg=pg.concat(paginateSheet(cat,s)); }); showPreview(spec.title+' – alle Blätter', pg); };
+  $('prev-all').onclick=function(){ sync(); saveState(); var pg=[]; byNo(sheets).forEach(function(s){ pg=pg.concat(paginateSheet(cat,s)); }); showPreview(spec.title+' – alle Blätter', pg); };
   $('prev-blank').onclick=function(){ var b=makeSheet(cat); b.sheetNo=''; showPreview(spec.title+' – Leerblatt', paginateSheet(cat,b)); };
   $('photo-sheet').onclick=function(){ sync(); saveState(); photoNewSheet(cat, sheet); };
   if($('ki-sheet')) $('ki-sheet').onclick=function(){ sync(); saveState(); kiNewSheet(cat); };
@@ -2979,6 +2985,28 @@ function renderCategoryPanel(panel){
   var om=$('btn-open-manual'); if(om) om.onclick=function(){ openManual(sheet, spec.title+' – Blatt '+sheet.sheetNo); };
   var rm=$('btn-rm-manual'); if(rm) rm.onclick=function(){ if(!confirm('Bedienungsanleitung entfernen?')) return; sheet.manualData=''; sheet.manualName=''; sheet.manualType=''; saveState('Anleitung entfernt'); renderCategoryPanel(panel); };
   $('btn-pick-manual').onclick=function(){ sync(); pendingManual=sheet; $('manual-file-input').click(); };
+}
+/* ---- Blatt löschen: eigene Rückfrage, bei eingetragenen Prüfungen zusätzlich ein Haken ---- */
+function hasRuns(s){ return ['dates','findings','names','sigs','cmdSigs'].some(function(k){ return (s[k]||[]).some(Boolean); }) || Object.keys(s.vals||{}).some(function(k){ return (s.vals[k]||[]).some(Boolean); }); }
+function canDelete(cat,s){ return canEdit(cat) && (isCmd() || CUR.loeschen===true || !hasRuns(s)); }
+function deleteDialog(cat,id){
+  var find=function(){ return (state.sheets[cat]||[]).find(function(x){ return x.id===id; }); }, s=find(); if(!s) return;
+  if(!canDelete(cat,s)) return openModal('TERMIN','Löschen nicht erlaubt','<p>Auf diesem Blatt sind schon Prüfungen eingetragen. Das darfst du mit deinem Benutzer nicht löschen.</p><p>Der Administrator kann es erlauben: <strong>Verwaltung → Benutzer → Bearbeiten → „Darf geprüfte Blätter löschen“</strong>.</p>','');
+  var geprueft=hasRuns(s), n=s.dates.filter(Boolean).length, w=[];
+  if(geprueft) w.push(n===1?'1 Prüfung':n?n+' Prüfungen':'eingetragene Prüfpunkte');
+  if(s.photo) w.push('das Foto'); if(s.manualData) w.push('die Bedienungsanleitung');
+  openModal('TERMIN','Blatt '+s.sheetNo+' wirklich löschen?',
+    '<p style="font-size:17px;margin:6px 0"><strong>'+esc(cat)+' · Blatt '+esc(s.sheetNo)+'</strong>'+(sheetIdent(s)?'<br>'+esc(sheetIdent(s)):'')+'</p>'+
+    '<p style="color:#b91c1c;font-weight:700">'+(w.length?'Gelöscht '+(w.length>1||n>1?'werden':'wird')+' auch: '+esc(w.join(', '))+'.<br>':'')+'Das kann man in der App nicht rückgängig machen.</p>'+
+    (geprueft?'<label style="display:inline-flex;gap:10px;align-items:center;font-size:16px;margin:6px 0 10px;cursor:pointer"><input id="dl-ernst" type="checkbox" style="width:24px;height:24px"> Ja, ich meine es ernst</label>':'')+
+    '<div class="row" style="justify-content:center;gap:12px;margin-top:8px"><button type="button" class="btn-blue" id="dl-nein">Nein, behalten</button><button type="button" class="btn-red" id="dl-ja"'+(geprueft?' disabled style="opacity:.4"':'')+'>🗑 Ja, Blatt löschen</button></div>','');
+  $('qr-id').textContent='BLATT LÖSCHEN';
+  if($('dl-ernst')) $('dl-ernst').onchange=function(){ $('dl-ja').disabled=!this.checked; $('dl-ja').style.opacity=this.checked?1:.4; };
+  $('dl-nein').onclick=closeModal;
+  $('dl-ja').onclick=function(){
+    var x=find(); closeModal(); if(!x) return;
+    var l=state.sheets[cat]; l.splice(l.indexOf(x),1); if(!l.length) l.push(makeSheet(cat)); delete state.activeSheet[cat];
+    saveState('Blatt '+x.sheetNo+' gelöscht'); renderApp(); };
 }
 var pendingManual=null;
 $('manual-file-input').onchange=function(e){
@@ -3039,10 +3067,10 @@ function camShot(){
   var c=document.createElement('canvas'); c.width=vid.videoWidth; c.height=vid.videoHeight; c.getContext('2d').drawImage(vid,0,0);
   var bl=b.querySelector('.blitz'); bl.style.opacity=.8; setTimeout(function(){ bl.style.opacity=0; },120);
   var cb=CAM.cb, qr=CAM.qr;
-  c.toBlob(function(blob){ camStop(); var f=new File([blob],'kamera_'+Date.now()+'.jpg',{type:'image/jpeg'}); if(qr) qrFromFile(f); else readImageFile(f,1400,0.8,cb); },'image/jpeg',0.9);
+  c.toBlob(function(blob){ camStop(); var f=new File([blob],'kamera_'+Date.now()+'.jpg',{type:'image/jpeg'}); if(qr) qrFromFile(f); else readImageFile(f,cb.gross||1400,cb.gross?0.86:0.8,cb); },'image/jpeg',0.92);
 }
 /* Foto aufnehmen: eingebaute Kamera mit https, sonst Kamera-App / Galerie */
-function pickImage(cb){ if(camOk()) camStart(false,'GERÄT / RECHNUNG IN DEN RAHMEN · AUSLÖSEN',cb); else { pendingImg=cb; $('img-file-input').click(); } }
+function pickImage(cb){ if(camOk()) camStart(false,cb.gross?'GERÄT ODER GANZES PAPIERBLATT · AUSLÖSEN':'GERÄT / RECHNUNG IN DEN RAHMEN · AUSLÖSEN',cb); else { pendingImg=cb; $('img-file-input').click(); } }
 
 /* ---- QR-Code lesen ---- */
 function scanQR(){
@@ -3245,7 +3273,7 @@ function renderBenutzer(panel){
   panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">👥 Benutzer &amp; Berechtigungen</h3><button type="button" class="btn-green" id="bn-add">+ Person anlegen</button></div>'+
     '<p style="color:var(--muted);font-size:13px">Jede Person meldet sich mit ihrem Namen und eigener PIN an. Ihr Name kommt automatisch bei „Name Geräteprüfer“ hinein.</p>'+
     '<table class="inv-table"><thead><tr><th>Name</th><th>Rolle</th><th>Darf bearbeiten</th><th></th></tr></thead><tbody>'+ids.map(function(id){ var u=state.users[id];
-      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='admin'||u.rolle==='kdt'||u.schank?'Ausschank, ':'')+(u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+'</td>'+
+      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='admin'||u.rolle==='kdt'||u.schank?'Ausschank, ':'')+(u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+(u.rolle==='pruefer'&&u.loeschen?', darf löschen':'')+'</td>'+
         '<td><div class="row" style="gap:6px"><button type="button" class="btn-blue" data-bn-ed="'+esc(id)+'" style="padding:5px 10px">Bearbeiten</button><button type="button" class="btn-ghost" data-bn-pin="'+esc(id)+'" style="padding:5px 10px">PIN</button></div></td></tr>'; }).join('')+'</tbody></table>'+
     '<div style="margin-top:14px">'+Object.keys(ROLLEN).map(function(r){ return '<div style="font-size:13px;margin:3px 0"><strong>'+esc(ROLLEN[r])+':</strong> <span style="color:var(--muted)">'+esc(ROLLEN_TXT[r])+'</span></div>'; }).join('')+'</div>';
   $('bn-add').onclick=function(){ userForm(null); };
@@ -3261,6 +3289,7 @@ function userForm(id){
     '<label>Rolle<select id="uf-rolle">'+Object.keys(ROLLEN).map(function(r){ return '<option value="'+r+'"'+(r===u.rolle?' selected':'')+'>'+esc(ROLLEN[r])+'</option>'; }).join('')+'</select></label>'+
     '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-aktiv" type="checkbox" style="width:auto"'+(u.aktiv!==false?' checked':'')+'> Zugang aktiv</label>'+
     '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-schank" type="checkbox" style="width:auto"'+(u.schank?' checked':'')+'> Darf im Ausschank buchen und kassieren</label>'+
+    '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-loeschen" type="checkbox" style="width:auto"'+(u.loeschen?' checked':'')+'> Darf geprüfte Blätter löschen</label>'+
     (id?'':'<label>PIN (3–8 Ziffern)<input id="uf-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>PIN wiederholen<input id="uf-pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>')+'</div>'+
     '<div id="uf-katbox" style="margin-top:12px;text-align:left"><strong>Welche Prüfkarteiblätter darf diese Person bearbeiten?</strong><br>'+
       '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="uf-k" value="alle" style="width:auto"'+(!u.kats.length?' checked':'')+'> Alle</label>'+
@@ -3276,7 +3305,7 @@ function userForm(id){
     var kats=[]; if(rolle==='pruefer' && document.querySelector('input[name="uf-k"][value="ausw"]').checked){ $('uf-kats').querySelectorAll('input:checked').forEach(function(c){ kats.push(cats[+c.value]); }); if(!kats.length) return toast('Bitte mindestens ein Prüfkarteiblatt anhaken oder „Alle“ wählen', true); }
     var nid=id, pin='';
     if(!id){ pin=$('uf-pin').value.trim(); if(!/^\d{3,8}$/.test(pin)) return toast('PIN: 3 bis 8 Ziffern', true); if(pin!==$('uf-pin2').value.trim()) return toast('Die beiden PINs sind verschieden', true); nid=uid('u_'); }
-    var nu=Object.assign({}, state.users[nid]||{}, {name:name,rolle:rolle,kats:kats,aktiv:aktiv,schank:$('uf-schank').checked});
+    var nu=Object.assign({}, state.users[nid]||{}, {name:name,rolle:rolle,kats:kats,aktiv:aktiv,schank:$('uf-schank').checked,loeschen:$('uf-loeschen').checked});
     if(!id && !SRV.on) nu.pinHash=pinHash(nid,pin);
     state.users[nid]=nu; if(nid===CUR_ID) CUR=nu;
     saveState(id?'Person gespeichert':'Person angelegt');
@@ -3338,7 +3367,7 @@ function renderBlaetter(panel){
       '<span class="bl-badges">'+(st.def?'<span class="badge badge-err">'+st.def+' Mangel</span>':'')+(st.over?'<span class="badge badge-err">'+st.over+' überfällig</span>':'')+(st.soon?'<span class="badge badge-warn">'+st.soon+' bald fällig</span>':'')+(st.n&&!st.def&&!st.over&&!st.soon?'<span class="badge">alles in Ordnung</span>':'')+'</span></span></button>'; }
   var used=cats.filter(function(c){ return catStats(c).n; }), rest=cats.filter(function(c){ return !catStats(c).n; });
   panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">📋 Prüfkarteiblätter</h2><div class="row" style="gap:8px;flex:1;justify-content:flex-end;flex-wrap:nowrap"><input id="bl-q" type="search" placeholder="Suchen, z. B. Gurt, Leiter, Lampe …" value="'+esc(q)+'" style="max-width:360px;flex:1"><button type="button" class="btn-blue" id="bl-scan" title="QR-Etikett scannen">📷</button></div></div>'+
-    (SRV.ai&&canWrite()?'<div class="row" style="margin-bottom:12px"><button type="button" class="btn-blue" id="bl-ki">🤖 Gerät per Foto erkennen und Blatt anlegen</button></div>':'')+
+    (SRV.ai&&canWrite()?'<div class="row" style="margin-bottom:12px"><button type="button" class="btn-blue" id="bl-ki">🤖 Gerät oder Papierblatt per Foto und Blatt anlegen</button></div>':'')+
     '<h3 class="bl-h">In Verwendung <span style="color:var(--muted);font-weight:400">('+used.length+')</span></h3>'+(used.length?'<div class="bl-grid">'+used.map(tile).join('')+'</div>':'<p style="color:var(--muted)">'+(q?'Nichts gefunden.':'Noch keine Blätter angelegt.')+'</p>')+
     (rest.length?'<details class="bl-more"'+(q?' open':'')+'><summary>Weitere ÖBFV-Vorlagen ('+rest.length+') – zum Anlegen eines neuen Blatts antippen</summary><div class="bl-grid small">'+rest.map(tile).join('')+'</div></details>':'');
   var qi=$('bl-q'); qi.oninput=function(){ state.blFilter=qi.value; var pos=qi.selectionStart; renderBlaetter(panel); var n=$('bl-q'); n.focus(); try{ n.setSelectionRange(pos,pos); }catch(_){} };
@@ -3379,7 +3408,7 @@ function renderDesktop(panel){
     (state.einsatz&&state.einsatz.aktiv?'<div class="ro-banner" style="background:rgba(220,38,38,.2);border-color:#dc2626;cursor:pointer" id="st-ein">🚨 EINSATZ LÄUFT: '+esc(state.einsatz.stichwort)+' – antippen</div>':'')+
     '<div class="st-row"><div class="st-search"><h3>🔍 Schnellsuche</h3><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="st-q" type="search" placeholder="Inventarnummer, Ser. Nr., Gerät …" style="flex:1"><button type="button" class="btn-green" id="st-go">Suchen</button></div>'+
       '<button type="button" class="btn-blue" id="st-scan" style="margin-top:10px;width:100%;font-size:16px;padding:12px">📷 QR-Etikett scannen</button>'+
-      (SRV.ai&&canWrite()?'<button type="button" class="btn-blue" id="tile-ki" style="margin-top:10px;width:100%">🤖 Gerät per Foto erkennen</button>':'')+'</div>'+
+      (SRV.ai&&canWrite()?'<button type="button" class="btn-blue" id="tile-ki" style="margin-top:10px;width:100%">🤖 Gerät oder Papierblatt per Foto</button>':'')+'</div>'+
     '<div class="st-recent"><h3>🕘 Zuletzt geprüft</h3>'+(recent.length?recent.slice(0,6).map(function(r){ var x=r.x; return '<button type="button" class="st-rec" data-go-cat="'+esc(x.cat)+'" data-go-sid="'+x.sheet.id+'"><span>'+tvIcon(x.cat)+'</span><span><strong>'+esc(getSpec(x.cat).freeTitle&&x.sheet.meta.devTitle?x.sheet.meta.devTitle:x.cat.replace(/\s*\(.*\)\s*$/,''))+'</strong><small>Blatt '+esc(x.sheet.sheetNo)+' · '+esc(fmtDObj(r.d))+(r.n?' · '+esc(r.n):'')+'</small></span><span class="badge '+sheetStatus(x.cat,x.sheet).cls+'">'+esc(sheetStatus(x.cat,x.sheet).code)+'</span></button>'; }).join(''):'<p style="color:var(--muted)">Noch keine Prüfungen eingetragen.</p>')+'</div></div>';
   applyBackground();
   panel.querySelectorAll('[data-view]').forEach(function(b){ b.onclick=function(){ go(b.dataset.view); }; });
@@ -3864,14 +3893,102 @@ function photoNewSheet(cat, cur){
   pickImage(function(u){ var m=cur?cur.meta:{}; newSheetFrom(cat, u, { herst:m.herst, lager:m.lager, devTitle:getSpec(cat).freeTitle?m.devTitle:'' }); });
 }
 function kiNewSheet(preCat){
-  pickImage(function(u){
+  var nimm=function(u){
     openModal('KI-ERKENNUNG','Foto wird ausgewertet …','<img class="photo-view" src="'+u+'" style="max-height:38vh"><p>Einen Moment, die KI liest das Foto …</p>','');
-    api('erkennen',{ image:u, categories:visibleCats() },90000).then(function(r){
+    api('erkennen',{ image:u, categories:visibleCats() },130000).then(function(r){
       if(!r.ok){ $('qr-body').innerHTML='<p style="color:#b91c1c;font-weight:700">'+esc(r.error||'Fehler')+'</p><p>Du kannst das Blatt trotzdem mit dem Foto anlegen.</p>'+kiForm(u,{kategorie:preCat||''}); bindKi(u); return; }
+      if(/^ja/i.test(r.result.papierblatt||'')){ blattLesen(u, r.result.kategorie||preCat||visibleCats()[0]); return; }
       $('qr-title').textContent='Erkannt – bitte prüfen';
       $('qr-body').innerHTML=kiForm(u,r.result); bindKi(u);
     }).catch(function(){ $('qr-body').innerHTML='<p style="color:#b91c1c;font-weight:700">Server nicht erreichbar.</p>'+kiForm(u,{kategorie:preCat||''}); bindKi(u); });
-  });
+  };
+  nimm.gross=2400; pickImage(nimm);   /* Handschrift braucht ein größeres Bild */
+}
+/* ---- Papierblatt samt allen Prüfungen auslesen ---- */
+function klein(u,done){ var im=new Image(); im.onload=function(){ var sc=Math.min(1,1400/im.width), c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc); c.getContext('2d').drawImage(im,0,0,c.width,c.height); done(c.toDataURL('image/jpeg',0.8)); }; im.onerror=function(){ done(u); }; im.src=u; }
+function prueferNamen(){ var o={}; Object.keys(state.users||{}).forEach(function(k){ o[state.users[k].name]=1; }); allSheets().forEach(function(x){ x.sheet.names.forEach(function(n){ n=String(n||'').trim(); if(n) o[n]=1; }); }); return Object.keys(o).slice(0,30); }
+function blattLesen(u,cat){
+  var spec=getSpec(cat);
+  openModal('KI-ERKENNUNG','Papierblatt wird ausgelesen …','<img class="photo-view" src="'+u+'" style="max-height:38vh"><p>Prüfungen, Häkchen und Namen werden gelesen. Das dauert etwas länger …</p>','');
+  var marke=$('qr-body').firstChild, da=function(){ return marke.isConnected; };
+  api('blattlesen',{ image:u, kategorie:cat+(spec.title&&spec.title!==cat?' – '+spec.title:''), punkte:itemKeys(spec).map(function(it){ return (it.sec?it.sec+': ':'')+(it.label||'(Leerzeile, handschriftlich ergänzt)'); }), felder:spec.colFields, namen:prueferNamen() },130000).then(function(r){
+    if(!da()) return;
+    if(!r.ok) return blattFehler(u,cat,r.error||'Fehler');
+    blattForm(u,cat,r.result);
+  }).catch(function(){ if(da()) blattFehler(u,cat,'Server nicht erreichbar oder die KI hat zu lange gebraucht.'); });
+}
+function blattFehler(u,cat,txt){
+  $('qr-title').textContent='Auslesen hat nicht geklappt';
+  $('qr-body').innerHTML='<p style="color:#b91c1c;font-weight:700">'+esc(txt)+'</p><div class="row" style="justify-content:center"><button type="button" class="btn-blue" id="bf-neu">Nochmals versuchen</button></div><p>Oder das Blatt nur mit dem Foto anlegen:</p>'+kiForm(u,{kategorie:cat});
+  bindKi(u); $('bf-neu').onclick=function(){ blattLesen(u,cat); };
+}
+function punktWert(v){
+  v=String(v||'').trim(); var t=v.toLowerCase().replace(/[\s.]/g,'');
+  if(!t) return ''; if(/^(ok|io|inordnung|ja|✓|✔|√)$/.test(t)) return 'OK'; if(/^(mangel|nio|nichtinordnung)$/.test(t)) return 'M'; if(/^(entfällt|entfaellt|na|-|–|—)$/.test(t)) return 'NA';
+  return 't:'+v;
+}
+var PW_TXT={ '':'', OK:'✓', M:'✗', NA:'–' };
+function blattForm(u,cat,r){
+  var spec=getSpec(cat), keys=itemKeys(spec), cats=visibleCats(), list=(state.sheets[cat]||[]).filter(function(x){ return sheetHasData(x)||x.photo; });
+  var std=spec.meta==='std'||spec.meta==='strom', F=[['no','Blatt Nr.',r.blatt_nr||freeNo(list)]];
+  F.push([spec.freeTitle?'devTitle':'bez','Bezeichnung / Typ',r.bezeichnung]);
+  if(spec.meta==='fl') F.push(['blattJahr','Jahr',r.jahr]);
+  if(std) F.push(['herst','Hersteller',r.hersteller],['lief','Lieferant',r.lieferant],['lager','Lagerungsort',r.lagerungsort],['jahr','Herstellungsjahr',r.herstellungsjahr],['lfd','Lfd. Nr.',r.lfd_nr],['inv','Inv. Nr.',r.inventarnummer]);
+  if(spec.meta==='std') F.push(['ser','Ser. Nr.',r.seriennummer]);
+  if(spec.meta==='hkschlauch') F.push(['hkHerst','Hersteller od. Lieferant',r.hersteller||r.lieferant]);
+  if(spec.retire) F.push(['retire','Längstens auszuscheiden bis',r.ausscheiden]);
+  var P=r.pruefungen||[], hatBefund=spec.foot.indexOf('Befund:')>=0;
+  var W=keys.map(function(_,i){ return P.map(function(p){ return punktWert(p.punkte[i]); }); }), T=W.map(function(z){ return z.map(function(v){ return v.indexOf('t:')===0?v:''; }); });
+  function zeile(l,f,cls){ return '<tr'+(cls?' class="'+cls+'"':'')+'><th>'+esc(l)+'</th>'+P.map(f).join('')+'</tr>'; }
+  function feld(k,i,v,ph){ return '<td><input data-bp="'+k+'" data-i="'+i+'" value="'+esc(v||'')+'"'+(ph?' placeholder="'+ph+'"':'')+'></td>'; }
+  var sec='', tab=!P.length?'<p style="font-weight:700;color:#b45309">Keine ausgefüllte Prüfung gefunden. Du kannst sie später im Blatt eintragen.</p>':
+    '<div class="bl-scroll"><table class="bl-tab"><thead><tr><th></th>'+P.map(function(p){ return '<th>Prüfung '+p.spalte+'</th>'; }).join('')+'</tr></thead><tbody>'+
+    zeile('Prüfdatum',function(p,i){ return feld('datum',i,isIso(toIso(p.datum))&&!/^\d{1,2}\s*\//.test(p.datum)?fmtDate2(toIso(p.datum)):p.datum,'TT.MM.JJJJ'); })+
+    spec.colFields.map(function(l,ci){ return zeile(l,function(p,i){ return feld('f'+ci,i,p.felder[ci]); }); }).join('')+
+    keys.map(function(it,k){ var h=it.sec!==sec&&it.sec?'<tr class="bl-sec"><th colspan="'+(P.length+1)+'">'+esc(it.sec)+'</th></tr>':''; sec=it.sec;
+      return h+zeile(it.label||'(Leerzeile)',function(_,i){ return '<td><button type="button" data-bw="'+k+','+i+'"></button></td>'; }); }).join('')+
+    (hatBefund?zeile('Befund',function(p,i){ return feld('befund',i,p.befund); }):'')+zeile('Name Geräteprüfer',function(p,i){ return feld('pruefer',i,p.pruefer); })+'</tbody></table></div>'+
+    '<div style="font-size:12px;color:#475569;margin-top:4px">Feld antippen zum Ändern: ✓ in Ordnung · ✗ Mangel · – entfällt · leer</div>';
+  var ohneP=P.filter(function(p){ return p.datum&&!/^ja/i.test(p.unterschrift_pruefer); }).map(function(p){ return p.spalte; }), ohneK=hasCmdSig(spec)?P.filter(function(p){ return p.datum&&!/^ja/i.test(p.unterschrift_kommandant); }).map(function(p){ return p.spalte; }):[];
+  var hin=(r.unsicher||[]).map(function(x){ return '⚠ '+x; });
+  if(ohneP.length) hin.push('✍ Am Papier fehlt die Unterschrift des Geräteprüfers bei Prüfung '+ohneP.join(', '));
+  if(ohneK.length) hin.push('✍ Am Papier fehlt die Unterschrift des Kommandanten bei Prüfung '+ohneK.join(', '));
+  $('qr-title').textContent='Papierblatt gelesen – bitte mit dem Foto vergleichen';
+  $('qr-body').innerHTML='<img class="photo-view" id="bl-foto" src="'+u+'" style="max-height:34vh;cursor:zoom-in" title="Antippen zum Vergrößern">'+
+    (hin.length?'<div class="bl-hin">'+hin.map(esc).join('<br>')+'</div>':'')+
+    '<div class="ki-grid"><label style="grid-column:1/-1">Prüfkarteiblatt<span class="row" style="gap:8px;flex-wrap:nowrap"><select id="bl-cat" style="flex:1;min-width:0">'+cats.map(function(c){ return '<option'+(c===cat?' selected':'')+'>'+esc(c)+'</option>'; }).join('')+'</select><button type="button" class="btn-blue hidden" id="bl-neu">Neu auslesen</button></span></label>'+
+    F.map(function(f){ return '<label>'+esc(f[1])+'<input data-bk="'+f[0]+'" value="'+esc(f[2]||'')+'"></label>'; }).join('')+'</div>'+
+    '<div id="bl-dop" class="bl-hin hidden"></div>'+tab+
+    '<div style="font-size:13px;color:#475569;margin-top:8px">Unterschriften werden nicht übernommen. Sie bleiben am Papier und sind auf dem Foto zu sehen, das beim Blatt gespeichert wird.</div>'+
+    '<div class="row" style="justify-content:center;margin-top:14px"><button type="button" id="bl-ok" class="btn-green">✓ Stimmt – Blatt anlegen</button></div>';
+  var B=$('qr-body');
+  function zeig(b){ var a=b.dataset.bw.split(','), v=W[+a[0]][+a[1]]; b.textContent=v.indexOf('t:')===0?v.slice(2):PW_TXT[v]; b.className=v==='OK'?'ok':v==='M'?'m':v?'t':''; b.setAttribute('aria-label',v==='OK'?'in Ordnung':v==='M'?'Mangel':v==='NA'?'entfällt':v?v.slice(2):'leer'); }
+  B.querySelectorAll('[data-bw]').forEach(function(b){ zeig(b); b.onclick=function(){ var a=b.dataset.bw.split(','), k=+a[0], i=+a[1], folge=['','OK','M','NA'].concat(T[k][i]?[T[k][i]]:[]); W[k][i]=folge[(folge.indexOf(W[k][i])+1)%folge.length]; zeig(b); }; });
+  $('bl-foto').onclick=function(){ var g=this.style.maxHeight==='none'; this.style.maxHeight=g?'34vh':'none'; };
+  $('bl-cat').onchange=function(){ $('bl-neu').classList.toggle('hidden',this.value===cat); $('bl-ok').disabled=this.value!==cat; };
+  $('bl-neu').onclick=function(){ blattLesen(u,$('bl-cat').value); };
+  function kopf(){ var o={}; B.querySelectorAll('[data-bk]').forEach(function(e){ o[e.dataset.bk]=e.value.trim(); }); return o; }
+  function doppelt(){ var k=kopf(), h=[]; list.forEach(function(s){
+      if(k.inv&&norm(s.meta.inv)===norm(k.inv)) h.push('Inv. Nr. '+k.inv+' gibt es schon auf Blatt '+s.sheetNo+'.');
+      if(String(s.sheetNo)===k.no) h.push('Blatt '+k.no+' gibt es schon'+(sheetIdent(s)?' ('+sheetIdent(s)+')':'')+'. Frei wäre Blatt '+freeNo(list)+'.'); });
+    $('bl-dop').classList.toggle('hidden',!h.length); $('bl-dop').innerHTML=h.map(function(x){ return '⚠ '+esc(x); }).join('<br>'); }
+  B.querySelectorAll('[data-bk]').forEach(function(e){ e.addEventListener('input',doppelt); }); doppelt();
+  $('bl-ok').onclick=function(){
+    var k=kopf(), no=k.no; delete k.no; this.disabled=true;
+    var ein=function(n){ return [].slice.call(B.querySelectorAll('[data-bp="'+n+'"]')).map(function(e){ return e.value.trim(); }); };
+    var dat=ein('datum'), bef=ein('befund'), nam=ein('pruefer'), sp=spec.colFields.map(function(_,ci){ return ein('f'+ci); });
+    if(k.retire) k.retire=/^\d{1,2}\.\s*\d{1,2}\./.test(k.retire)?toIso(k.retire)||k.retire:k.retire;
+    klein(u,function(foto){
+      closeModal();
+      var s=newSheetFrom(cat,foto,k); if(no) s.sheetNo=no;
+      P.forEach(function(p,i){ var q=p.spalte-1;
+        s.dates[q]=/^\d{1,2}\s*\//.test(dat[i])?dat[i]:(toIso(dat[i])||dat[i]); s.names[q]=nam[i]||''; if(hatBefund) s.findings[q]=bef[i]||'';
+        keys.forEach(function(it,z){ if(W[z][i]){ if(!s.vals[it.key]) s.vals[it.key]=emptyRuns(); s.vals[it.key][q]=W[z][i]; } });
+        sp.forEach(function(v,ci){ if(v[i]){ if(!s.col[ci]) s.col[ci]=emptyRuns(); s.col[ci][q]=v[i]; } }); });
+      if(P.length) s.activeRun=P[P.length-1].spalte-1;
+      saveState('Blatt '+s.sheetNo+' mit '+P.length+(P.length===1?' Prüfung':' Prüfungen')+' angelegt'); renderApp();
+    });
+  };
 }
 function kiForm(u,r){
   var cats=visibleCats(); var pre=r.kategorie||state.activeCategory||cats[0];
@@ -3888,17 +4005,19 @@ function kiForm(u,r){
       '<label>Inv. Nr.<input id="ki-inv" value="'+esc(r.inventarnummer||'')+'"></label>'+
       '<label>Längstens auszuscheiden bis<input id="ki-ret" value="'+esc(r.ausscheiden||'')+'" placeholder="z. B. 02.2037"></label>'+
       '<label>Lagerungsort<input id="ki-lager" value="'+esc(lastLager)+'"></label>'+
-    '</div><div class="row" style="justify-content:center;margin-top:14px"><button type="button" id="ki-ok" class="btn-green">✓ Blatt anlegen</button></div>';
+    '</div><div class="row" style="justify-content:center;margin-top:14px"><button type="button" id="ki-papier" class="btn-blue">📄 Ist ein Papierblatt – alles auslesen</button><button type="button" id="ki-ok" class="btn-green">✓ Blatt anlegen</button></div>';
 }
 function bindKi(u){
+  $('ki-papier').onclick=function(){ blattLesen(u,$('ki-cat').value); };
   $('ki-ok').onclick=function(){
     var cat=$('ki-cat').value, spec=getSpec(cat), g=function(id){ return ($(id).value||'').trim(); };
     var meta={ herst:g('ki-herst'), ser:spec.meta==='std'?g('ki-ser'):'', jahr:g('ki-jahr'), inv:g('ki-inv'), lager:g('ki-lager'), retire:spec.retire?g('ki-ret'):'' };
     if(spec.freeTitle) meta.devTitle=g('ki-bez');
-    var s=newSheetFrom(cat,u,meta);
+    klein(u,function(foto){
+    var s=newSheetFrom(cat,foto,meta);
     if(!spec.freeTitle && g('ki-bez')){ s.meta.bez=g('ki-bez'); saveState(); renderApp(); }
     if(spec.meta!=='std' && g('ki-ser')) toast('Hinweis: Dieses Blatt hat kein Feld „Ser. Nr.“');
-    closeModal();
+    closeModal(); });
   };
 }
 

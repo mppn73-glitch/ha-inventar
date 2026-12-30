@@ -8,6 +8,7 @@ PC und Fernseher öffnen sie im Browser und sehen alle **denselben Stand**.
 - **Zugangscode**: unbedingt setzen (z. B. 6 Ziffern). Jedes Gerät fragt einmal danach.
 - **KI-Erkennung**: nutzt die KI von Home Assistant (dein Google Gemini), wie die Inventar-App. Kein eigener Schlüssel nötig.
   Hinweis: Die Fotos werden dafür an Google geschickt.
+  Erkennt Geräte am Typenschild und liest ausgefüllte Prüfkarteiblätter aus Papier samt allen Prüfungen aus.
 - **Backups aufheben**: Anzahl Tage (Standard 30).
 
 Danach **Starten** und „In Seitenleiste anzeigen“ einschalten.

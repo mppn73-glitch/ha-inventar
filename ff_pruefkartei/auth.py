@@ -157,6 +157,15 @@ def default_pin(uid):
 PRUEFER_TOP = {"termine", "einsatz", "kontroll", "lastBackup", "seedVersion", "version"}
 
 
+def blatt_ungeprueft(s):
+    """True, wenn auf dem Blatt noch keine Prüfung eingetragen ist."""
+    if not isinstance(s, dict):
+        return True
+    if any(any(s.get(k) or []) for k in ("dates", "findings", "names", "sigs", "cmdSigs")):
+        return False
+    return not any(any(v or []) for v in (s.get("vals") or {}).values())
+
+
 def filter_patches(state, user, patches):
     """Lässt nur die Änderungen durch, die dieser Benutzer machen darf."""
     rolle = (user or {}).get("rolle")
@@ -179,8 +188,15 @@ def filter_patches(state, user, patches):
                 ok.append(p)
                 continue
             cat, sid, v = p.get("cat"), p.get("id"), p.get("v")
-            if v is None or (kats and cat not in kats):
+            if kats and cat not in kats:
                 rejected += 1
+                continue
+            if v is None:  # löschen: ungeprüfte Blätter immer, geprüfte nur mit eigener Erlaubnis
+                alle = [(c, s) for c, l in (state.get("sheets") or {}).items() for s in l if s.get("id") == sid]
+                if all((not kats or c in kats) and (user.get("loeschen") is True or blatt_ungeprueft(s)) for c, s in alle):
+                    ok.append(p)
+                else:
+                    rejected += 1
                 continue
             old = next((s for s in (state.get("sheets") or {}).get(cat, []) if s.get("id") == sid), None)
             v = dict(v)

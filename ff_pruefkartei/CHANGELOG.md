@@ -1,5 +1,12 @@
 # Änderungen
 
+## 1.8.0
+- Papierblatt per Foto: liest Kopf, Blatt Nr., Lfd. Nr., Inv. Nr. und alle Prüfungen mit Datum, Häkchen, Befund und Prüfer aus. Vor dem Anlegen wird alles zum Vergleichen angezeigt, Unsicheres ist markiert
+- Warnt, wenn Blatt Nr. oder Inv. Nr. schon vorhanden ist, und zeigt, wo am Papier eine Unterschrift fehlt
+- Neue Blätter bekommen die kleinste freie Nummer und beginnen bei 1. Blätter sind nach Nummer sortiert, beim Öffnen kommt das erste Blatt
+- Blätter löschen mit Sicherheitsabfrage, bei eingetragenen Prüfungen zusätzlich mit Haken „Ja, ich meine es ernst“
+- Gerätewarte dürfen ungeprüfte Blätter löschen. Für geprüfte Blätter braucht es die neue Erlaubnis beim Benutzer
+
 ## 1.7.4
 - Ausschank: eigenes Zahlenfeld im Kassier-Fenster, am Tablet geht ohne Tastatur
 
