@@ -150,7 +150,7 @@ addEventListener('beforeunload',e=>{if(speicherVoll&&warten.length)e.preventDefa
 /* ---------- Abfragen ---------- */
 let wahl=lies('ffschank_va',''),view='schank',sel='',zsel='',korb={},direkt=lies('ffschank_direkt',false),dkorb=lies('ffschank_dkorb',{}),selT=0,detail='',protokoll=false,undoFn=null,undoT=0;
 const zu=v=>!!D.ende[v]?.zu,vas=()=>Object.values(D.va).sort((a,b)=>b.datum.localeCompare(a.datum)||b.zeit.localeCompare(a.zeit));
-const V=()=>{if(D.va[wahl]&&!zu(wahl))return wahl;return vas().find(x=>!zu(x.v))?.v||''};
+const V=()=>{if(nurb){const z=vas().filter(x=>!zu(x.v)&&x.kassa==='zeit').sort((a,b)=>b.zeit.localeCompare(a.zeit))[0];if(z)return z.v}if(D.va[wahl]&&!zu(wahl))return wahl;return vas().find(x=>!zu(x.v))?.v||''};
 const artikel=()=>Object.values(D.art).filter(a=>a.aktiv).sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'de'));
 const leute=v=>Object.values(D.pers[v]||{}).filter(p=>!p.weg).sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}));
 const pname=(v,p)=>p?D.pers[v]?.[p]?.name??'Person':'Ohne Namen';

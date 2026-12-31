@@ -1,5 +1,8 @@
 # Änderungen
 
+## 2.0.1
+- „Nur bestellen“: Das Handy nimmt immer die zuletzt gestartete Kassa mit Zeit, auch wenn noch eine einfache Kassa offen ist
+
 ## 2.0.0
 - Neuer Name: Die App heißt jetzt „FF Neukirchen“. Daten, Benutzer und Adressen bleiben gleich
 - Ausschank: Beim Starten einer Veranstaltung wählbar zwischen „Einfache Kassa“ (wie bisher) und „Kassa mit Zeit“
