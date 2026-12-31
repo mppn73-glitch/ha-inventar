@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.0.0
+- Neuer Name: Die App heißt jetzt „FF Neukirchen“. Daten, Benutzer und Adressen bleiben gleich
+- Ausschank: Beim Starten einer Veranstaltung wählbar zwischen „Einfache Kassa“ (wie bisher) und „Kassa mit Zeit“
+- Kassa mit Zeit: Ausschankzeit läuft mit, für Feuerwehr, anderen Verein oder Privat. Stunden pro Jahr und Veranstalter in der Übersicht
+- Bestellen am Handy mit Tisch, Name und Notiz; Empfang an der Schank mit Ton, Wartezeit, „Fertig“ und „Zurückholen“
+- Neue Rolle „Nur bestellen“
+
 ## 1.9.2
 - Bis zu 6 Gerätefotos pro Blatt, zum Durchblättern, mit wählbarem Hauptbild
 - Behoben: Foto vom Papierblatt und Vermerke zu Unterschriften werden nicht mehr an geteilte Kiosk-Links übertragen

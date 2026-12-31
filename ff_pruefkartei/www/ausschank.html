@@ -42,16 +42,25 @@ main{flex:1;min-height:0;overflow-y:auto;background:radial-gradient(120% 90% at 
 @media(min-width:761px){dialog.kassa{width:min(900px,96vw)}dialog.kassa form{grid-template-columns:minmax(0,1fr) 264px;column-gap:24px}dialog.kassa form>:not(.ziffern){grid-column:1}.ziffern{grid-column:2;grid-row:1/span 8;align-self:center;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ziffern p{grid-column:1/-1;text-align:center;font-weight:500}.ziffern button{min-height:72px;padding:0;font-size:28px;font-weight:600}.ziffern button:active{background:var(--gold)}}.retour{align-items:center;min-height:66px;padding:10px 14px;border-radius:8px;background:#ece7da;color:var(--grau)}.retour.da{background:#1f6b3a;color:#fff}.retour.fehlt{background:var(--rot);color:#fff}
 .bilder{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}.bilder button{display:grid;justify-items:center;align-content:start;gap:2px;padding:6px 3px;background:#1b3252;border-color:#1b3252;color:#fff;font-size:14px;line-height:1.1;font-weight:400}.bilder svg{height:66px}.bilder [aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold)}dialog h3{font-size:16px;margin:2px 0 -6px}dialog.breit{width:min(760px,96vw)}
 dialog{border:0;border-radius:8px;background:var(--papier);color:var(--tinte);padding:22px;width:min(480px,94vw);max-height:94vh;overflow:auto;color-scheme:light}dialog::backdrop{background:rgba(4,10,20,.75)}dialog .mute{color:var(--grau)}dialog form{display:grid;gap:14px}dialog button,dialog input,dialog textarea{background:#fff;border-color:#b9b4a7}dialog .ok{background:var(--gold);border-color:var(--gold)}dialog .rot{background:var(--rot);border-color:var(--rot);color:#fff}label{display:grid;gap:4px}
-#undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:var(--papier);color:var(--tinte);border-radius:12px;padding:4px 4px 4px 16px;display:flex;align-items:center;gap:12px;max-width:min(400px,calc(100vw - 16px));box-shadow:0 6px 24px #000a;font-weight:500}#undo button{flex:none;background:var(--tief);color:#fff;border:0}.beleg #undo{position:static;transform:none;max-width:none;flex:none;justify-content:space-between;border-radius:0;box-shadow:none;background:#ece7da;padding:5px 12px 5px 20px;line-height:1.15}
+#undo{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:var(--papier);color:var(--tinte);border-radius:12px;padding:4px 4px 4px 16px;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(400px,calc(100vw - 16px));box-shadow:0 6px 24px #000a;font-weight:500}#undo button{flex:none;background:var(--tief);color:#fff;border:0}.beleg #undo{position:static;width:auto;transform:none;max-width:none;flex:none;justify-content:space-between;border-radius:0;box-shadow:none;background:#ece7da;padding:5px 12px 5px 20px;line-height:1.15}
 @media(max-width:760px){header{flex-wrap:wrap;height:auto;padding:6px 10px 0;gap:0 10px}.titel{flex:1}nav{order:3;flex-basis:100%;height:46px;margin:0}.arbeit{display:flex;flex-direction:column-reverse}.links{flex:1;padding:8px}.beleg{flex:none;max-height:42%}.beleg .kopf{padding:6px 14px}.beleg ul{padding:0 14px}.beleg .fuss{padding:6px 14px 8px}.gross{font-size:28px}.beleg .rot{min-height:48px}.art{grid-template-columns:56px minmax(0,1fr) 96px}.art select{grid-column:2}th,td{padding:8px}.werte div+div{border:0}}
 @media print{html,body,main{height:auto;overflow:visible;display:block;background:#fff;color:#000}.mute{color:#444}header,#undo,#warn,button{display:none!important}.rollen{overflow:visible}td,th{padding:4px 6px;font-size:12px}}
+#uhr{flex:none;min-height:42px;padding:6px 14px;border-radius:21px;background:none;font-size:15px;white-space:nowrap}#uhr.an{background:#1f6b3a;border-color:#1f6b3a;color:#fff}#uhr.aus{border-color:var(--gold);color:var(--gold)}
+nav .zz{display:inline-grid;place-items:center;min-width:25px;height:25px;padding:0 7px;border-radius:13px;background:var(--rot);color:#fff;font-weight:700;font-size:15px;margin-left:7px}nav .zz:empty{display:none}
+.tische{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}.tische button{min-height:88px;font-size:32px;font-weight:700;line-height:1;border-radius:14px;padding:6px}.tische small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-top:7px}.tische .off{border-color:var(--gold)}.tische .off small{color:#e8c777}.tische .lang{font-size:19px;overflow-wrap:anywhere}
+.tk{display:flex;align-items:center;gap:10px;width:100%;background:var(--gold);color:#1a1204;border-radius:12px;padding:6px 8px 6px 16px}.tk b{font-size:24px;flex:1;font-weight:600}.tk button{background:none;border-color:#7d5a18}.beleg .senden{background:var(--gold);border-color:var(--gold);color:#1a1204;font-weight:600;min-height:58px;font-size:20px}
+.wartet{list-style:none;margin:0;padding:0}.wartet li{padding:10px 0;border-bottom:1px solid #22344f;display:flex;gap:12px}.wartet li span:first-child{flex:1}
+.eing{display:flex;flex-direction:column;min-height:100%;padding:14px 16px;gap:14px}.bons{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;align-content:start;align-items:start}.bon{background:var(--papier);color:var(--tinte);border-radius:8px;overflow:hidden}.bon .k{padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;background:#e7e1d2}.bon.alt .k{background:var(--gold)}.bon .k b{font-size:28px;line-height:1.1;overflow-wrap:anywhere}.bon .k .m{font-size:19px;font-weight:600}.bon .k span:last-child{grid-column:1/-1;font-size:15px;color:#4a4636}
+.bon ul{list-style:none;margin:0;padding:4px 16px}.bon li{display:flex;align-items:center;gap:10px;min-height:60px;border-bottom:1px solid var(--linie);font-size:20px}.bon li b{font-size:26px;min-width:42px}.bon li svg{height:50px;margin-left:auto;flex:none;background:#1b3252;border-radius:8px;padding:3px 5px}.bon .not{padding:8px 16px;font-weight:600;color:var(--rot);font-size:18px;overflow-wrap:anywhere}.bon .b{padding:10px 16px 16px;display:flex;gap:8px}.bon .b button{min-height:60px;background:none;border-color:#b9b4a7;color:var(--tinte)}.bon .b .ok{flex:1;font-size:21px;background:var(--gold);border-color:var(--gold)}
+dialog fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}dialog legend{font-weight:600;padding:0 0 6px}.wahlk{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;border:1px solid #b9b4a7;border-radius:10px;padding:10px 14px;background:#fff}.wahlk input,.haken input{width:22px;min-height:22px;height:22px}.wahlk:has(:checked){border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.wahlk span{color:var(--grau);font-size:14.5px}.wahlk b{display:block;color:var(--tinte);font-weight:600;font-size:16.5px}.haken{grid-template-columns:auto 1fr;align-items:center;gap:10px}dialog select{background:#fff;border-color:#b9b4a7}
+#vdat{overflow:hidden;text-overflow:ellipsis}@media(max-width:760px){header{gap:0 8px}.arbeit.bestell{flex-direction:column}.bestell .beleg .kopf{display:none}.eing{padding:10px}#uhr{order:2;font-size:14px;padding:6px 10px}#netz{order:1;font-size:13px}}
 </style>
 <script src="waren.js"></script>
 </head>
 <body>
 <header><button id="zurueck" aria-label="Zurück zur Prüfkartei"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"/></svg></button><div class="titel"><div id="vname">Ausschank</div><div id="vdat"></div></div>
-<nav><button data-v="schank" aria-current="page">Ausschenken</button><button data-v="kassa">Kassieren</button><button data-v="liste">Veranstaltungen</button><button data-v="karte">Preise</button></nav>
-<span id="netz" role="status">Lädt …</span></header>
+<nav><button data-v="best" hidden>Bestellen</button><button data-v="eing" hidden>Bestellungen<span class="zz num" id="zz"></span></button><button data-v="schank" aria-current="page">Ausschenken</button><button data-v="kassa">Kassieren</button><button data-v="liste">Veranstaltungen</button><button data-v="karte">Preise</button></nav>
+<button id="uhr" data-tu="uhr" hidden></button><span id="netz" role="status">Lädt …</span></header>
 <div id="warn" role="alert" hidden></div>
 <main id="haupt"></main>
 <div id="undo" hidden><span id="utext" role="status"></span><button id="uknopf">Rückgängig</button></div>
@@ -72,10 +81,12 @@ const GR={kalt:'Kalte Getränke',heiss:'Heiße Getränke',alkohol:'Bier, Wein un
 /* ---------- Protokoll ----------
    Jede Buchung ist ein Eintrag. Der Stand wird daraus gerechnet, die Reihenfolge ist egal. */
 let D,alle,bis=0;
-const leer=()=>{D={va:{},ende:{},art:{},pers:{},offen:{},zahl:{},storno:{}};alle=new Map();bis=0};leer();
+const leer=()=>{D={va:{},ende:{},art:{},pers:{},offen:{},zahl:{},storno:{},best:{},bende:{},uhr:{},bw:{}};alle=new Map();bis=0};leer();
 const neuer=(o,k,e)=>{const a=o[k];if(!a||e.zeit>a.zeit||e.zeit===a.zeit&&e.id>a.id)o[k]=e};
 const topf=(v,p)=>(D.offen[v]??={})[p]??={};
 const wirkt=(e,s)=>{for(const q of e.pos){const r=q.n-q.eig-q.extra,p=topf(e.v,e.p),o=topf(e.v,'');if(q.eig)p[q.a]=(p[q.a]||0)+s*q.eig;if(r)o[q.a]=(o[q.a]||0)+s*r}};
+// Eine Bestellung zählt erst, wenn sie „fertig“ ist. Zurückholen nimmt sie wieder weg, egal in welcher Reihenfolge die Einträge kommen.
+const bwirk=i=>{const b=D.best[i];if(!b)return;const soll=D.bende[i]?.st==='fertig';if(soll===!!D.bw[i])return;D.bw[i]=soll;const t=topf(b.v,b.p);for(const q of b.pos)t[q.a]=(t[q.a]||0)+(soll?q.n:-q.n)};
 function nimm(e){
   const da=alle.get(e.id);if(da){if(e.nr&&!da.nr)Object.assign(da,{nr:e.nr,wer:e.wer,empfangen:e.empfangen});return false}
   alle.set(e.id,e);
@@ -84,12 +95,16 @@ function nimm(e){
   else if(e.typ==='strich'){const t=topf(e.v,e.p);t[e.a]=(t[e.a]||0)+e.n}
   else if(e.typ==='zahl'){D.zahl[e.id]=e;if(!D.storno[e.id])wirkt(e,-1)}
   else if(e.typ==='storno'&&!D.storno[e.ref]){D.storno[e.ref]=e;if(D.zahl[e.ref])wirkt(D.zahl[e.ref],1)}
+  else if(e.typ==='best'){D.best[e.id]=e;bwirk(e.id)}
+  else if(e.typ==='best_ende'){neuer(D.bende,e.ref,e);bwirk(e.ref)}
+  else if(e.typ==='uhr'||e.typ==='zeiten')(D.uhr[e.v]??=[]).push(e);
   return true;
 }
 /* ---------- Sichern und Abgleichen ---------- */
 const K={w:'ffschank_warten',b:'ffschank_buch',x:'ffschank_abgelehnt'};
-let warten=lies(K.w,[]),abgelehnt=lies(K.x,[]),netz=false,geladen=false,fehler='',speicherVoll=false,laeuft=false,nochmal=false,cacheT=0;
-{const c=lies(K.b,null);if(c){for(const e of c.buch)nimm(e);bis=c.nr;geladen=true}for(const e of warten)nimm(e)}
+let warten=lies(K.w,[]),abgelehnt=lies(K.x,[]),netz=false,geladen=false,nurb=false,fehler='',speicherVoll=false,laeuft=false,nochmal=false,cacheT=0;
+{const c=lies(K.b,null);if(c){for(const e of c.buch)nimm(e);bis=c.nr;nurb=!!c.nurb;geladen=true}for(const e of warten)nimm(e)}
+if(!geladen)nurb=location.hash==='#bestellen';
 const geraet=lies('ffschank_geraet','')||(()=>{const g=Math.random().toString(36).slice(2,8);merk('ffschank_geraet',g);return g})();
 let zaehler=0;const uid=()=>geraet+'-'+Date.now().toString(36)+'-'+(zaehler++).toString(36)+Math.random().toString(36).slice(2,5);
 function buche(...es){
@@ -98,9 +113,9 @@ function buche(...es){
   speicherVoll=!merk(K.w,warten);zeig();ab();return es[0].id;
 }
 function cache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{
-  const b=[...alle.values()].filter(e=>e.nr);if(merk(K.b,{nr:bis,buch:b}))return;
+  const b=[...alle.values()].filter(e=>e.nr);if(merk(K.b,{nr:bis,buch:b,nurb}))return;
   // Speicher knapp: nur Stammdaten und die laufende Veranstaltung behalten, der Rest liegt am Server
-  try{localStorage.removeItem(K.b)}catch{}merk(K.b,{nr:0,buch:b.filter(e=>e.typ==='art'||e.typ.startsWith('va')||e.v===V())});
+  try{localStorage.removeItem(K.b)}catch{}merk(K.b,{nr:0,nurb,buch:b.filter(e=>e.typ==='art'||e.typ.startsWith('va')||e.v===V())});
 },2500)}
 const wer=()=>{try{const s=parent.SRV;if(s)return{tok:s.tok||'',key:parent.srvKey()}}catch{}try{return{tok:localStorage.getItem('ff_tok')||'',key:localStorage.getItem('ff_key')||''}}catch{return{tok:'',key:''}}};
 async function ab(){
@@ -110,9 +125,12 @@ async function ab(){
     const r=await fetch('api/schank',{method:'POST',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json','X-FF-Key':w.key,'X-FF-Token':w.tok},body:JSON.stringify({seit:bis,neu:teil})});
     const d=await r.json();if(r.status===401||d.login)throw{anmelden:1};if(!d.ok)throw{text:d.error||'Fehler '+r.status};
     let anders=false;const zuvor=bis;
+    if(!!d.nurb!==nurb){ // Anderer Benutzer mit anderen Rechten: alles neu holen, Ungesendetes behalten
+      nurb=!!d.nurb;try{localStorage.removeItem(K.b)}catch{}
+      if(zuvor){leer();for(const e of warten)nimm(e);netz=true;nochmal=true;zeig();return}}
     if(d.alles&&zuvor>d.nr){ // Am Server wurde eine ältere Sicherung eingespielt: Fehlendes von hier nachreichen
       const am=new Set(d.buch.map(e=>e.id)),im=new Set(warten.map(e=>e.id));
-      for(const e of alle.values())if(!am.has(e.id)&&!im.has(e.id)){const{nr,wer,empfangen,...k}=e;warten.push(k)}
+      for(const e of alle.values())if(!am.has(e.id)&&!im.has(e.id)&&(!nurb||e.typ==='best')){const{nr,wer,empfangen,...k}=e;warten.push(k)}
     }
     for(const e of d.buch)anders=nimm(e)||anders;
     bis=d.nr;
@@ -121,12 +139,12 @@ async function ab(){
       if(nein.size)merk(K.x,abgelehnt);
       warten=warten.filter(e=>!weg.has(e.id)&&!nein.has(e.id));speicherVoll=!merk(K.w,warten)}
     const erst=!geladen;netz=true;geladen=true;fehler='';if(d.buch.length||teil.length)cache();
-    if(anders||erst||teil.length&&view==='liste')zeig();else kopf();
+    if(anders||erst||teil.length&&(view==='liste'||view==='best'))zeig();else kopf();
     if(warten.length)nochmal=true;
-  }catch(e){netz=false;fehler=e?.anmelden?'Bitte in der Prüfkartei neu anmelden. Deine Buchungen sind auf diesem Gerät gesichert.':e?.text||'';kopf()}
+  }catch(e){netz=false;fehler=e?.anmelden?'Bitte neu anmelden. Deine Buchungen sind auf diesem Gerät gesichert.':e?.text||'';kopf()}
   finally{laeuft=false;if(nochmal&&netz)setTimeout(ab,0)}
 }
-setInterval(()=>{if(!document.hidden||warten.length)ab()},3000);addEventListener('online',ab);
+setInterval(()=>{if(!document.hidden||warten.length)ab()},3000);setInterval(()=>{if(view==='eing'||view==='best')zeig()},15000);addEventListener('online',ab);
 addEventListener('beforeunload',e=>{if(speicherVoll&&warten.length)e.preventDefault()});
 
 /* ---------- Abfragen ---------- */
@@ -134,7 +152,7 @@ let wahl=lies('ffschank_va',''),view='schank',sel='',zsel='',korb={},direkt=lies
 const zu=v=>!!D.ende[v]?.zu,vas=()=>Object.values(D.va).sort((a,b)=>b.datum.localeCompare(a.datum)||b.zeit.localeCompare(a.zeit));
 const V=()=>{if(D.va[wahl]&&!zu(wahl))return wahl;return vas().find(x=>!zu(x.v))?.v||''};
 const artikel=()=>Object.values(D.art).filter(a=>a.aktiv).sort((a,b)=>a.sort-b.sort||a.name.localeCompare(b.name,'de'));
-const leute=v=>Object.values(D.pers[v]||{}).filter(p=>!p.weg).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+const leute=v=>Object.values(D.pers[v]||{}).filter(p=>!p.weg).sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}));
 const pname=(v,p)=>p?D.pers[v]?.[p]?.name??'Person':'Ohne Namen';
 const posten=t=>Object.entries(t||{}).filter(([,n])=>n>0).map(([a,n])=>({a,n,name:D.art[a]?.name??'Artikel',preis:D.art[a]?.preis??null})).sort((x,y)=>(D.art[x.a]?.sort??99999)-(D.art[y.a]?.sort??99999));
 const stk=p=>p.reduce((s,q)=>s+q.n,0),sum=p=>p.reduce((s,q)=>s+q.n*(q.preis??0),0),fehlt=p=>p.some(q=>q.preis==null);
@@ -142,11 +160,60 @@ const offen=(v,p)=>D.offen[v]?.[p]||{},da=a=>Math.max(0,offen(V(),zsel)[a]||0)+(
 const offenAlle=v=>Object.entries(D.offen[v]||{}).map(([p,t])=>[p,posten(t)]).filter(x=>x[1].length);
 const zahlungen=v=>Object.values(D.zahl).filter(z=>z.v===v&&!D.storno[z.id]).sort((a,b)=>b.zeit.localeCompare(a.zeit));
 
+/* ---------- Kassa mit Zeit: Ausschankzeit, Tische, Bestellungen ---------- */
+const FF='Freiwillige Feuerwehr Neukirchen an der Wild',FUER={ff:'Feuerwehr',verein:'Anderer Verein',privat:'Privat'};
+const mz=v=>D.va[v]?.kassa==='zeit',tid=n=>'tisch-'+n;
+// Zeitspannen [von, bis]; bis null = läuft. Eine Korrektur ersetzt alles, was vorher war.
+function spannen(v){
+  const l=[...(D.uhr[v]||[])].sort((a,b)=>a.zeit.localeCompare(b.zeit)),k=l.findLastIndex(e=>e.typ==='zeiten'),r=k<0?[]:[[l[k].von,l[k].bis]];
+  for(const e of l.slice(k+1)){const o=r.at(-1);if(e.an&&!(o&&!o[1]))r.push([e.zeit,null]);else if(!e.an&&o&&!o[1])o[1]=e.zeit}
+  return r}
+const laeuftZeit=v=>{const o=spannen(v).at(-1);return!!o&&!o[1]};
+const minuten=v=>Math.floor(spannen(v).reduce((s,[a,b])=>s+Math.max(0,(b?new Date(b):new Date())-new Date(a)),0)/60000),std=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+const hm=z=>new Date(z).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}),tm=z=>new Date(z).toLocaleDateString('de-AT',{day:'numeric',month:'numeric'})+' '+hm(z);
+const bst=i=>D.bende[i]?.st||'offen',wartend=v=>Object.values(D.best).filter(b=>b.v===v&&bst(b.id)==='offen').sort((a,b)=>a.zeit.localeCompare(b.zeit));
+const btext=b=>b.pos.map(q=>q.n+'× '+(D.art[q.a]?.name??'Artikel')).join(', '),bfuer=b=>b.p?pname(b.v,b.p):'Ohne Tisch',seit=z=>{const m=Math.floor((Date.now()-new Date(z))/60000);return m<1?'neu':m+' Min.'};
+let btisch=lies('ffschank_btisch',null),bkorb=lies('ffschank_bkorb',{}),bnotiz=lies('ffschank_bnotiz',''),ton=null,gehoert=null;
+const setB=(t,k,n)=>{btisch=t;bkorb=nurPlus(k);bnotiz=n;merk('ffschank_btisch',t);merk('ffschank_bkorb',bkorb);merk('ffschank_bnotiz',n)};
+document.addEventListener('pointerdown',()=>{try{ton??=new AudioContext();ton.resume()}catch{}});
+function klingel(){try{for(const[t,f]of[[0,880],[.18,1175],[.36,1568]]){const o=ton.createOscillator(),g=ton.createGain();o.frequency.value=f;g.gain.setValueAtTime(.4,ton.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,ton.currentTime+t+.35);o.connect(g).connect(ton.destination);o.start(ton.currentTime+t);o.stop(ton.currentTime+t+.4)}}catch{}}
+let wach=null;async function wachhalten(){try{if(view==='eing'&&!document.hidden){if(!wach||wach.released)wach=await navigator.wakeLock.request('screen')}else if(wach&&!wach.released)await wach.release()}catch{}}
+document.addEventListener('visibilitychange',wachhalten);
+function zeigBest(){
+  const v=V();if(!geladen){rahmen('laden','<div class="seite"><p>Daten werden geladen …</p></div>');return}
+  if(!mz(v)){rahmen('kb','<div class="seite"><h2>Gerade keine Bestellungen möglich</h2><p class="mute">Es läuft keine Veranstaltung mit Bestellungen. Sobald eine gestartet wird, geht es hier von selbst weiter.</p></div>');return}
+  const w=wartend(v);
+  if(btisch==null||btisch&&!btisch.startsWith('tisch-')&&!D.pers[v]?.[btisch]){
+    const info=p=>{const n=w.filter(b=>b.p===p).length,o=stk(posten(offen(v,p)));return[n?n+(n>1?' warten':' wartet'):nurb?'':o?o+' offen':'frei',n||!nurb&&o]};
+    const kn=(p,t,l)=>{const[i,o]=info(p);return`<button data-tisch="${esc(p)}" class="${o?'off':''}${l?' lang':''}">${esc(t)}<small>${i}</small></button>`};
+    rahmen('tische','<div class="seite" id="ls"></div>');
+    setz($('ls'),`<h2>${D.va[v].tische?'Welcher Tisch?':'Für wen?'}</h2><div class="tische">${Array.from({length:D.va[v].tische},(_,i)=>kn(tid(i+1),String(i+1))).join('')}${leute(v).filter(p=>!p.p.startsWith('tisch-')).map(p=>kn(p.p,p.name,true)).join('')}</div><div class="zwei"><button data-tisch="">Ohne Tisch</button><button data-tu="bname">+ Name</button></div>${w.length?`<h2>Wartet an der Schank</h2><ul class="wartet">${w.map(b=>`<li><span><b>${esc(bfuer(b))}</b><br><span class="mute">${esc(btext(b))}</span></span><span class="num">${warten.some(e=>e.id===b.id)?'nicht gesendet':seit(b.zeit)}</span></li>`).join('')}</ul>`:''}`);return}
+  rahmen('best','<div class="arbeit bestell"><div class="links"><div class="leute" id="leute"></div><div id="feld"></div></div><div class="beleg" id="beleg"><div class="kopf" id="bk"></div><ul id="bl"></ul><div class="fuss" id="bf"></div></div></div>');
+  const k=posten(bkorb);
+  setz($('leute'),`<div class="tk"><b>${esc(tname(v,btisch))}</b><button data-tu="btisch">Ändern</button></div>`);
+  tastenfeld(a=>[bkorb[a]?String(bkorb[a]):'',false],[]);
+  setz($('bk'),'<h2>Bestellung</h2><p>Geht als Zettel an die Schank</p>');setz($('bl'),zeilen(k)||'<li class="mute">Antippen, was bestellt wird.</li>');
+  setz($('bf'),`<div class="zwei"><button data-tu="bnotiz">${bnotiz?'Notiz: '+esc(bnotiz):'+ Notiz'}</button><span class="gross num" style="flex:none">${eur(sum(k))}</span></div><button class="senden" data-tu="senden" ${k.length?'':'disabled'}>An die Schank senden</button>`);
+}
+const tname=(v,p)=>!p?'Ohne Tisch':p.startsWith('tisch-')?'Tisch '+p.slice(6):pname(v,p);
+function zeigEing(){
+  const v=V(),w=wartend(v),z=Object.values(D.bende).filter(e=>e.v===v&&e.st==='fertig').sort((a,b)=>b.zeit.localeCompare(a.zeit))[0],lb=z&&D.best[z.ref];
+  rahmen('eing','<div class="eing"><div class="bons" id="bons"></div><div class="zeile mute" id="zuletzt" style="align-items:center"></div></div>');
+  setz($('bons'),w.map(b=>`<div class="bon${Date.now()-new Date(b.zeit)>=300000?' alt':''}"><div class="k"><b>${esc(bfuer(b))}</b><span class="m num">${seit(b.zeit)}</span><span>${hm(b.zeit)} Uhr${b.wer?', '+esc(b.wer):''}</span></div><ul>${b.pos.map(q=>`<li><b class="num">${q.n}×</b><span>${esc(D.art[q.a]?.name??'Artikel')}</span>${D.art[q.a]?ware(D.art[q.a]):''}</li>`).join('')}</ul>${b.notiz?`<div class="not">${esc(b.notiz)}</div>`:''}<div class="b"><button data-bweg="${esc(b.id)}">Löschen</button><button class="ok" data-fertig="${esc(b.id)}">Fertig</button></div></div>`).join('')||'<p class="mute">Keine offene Bestellung. Neue erscheinen hier von selbst.</p>');
+  setz($('zuletzt'),lb?`<span>Zuletzt fertig: ${esc(bfuer(lb))}, ${esc(btext(lb))}, ${hm(z.zeit)} Uhr</span><button data-bauf="${esc(lb.id)}">Zurückholen</button>`:'');
+}
+
 /* ---------- Anzeige ---------- */
 function kopf(){
   const v=V(),n=warten.length;$('vname').textContent=v?D.va[v].name:'Ausschank';$('vdat').textContent=v?new Date(D.va[v].datum+'T12:00').toLocaleDateString('de-AT',{weekday:'long',day:'numeric',month:'long'}):'';
   $('netz').textContent=netz?(n?`Überträgt ${n} …`:'Gespeichert'):n?`Offline, ${n} warten`:geladen?'Offline':'Verbindet …';$('netz').className=netz&&!n?'gut':'warten';
-  $('warn').textContent=speicherVoll?'Dieses Gerät kann nichts mehr sichern. Bitte die Seite offen lassen, bis „Gespeichert“ steht.':abgelehnt.length?`${abgelehnt.length} Einträge hat der Server nicht angenommen. Sie sind auf diesem Gerät gesichert, bitte melden.`:!netz&&fehler?fehler:'';$('warn').hidden=!$('warn').textContent;
+  const z=mz(v),l=z&&laeuftZeit(v),w=z?wartend(v):[],fest=!netz?warten.filter(e=>e.typ==='best').length:0;
+  $('uhr').hidden=!z||nurb;$('uhr').className=l?'an':'aus';$('uhr').textContent=l?'Läuft '+std(minuten(v)):minuten(v)?'Pause '+std(minuten(v)):'Zeit starten';
+  for(const b of document.querySelectorAll('nav button'))b.hidden=nurb?b.dataset.v!=='best':(b.dataset.v==='best'||b.dataset.v==='eing')&&!z;
+  $('zz').textContent=w.length||'';
+  const ids=new Set(w.map(b=>b.id));if(gehoert&&view==='eing'&&w.some(b=>!gehoert.has(b.id)))klingel();gehoert=geladen?ids:null;
+  const zw=z&&!nurb&&!l&&(view==='schank'||view==='eing')&&!spannen(v).length?'Die Ausschankzeit läuft noch nicht. Oben auf „Zeit starten“ tippen.':'';
+  $('warn').textContent=speicherVoll?'Dieses Gerät kann nichts mehr sichern. Bitte die Seite offen lassen, bis „Gespeichert“ steht.':abgelehnt.length?`${abgelehnt.length} Einträge hat der Server nicht angenommen. Sie sind auf diesem Gerät gesichert, bitte melden.`:fest?`${fest===1?'1 Bestellung ist':fest+' Bestellungen sind'} noch nicht an der Schank angekommen. Bitte zurufen, sie wird sonst nachgereicht.`:!netz&&fehler?fehler:zw;$('warn').hidden=!$('warn').textContent;
 }
 // Tasten bleiben stehen, nur die Zahlen ändern sich: so geht beim schnellen Tippen kein Druck verloren
 let bau='';
@@ -158,7 +225,7 @@ function tastenfeld(zahl,aus){
   if(f._k!==key){f._k=key;let h='';for(let i=0;i<l.length;i+=sp)h+=`<div class="regal" style="grid-template-columns:repeat(${sp},minmax(0,1fr))">${l.slice(i,i+sp).map(a=>`<button data-a="${esc(a.a)}">${ware(a)}<span class="z num"></span><span class="n${a.name.length>15?' lang':''}">${esc(a.name)}<span class="num">${a.preis==null?'Preis fehlt':eur(a.preis)}</span></span></button>`).join('')}</div>`;f.innerHTML=h||'<p>Noch keine Artikel. Unter „Preise“ einen anlegen.</p>'}
   for(const b of f.querySelectorAll('[data-a]')){const[t,n]=zahl(b.dataset.a),z=b.querySelector('.z');if(z.textContent!==t)z.textContent=t;b.classList.toggle('null',n)}
 }
-addEventListener('resize',()=>{if(view==='schank'||view==='kassa')zeig()});
+addEventListener('resize',()=>{if(['schank','kassa','best'].includes(view))zeig()});
 const knopf=(v,p,s,d)=>{const n=stk(posten(offen(v,p)));return `<button data-${d}="${esc(p)}" aria-pressed="${p===s}">${esc(pname(v,p))}${p&&n?` <span class="num">${n}</span>`:''}</button>`};
 const zeilen=(p,geld)=>p.map(q=>`<li><b class="num">${q.n}×</b><span>${esc(q.name)}</span>${geld?`<span class="num">${q.preis==null?'Preis fehlt':eur(q.n*q.preis)}</span>`:''}<button data-weg="${esc(q.a)}" aria-label="Ein ${esc(q.name)} weniger"><i>−</i></button></li>`).join('');
 const start=()=>`<div class="seite"><h2>Keine laufende Veranstaltung</h2><p class="mute">Zum Ausschenken zuerst eine Veranstaltung starten. Alles, was du buchst, gehört dann dazu.</p><div><button class="ok" data-tu="vneu">Veranstaltung starten</button></div></div>`;
@@ -203,12 +270,15 @@ const text=e=>{const n=a=>D.art[a]?.name??'Artikel';switch(e.typ){
   case'strich':return`${e.n>0?'+':'−'}${Math.abs(e.n)} ${n(e.a)}${e.p?' für '+pname(e.v,e.p):''}${e.direkt?' (gleich gezahlt)':''}`;
   case'zahl':return(e.art==='rest'?'Ausgebucht: ':(e.direkt?'Gleich kassiert ':'Kassiert ')+eur(e.summe)+': ')+e.pos.map(q=>q.n+'× '+q.name+(q.extra?` (${q.extra} nicht aufgeschrieben)`:'')).join(', ')+(e.p?', '+pname(e.v,e.p):'')+(e.tg?`, Trinkgeld ${eur(e.tg)}`:'')+(e.gegeben?`, gegeben ${eur(e.gegeben)}`:'')+(D.storno[e.id]?' [zurückgeholt]':'');
   case'storno':return'Zurückgeholt: '+(D.zahl[e.ref]?wann(D.zahl[e.ref].zeit)+', '+eur(D.zahl[e.ref].summe):'Zahlung');
-  case'pers':return(e.weg?'Person entfernt: ':'Person angelegt: ')+e.name;case'va':return'Veranstaltung: '+e.name+', '+dat(e.datum)+(e.probe?' (Probe)':'');case'va_ende':return e.zu?'Veranstaltung abgeschlossen':'Veranstaltung wieder geöffnet'}return''};
+  case'pers':return(e.weg?'Person entfernt: ':'Person angelegt: ')+e.name;case'va':return'Veranstaltung: '+e.name+', '+dat(e.datum)+(e.probe?' (Probe)':'');case'best':return'Bestellung '+bfuer(e)+': '+btext(e)+(e.notiz?` (${e.notiz})`:'');case'best_ende':{const b=D.best[e.ref];return'Bestellung '+({fertig:'fertig',offen:'zurückgeholt',weg:'gelöscht'})[e.st]+(b?': '+bfuer(b)+', '+btext(b):'')}
+  case'uhr':return e.an?'Ausschank begonnen':'Ausschank beendet';case'zeiten':return'Ausschankzeit eingetragen: '+tm(e.von)+' bis '+tm(e.bis);case'va_ende':return e.zu?'Veranstaltung abgeschlossen':'Veranstaltung wieder geöffnet'}return''};
 const buch=v=>[...alle.values()].filter(e=>e.v===v).sort((a,b)=>a.zeit.localeCompare(b.zeit)||(a.nr||1e12)-(b.nr||1e12));
 function zeigListe(){
   if(detail&&D.va[detail]){zeigBericht(detail);return}detail='';
-  const l=vas();rahmen('liste','<div class="seite" id="ls"></div>');
-  setz($('ls'),`<div class="kpf"><h2>Veranstaltungen</h2><div class="zwei"><button data-tu="import">Aus Haus 27 übernehmen</button><button class="ok" data-tu="vneu">Veranstaltung starten</button></div></div>`+(l.map(x=>{const G=rechne(x.v).G;return`<button class="vzeile papier" data-det="${esc(x.v)}"><span><b>${esc(x.name)}</b><br><span class="mute">${dat(x.datum)}, ${zu(x.v)?'abgeschlossen':'läuft'}${x.probe?', Probe':''}${G.offen?`, ${G.offen} Stück offen`:''}${G.tg?`, dazu ${eur(G.tg)} Trinkgeld`:''}</span></span><b class="num">${eur(G.geld)}</b></button>`}).join('')||'<p class="mute">Noch keine Veranstaltung gespeichert.</p>'));
+  const l=vas(),J={};for(const x of l)if(mz(x.v)&&!x.probe&&x.fuer!=='privat'){const k=x.datum.slice(0,4)+' '+x.traeger;(J[k]??={j:x.datum.slice(0,4),n:x.traeger,m:0}).m+=minuten(x.v)}
+  const jahr=Object.values(J).sort((a,b)=>b.j.localeCompare(a.j)||a.n.localeCompare(b.n,'de')).map(x=>`<tr><td class="l">${esc(x.n)}</td><td>${x.j}</td><td>${std(x.m)}</td><td>${x.m>4320?'überschritten':std(4320-x.m)}</td></tr>`).join('');
+  rahmen('liste','<div class="seite" id="ls"></div>');
+  setz($('ls'),`<div class="kpf"><h2>Veranstaltungen</h2><div class="zwei"><button data-tu="import">Aus Haus 27 übernehmen</button><button class="ok" data-tu="vneu">Veranstaltung starten</button></div></div>`+(l.map(x=>{const G=rechne(x.v).G;return`<button class="vzeile papier" data-det="${esc(x.v)}"><span><b>${esc(x.name)}</b><br><span class="mute">${dat(x.datum)}, ${mz(x.v)?esc(x.traeger)+', '+std(minuten(x.v))+' Std., ':''}${zu(x.v)?'abgeschlossen':'läuft'}${x.probe?', Probe':''}${G.offen?`, ${G.offen} Stück offen`:''}${G.tg?`, dazu ${eur(G.tg)} Trinkgeld`:''}</span></span><b class="num">${eur(G.geld)}</b></button>`}).join('')||'<p class="mute">Noch keine Veranstaltung gespeichert.</p>')+(jahr?`<h2>Ausschankstunden im Jahr</h2><div class="rollen papier"><table class="num"><thead><tr><th class="l">Veranstalter</th><th>Jahr</th><th>Verbraucht</th><th>Übrig von 72 Std.</th></tr></thead><tbody>${jahr}</tbody></table></div><p class="mute">Zählt nur Veranstaltungen, die hier mit Zeit erfasst sind.</p>`:''));
 }
 function zeigBericht(v){
   const x=D.va[v],{A,P,G}=rechne(v),z=zahlungen(v),st=Object.values(D.storno).filter(s=>s.v===v).length;rahmen('liste','<div class="seite" id="ls"></div>');
@@ -217,6 +287,7 @@ function zeigBericht(v){
   setz($('ls'),`<div><button data-tu="zurueck">Alle Veranstaltungen</button></div><div class="kpf"><div><h2>${esc(x.name)}</h2><p class="mute">${dat(x.datum)}, ${zu(v)?'abgeschlossen am '+wann(D.ende[v].zeit)+(D.ende[v].wer?' von '+esc(D.ende[v].wer):''):'läuft noch'}${x.probe?', nur Probe':''}</p></div><div class="zwei">${zu(v)?'<button data-tu="auf">Wieder öffnen</button>':'<button class="rot" data-tu="ende">Abschließen</button>'}<button data-tu="umb">Name ändern</button><button data-tu="csv">Tabelle speichern</button><button data-tu="druck">Drucken</button></div></div>
   ${zu(v)&&G.offen?`<p><b>Achtung:</b> Nach dem Abschluss wurden noch ${G.offen} Stück nachgetragen. Bitte wieder öffnen und klären.</p>`:''}
   <div class="werte papier"><div>Kassiert<b class="num">${eur(G.geld)}</b></div>${G.tg?`<div>Trinkgeld<b class="num">${eur(G.tg)}</b></div><div>Zusammen<b class="num">${eur(G.geld+G.tg)}</b></div>`:''}<div>Noch offen<b class="num">${eur(G.ogeld)}</b></div><div>Fehlt<b class="num">${eur(G.fgeld)}</b></div><div>Zahlungen<b class="num">${z.filter(q=>q.art==='bezahlt').length}</b></div><div>Zurückgeholt<b class="num">${st}</b></div></div>
+  ${mz(v)?`<div class="kpf"><h2>Ausschankzeit</h2>${zu(v)?'':'<button data-tu="zeiten">Zeit eintragen</button>'}</div><div class="rollen papier"><table class="num"><thead><tr><th class="l">Veranstalter</th><th class="l">Von</th><th class="l">Bis</th><th>Stunden</th></tr></thead><tbody>${spannen(v).map(([a,b])=>`<tr><td class="l">${esc(x.traeger)}</td><td class="l">${tm(a)}</td><td class="l">${b?tm(b):'läuft'}</td><td>${std(Math.floor(((b?new Date(b):new Date())-new Date(a))/60000))}</td></tr>`).join('')||'<tr><td class="l" colspan="4">Noch keine Zeit erfasst.</td></tr>'}</tbody><tfoot><tr><td class="l" colspan="3">Zusammen</td><td>${std(minuten(v))}</td></tr></tfoot></table></div>`:''}
   ${A.length?tab('Artikel',A,true):'<p class="mute">Noch nichts gebucht.</p>'}${P.length?tab('Davon mit Namen',P):''}
   ${z.length?`<h2>Zahlungen</h2><div class="rollen papier"><table><thead><tr><th class="l">Zeit</th><th class="l">Wer kassiert hat</th><th class="l">Was</th><th>Betrag</th><th></th></tr></thead><tbody>${z.map(q=>`<tr><td class="l num">${wann(q.zeit)}</td><td class="l">${esc(q.wer||'wird übertragen')}</td><td class="l um">${q.p?esc(pname(v,q.p))+': ':''}${q.pos.map(y=>y.n+'× '+esc(y.name)).join(', ')}</td><td class="num">${q.art==='rest'?'fehlt '+eur(sum(q.pos)):eur(q.summe)}${q.tg?'<br>+ '+eur(q.tg)+' Trinkgeld':''}</td><td>${zu(v)?'':`<button data-storno="${esc(q.id)}">Zurückholen</button>`}</td></tr>`).join('')}</tbody></table></div>`:''}
   <div class="kpf"><h2>Protokoll</h2><button data-tu="prot">${protokoll?'Ausblenden':'Jede Buchung anzeigen'}</button></div>${protokoll?`<div class="rollen papier"><table><thead><tr><th class="l">Zeit</th><th class="l">Wer</th><th class="l">Buchung</th></tr></thead><tbody>${buch(v).map(e=>`<tr><td class="l num">${wann(e.zeit)}</td><td class="l">${esc(e.wer||'wird übertragen')}${e.herkunft?' ('+esc(e.herkunft)+')':''}</td><td class="l um">${esc(text(e))}</td></tr>`).join('')}</tbody></table></div>`:''}`);
@@ -226,13 +297,26 @@ function zeigKarte(){
   if($('kl').contains(document.activeElement))return;
   setz($('kl'),artikel().map(a=>{const e=esc(a.a),n=esc(a.name);return`<div class="art" data-id="${e}"><button class="artbild" data-bild="${e}" aria-label="Bild ändern: ${n}">${ware(a)}</button><input id="n-${e}" data-f="name" maxlength="40" aria-label="Name" value="${n}"><input id="p-${e}" data-f="preis" inputmode="decimal" aria-label="Preis ${n}" placeholder="Preis €" value="${a.preis==null?'':komma(a.preis)}"><select id="g-${e}" data-f="gruppe" aria-label="Gruppe ${n}">${Object.entries(GR).map(([k,t])=>`<option value="${k}" ${k===a.gruppe?'selected':''}>${t}</option>`).join('')}</select><button data-aweg="${e}">Entfernen</button></div>`}).join(''));
 }
-function zeig(){({schank:()=>zeigArbeit(false),kassa:()=>zeigArbeit(true),liste:zeigListe,karte:zeigKarte})[view]();kopf()}
-function geh(v){view=v;if(v==='kassa'&&zsel)korb=nurPlus(offen(V(),zsel));for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');if(v==='liste')detail='';$('haupt').scrollTop=0;zeig()}
+function zeig(){if(nurb){if(view!=='best'){view='best';navzeig()}}else if((view==='best'||view==='eing')&&geladen&&!mz(V())){view='schank';navzeig()}({best:zeigBest,eing:zeigEing,schank:()=>zeigArbeit(false),kassa:()=>zeigArbeit(true),liste:zeigListe,karte:zeigKarte})[view]();kopf()}
+const navzeig=()=>{for(const b of document.querySelectorAll('nav button'))b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')};
+function geh(v){view=v;if(v==='kassa'&&zsel)korb=nurPlus(offen(V(),zsel));navzeig();wachhalten();if(v==='liste')detail='';$('haupt').scrollTop=0;zeig()}
 const nurPlus=t=>Object.fromEntries(Object.entries(t).filter(([,n])=>n>0));
 function meld(t,fn){$('utext').textContent=t;$('undo').hidden=false;$('uknopf').hidden=!fn;undoFn=fn;clearTimeout(undoT);undoT=setTimeout(()=>$('undo').hidden=true,6000)}
 function waehle(p){sel=p;clearTimeout(selT);if(p)selT=setTimeout(()=>{sel='';if(view==='schank')zeig()},30000);zeig()}
 let dfn=null;
-function dialog(html,ok,fn,rot){$('dform').innerHTML=html+`<p id="dfehler" role="status"></p><div class="zwei"><button type="button" data-tu="dzu">Abbrechen</button><button class="${rot?'rot':'ok'}" id="dok">${ok}</button></div>`;dfn=fn;$('dlg').className='';$('dlg').showModal()}
+function vaDialog(titel,vor,x,ok,fn,neu){
+  const z=x.kassa==='zeit',f=x.fuer||'ff',wk=(k,t,s,an)=>`<label class="wahlk"><input type="radio" name="vk" value="${k}" ${an?'checked':''}><span><b>${t}</b>${s}</span></label>`;
+  dialog(`<h2>${titel}</h2>${vor}${neu?`<fieldset><legend>Welche Kassa?</legend>${wk('einfach','Einfache Kassa','Wie bisher: antippen und kassieren',!z)}${wk('zeit','Kassa mit Zeit','Ausschankzeit läuft mit, dazu Tische und Bestellungen',z)}</fieldset>`:''}
+  <label>Name<input id="vn" maxlength="60" required autocomplete="off" placeholder="z. B. Punschstand" value="${esc(x.name)}"></label><label>Datum<input id="vd" type="date" required value="${esc(x.datum)}"></label>
+  <div id="vz" style="display:grid;gap:14px"><label>Für wen?<select id="vf">${Object.entries(FUER).map(([k,t])=>`<option value="${k}" ${k===f?'selected':''}>${t}</option>`).join('')}</select></label><label id="vtl"><span id="vtt"></span><input id="vt" maxlength="60" autocomplete="off" value="${f==='ff'?'':esc(x.traeger)}"></label><label>Anzahl Tische<input id="va" type="number" inputmode="numeric" min="0" max="60" value="${x.tische??lies('ffschank_tische',12)}"></label></div>
+  <label class="haken"><input id="vp" type="checkbox" ${x.probe?'checked':''}>Nur zur Probe</label>`,ok,()=>{
+    const n=$('vn').value.trim(),zeit=neu?$('dform').querySelector('[name=vk]:checked').value==='zeit':z,r={name:n,datum:$('vd').value,probe:$('vp').checked};if(!n||!r.datum)return'Bitte Name und Datum eintragen.';
+    if(zeit){const fu=$('vf').value,t=fu==='ff'?FF:$('vt').value.trim(),a=+$('va').value;if(!t)return'Bitte eintragen, wer veranstaltet.';if(!Number.isInteger(a)||a<0||a>60)return'Tische bitte zwischen 0 und 60.';merk('ffschank_tische',a);Object.assign(r,{kassa:'zeit',fuer:fu,traeger:t,tische:a})}
+    fn(r)});
+  const an=()=>{const e=neu?$('dform').querySelector('[name=vk]:checked').value==='zeit':z;$('vz').hidden=!e;$('vz').style.display=e?'grid':'none';$('vtl').hidden=$('vf').value==='ff';$('vtt').textContent=$('vf').value==='privat'?'Name des Gastgebers':'Name des Vereins'};
+  $('dform').onchange=an;an();
+}
+function dialog(html,ok,fn,rot){$('dform').onchange=null;$('dform').innerHTML=html+`<p id="dfehler" role="status"></p><div class="zwei"><button type="button" data-tu="dzu">Abbrechen</button><button class="${rot?'rot':'ok'}" id="dok">${ok}</button></div>`;dfn=fn;$('dlg').className='';$('dlg').showModal()}
 // Alle Felder eines Artikels weitergeben, damit beim Ändern eines Feldes keines verloren geht
 const artneu=(o,x)=>{const{a,name,gruppe,preis,sort,aktiv,bild}=o;buche({typ:'art',a,name,gruppe,preis,sort,aktiv,...(bild&&{bild}),...x})};
 function bilder(a){
@@ -283,6 +367,8 @@ function zahle(v,p,liste,art,gegeben,tg){
 }
 const rest=v=>offenAlle(v).map(([p,l])=>zahle(v,p,l,'rest'));
 function hole(id){const z=D.zahl[id];if(z&&!D.storno[id])buche({typ:'storno',v:z.v,ref:id},...(z.direkt?z.pos.map((q,i)=>({id:'z'+i+'-'+z.id,typ:'strich',v:z.v,p:'',a:q.a,n:-q.n,direkt:true})):[]))}
+// Eine fertige Bestellung geht nur zurück auf „offen“, solange noch nichts davon kassiert ist
+function holeB(i){const x=D.best[i],o=offen(x.v,x.p);if(bst(i)!=='fertig')return;if(x.pos.some(q=>(o[q.a]||0)<q.n)){meld('Davon ist schon etwas kassiert. Zuerst die Zahlung zurückholen.');return}buche({typ:'best_ende',v:x.v,ref:i,st:'offen'})}
 /* ---------- Übernahme aus Haus 27 ---------- */
 function importiere(t){
   let d;try{d=JSON.parse(t.trim())}catch{return'Das ist nicht der vollständige Text aus Haus 27.'}
@@ -317,10 +403,21 @@ function importiere(t){
 /* ---------- Knöpfe ---------- */
 const TU={
   dzu:()=>$('dlg').close(),zurueck(){detail='';$('haupt').scrollTop=0;zeig()},prot(){protokoll=!protokoll;zeig()},
-  vneu(){const v=V();dialog(`<h2>Veranstaltung starten</h2>${v?`<p>„${esc(D.va[v].name)}“ läuft noch. Neue Buchungen gehen dann zur neuen Veranstaltung.</p>`:''}<label>Name<input id="vn" maxlength="60" required autocomplete="off" placeholder="z. B. Punschstand"></label><label>Datum<input id="vd" type="date" required value="${tag(new Date())}"></label><label style="grid-template-columns:auto 1fr;align-items:center"><input id="vp" type="checkbox" style="width:24px;min-height:24px">Nur zur Probe</label>`,'Starten',()=>{
-    const n=$('vn').value.trim();if(!n||!$('vd').value)return'Bitte Name und Datum eintragen.';const k=uid();wahl=k;merk('ffschank_va',k);sel=zsel='';korb={};buche({typ:'va',v:k,name:n,datum:$('vd').value,probe:$('vp').checked});geh('schank')})},
-  umb(){const x=D.va[detail];dialog(`<h2>Veranstaltung ändern</h2><label>Name<input id="vn" maxlength="60" required value="${esc(x.name)}"></label><label>Datum<input id="vd" type="date" required value="${esc(x.datum)}"></label><label style="grid-template-columns:auto 1fr;align-items:center"><input id="vp" type="checkbox" style="width:24px;min-height:24px" ${x.probe?'checked':''}>Nur zur Probe</label>`,'Speichern',()=>{const n=$('vn').value.trim();if(!n||!$('vd').value)return'Bitte Name und Datum eintragen.';buche({typ:'va',v:x.v,name:n,datum:$('vd').value,probe:$('vp').checked})})},
-  ende(){const v=detail,l=offenAlle(v),n=stk(l.flatMap(x=>x[1]));dialog(`<h2>Veranstaltung abschließen?</h2><p>${n?`Es sind noch <b>${n} Stück</b> offen (${eur(sum(l.flatMap(x=>x[1])))}). Sie werden als „fehlt“ ausgebucht${l.some(x=>x[0])?', auch von '+l.filter(x=>x[0]).map(x=>esc(pname(v,x[0]))).join(', '):''}.`:'Es ist alles auf 0.'} Alles bleibt zur Kontrolle gespeichert.</p>`,n?'Ausbuchen und abschließen':'Abschließen',()=>{buche(...rest(v),{typ:'va_ende',v,zu:true})},true)},
+  vneu(){const v=V();vaDialog('Veranstaltung starten',v?`<p>„${esc(D.va[v].name)}“ läuft noch. Neue Buchungen gehen dann zur neuen Veranstaltung.</p>`:'',{name:'',datum:tag(new Date())},'Starten',x=>{
+    const k=uid();wahl=k;merk('ffschank_va',k);sel=zsel='';korb={};setB(null,{},'');buche({typ:'va',v:k,...x});geh('schank')},true)},
+  umb(){const x=D.va[detail];vaDialog('Veranstaltung ändern','',x,'Speichern',n=>{buche({typ:'va',v:x.v,...n})},false)},
+  uhr(){const v=V(),an=!laeuftZeit(v),n=()=>buche({typ:'uhr',v,an});if(an&&!spannen(v).length){n();meld('Ausschankzeit läuft');return}
+    dialog(an?'<h2>Ausschank fortsetzen?</h2><p>Die Zeit läuft ab jetzt weiter.</p>':`<h2>Ausschank beenden?</h2><p>Bis jetzt ${std(minuten(v))} Stunden. Auch für eine Pause geeignet, danach einfach wieder starten.</p>`,an?'Fortsetzen':'Beenden',()=>{n()})},
+  zeiten(){const v=detail,s=spannen(v),l=z=>z?tag(z)+'T'+hm(z):D.va[v].datum+'T';dialog(`<h2>Ausschankzeit eintragen</h2><p class="mute">Ersetzt die bisherige Zeit. Der alte Stand bleibt im Protokoll sichtbar.</p><label>Beginn<input id="zv" type="datetime-local" required value="${s[0]?l(s[0][0]):l()+'14:00'}"></label><label>Ende<input id="zb" type="datetime-local" required value="${s.at(-1)?.[1]?l(s.at(-1)[1]):l()+'22:00'}"></label>`,'Speichern',()=>{
+    const a=new Date($('zv').value),b=new Date($('zb').value);if(!(b>a))return'Das Ende muss nach dem Beginn liegen.';if(b>new Date())return'Das Ende liegt in der Zukunft.';if(b-a>172800000)return'Das sind mehr als 48 Stunden. Bitte das Datum prüfen.';buche({typ:'zeiten',v,von:a.toISOString(),bis:b.toISOString()})})},
+  btisch(){setB(null,bkorb,bnotiz);zeig()},
+  bname(){dialog('<h2>Für wen?</h2><label>Name<input id="pn" maxlength="40" required autocomplete="off" autocapitalize="words"></label>','Weiter',()=>{const n=$('pn').value.trim(),v=V();if(!n)return'Bitte einen Namen eintragen.';const da=leute(v).find(p=>p.name.toLowerCase()===n.toLowerCase());if(da)setB(da.p,bkorb,bnotiz);else{const p=uid();setB(p,bkorb,bnotiz);buche({typ:'pers',v,p,name:n})}zeig()})},
+  bnotiz(){dialog(`<h2>Notiz zur Bestellung</h2><label>Notiz<input id="bn" maxlength="120" autocomplete="off" placeholder="z. B. Cola ohne Eis" value="${esc(bnotiz)}"></label>`,'Übernehmen',()=>{setB(btisch,bkorb,$('bn').value.trim());zeig()})},
+  senden(){const v=V(),p=btisch,k=posten(bkorb);if(!k.length)return;const id=uid();
+    const neu=p.startsWith('tisch-')&&(!D.pers[v]?.[p]||D.pers[v][p].weg)?[{typ:'pers',v,p,name:tname(v,p)}]:[];
+    const notiz=bnotiz;setB(null,{},'');buche(...neu,{id,typ:'best',v,p,pos:k.map(q=>({a:q.a,n:q.n})),...(notiz&&{notiz})});
+    meld(tname(v,p)+(netz?' ist bestellt':' wird gesendet, sobald Verbindung ist'),()=>{if(bst(id)==='offen')buche({typ:'best_ende',v,ref:id,st:'weg'});else meld('Schon fertig, bitte an der Schank melden')})},
+  ende(){const v=detail,wb=wartend(v),l=offenAlle(v),n=stk(l.flatMap(x=>x[1]));dialog(`<h2>Veranstaltung abschließen?</h2><p>${n?`Es sind noch <b>${n} Stück</b> offen (${eur(sum(l.flatMap(x=>x[1])))}). Sie werden als „fehlt“ ausgebucht${l.some(x=>x[0])?', auch von '+l.filter(x=>x[0]).map(x=>esc(pname(v,x[0]))).join(', '):''}.`:'Es ist alles auf 0.'} ${wb.length?`<b>${wb.length} Bestellung${wb.length>1?'en':''}</b> an der Schank ${wb.length>1?'werden':'wird'} gelöscht. `:''}${laeuftZeit(v)?'Die Ausschankzeit wird beendet. ':''}Alles bleibt zur Kontrolle gespeichert.</p>`,n?'Ausbuchen und abschließen':'Abschließen',()=>{buche(...wartend(v).map(b=>({typ:'best_ende',v,ref:b.id,st:'weg'})),...rest(v),...(laeuftZeit(v)?[{typ:'uhr',v,an:false}]:[]),{typ:'va_ende',v,zu:true})},true)},
   auf(){const v=detail;dialog('<h2>Veranstaltung wieder öffnen?</h2><p>Danach kann wieder gebucht und kassiert werden. Das steht dann auch im Protokoll.</p>','Öffnen',()=>{wahl=v;merk('ffschank_va',v);buche({typ:'va_ende',v,zu:false})})},
   pneu(){dialog('<h2>Person anlegen</h2><label>Name<input id="pn" maxlength="40" required autocomplete="off" autocapitalize="words"></label>','Anlegen',()=>{const n=$('pn').value.trim(),v=V();if(!n)return'Bitte einen Namen eintragen.';if(leute(v).some(p=>p.name.toLowerCase()===n.toLowerCase()))return'Diesen Namen gibt es schon. Bitte z. B. den Nachnamen dazuschreiben.';const p=uid();buche({typ:'pers',v,p,name:n});waehle(p)})},
   pweg(){const v=V(),x=D.pers[v][sel];sel='';buche({typ:'pers',v,p:x.p,name:x.name,weg:true});meld(x.name+' entfernt',()=>buche({typ:'pers',v,p:x.p,name:x.name}))},
@@ -343,15 +440,20 @@ const TU={
 };
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,v=V();
-  if(b.id==='zurueck'){try{parent.document.getElementById('nav-desktop').click()}catch{}}
+  if(b.id==='zurueck'){if(nurb&&btisch!=null){TU.btisch();return}if(nurb){dialog('<h2>Abmelden?</h2>','Abmelden',()=>{try{parent.document.getElementById('tu-out').click()}catch{}});return}try{parent.document.getElementById('nav-desktop').click()}catch{}}
   else if(d.v)geh(d.v);else if(d.tu)TU[d.tu]();
   else if('p'in d)waehle(d.p);
   else if('zp'in d){zsel=d.zp;korb=zsel?nurPlus(offen(v,zsel)):{};zeig()}
+  else if('tisch'in d){setB(d.tisch,bkorb,bnotiz);zeig()}
+  else if(d.fertig){const x=D.best[d.fertig];if(bst(x.id)==='offen'){buche({typ:'best_ende',v:x.v,ref:x.id,st:'fertig'});meld(bfuer(x)+' fertig',()=>holeB(x.id))}}
+  else if(d.bauf)holeB(d.bauf);
+  else if(d.bweg){const x=D.best[d.bweg];dialog(`<h2>Bestellung löschen?</h2><p>${esc(bfuer(x))}: ${esc(btext(x))}. Sie wird nicht verrechnet.</p>`,'Löschen',()=>{if(bst(x.id)==='offen')buche({typ:'best_ende',v:x.v,ref:x.id,st:'weg'})},true)}
   else if(d.a){const a=d.a,n=D.art[a].name;
-    if(view==='schank'&&direkt){setDk({...dkorb,[a]:(dkorb[a]||0)+1});zeig()}
+    if(view==='best'){setB(btisch,{...bkorb,[a]:(bkorb[a]||0)+1},bnotiz);zeig()}
+    else if(view==='schank'&&direkt){setDk({...dkorb,[a]:(dkorb[a]||0)+1});zeig()}
     else if(view==='schank'){const p=sel;buche({typ:'strich',v,p,a,n:1});waehle(p);meld(n+(p?' für '+pname(v,p):' ausgegeben'),()=>buche({typ:'strich',v,p,a,n:-1}))}
     else{korb={...korb,[a]:(korb[a]||0)+1};zeig();if(korb[a]>da(a))meld(n+' war nicht aufgeschrieben, wird trotzdem verrechnet',()=>{korb={...korb,[a]:korb[a]-1};zeig()})}}
-  else if(d.weg){const a=d.weg;if(view==='kassa'){korb=nurPlus({...korb,[a]:korb[a]-1});zeig()}else if(direkt){setDk({...dkorb,[a]:dkorb[a]-1});zeig()}else{const p=sel;buche({typ:'strich',v,p,a,n:-1});waehle(p);meld('1× '+(D.art[a]?.name??'Artikel')+' gestrichen',()=>buche({typ:'strich',v,p,a,n:1}))}}
+  else if(d.weg){const a=d.weg;if(view==='best'){setB(btisch,{...bkorb,[a]:bkorb[a]-1},bnotiz);zeig()}else if(view==='kassa'){korb=nurPlus({...korb,[a]:korb[a]-1});zeig()}else if(direkt){setDk({...dkorb,[a]:dkorb[a]-1});zeig()}else{const p=sel;buche({typ:'strich',v,p,a,n:-1});waehle(p);meld('1× '+(D.art[a]?.name??'Artikel')+' gestrichen',()=>buche({typ:'strich',v,p,a,n:1}))}}
   else if(d.det){detail=d.det;protokoll=false;$('haupt').scrollTop=0;zeig()}
   else if(d.storno){const z=D.zahl[d.storno];dialog(`<h2>Zahlung zurückholen?</h2><p>${z.pos.map(q=>q.n+'× '+esc(q.name)).join(', ')}${z.summe?', '+eur(z.summe):''}${z.tg?' und '+eur(z.tg)+' Trinkgeld':''} ${z.direkt?'wird gelöscht, weil gleich gezahlt wurde. Im Protokoll bleibt es sichtbar.':'ist danach wieder offen.'}</p>`,'Zurückholen',()=>hole(z.id),true)}
   else if(d.bild)bilder(d.bild);

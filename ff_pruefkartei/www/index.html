@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FF Prüfkartei &amp; Inventar</title>
+<title>FF Neukirchen</title>
 <style>
 :root{--bg:#0b111b;--panel:#111927;--panel-2:#182438;--text:#f1f5f9;--muted:#94a3b8;--red:#dc2626;--blue:#2563eb;--green:#16a34a;--amber:#d97706;--border:rgba(148,163,184,.25)}
 *{box-sizing:border-box}
@@ -507,7 +507,7 @@ body.tv{background:#000;overflow:hidden}
   <div class="hero-banner js-hero-bg">
     <div class="hero-overlay">
       <div>
-        <div class="hero-kicker" id="login-kicker">Prüfkartei • Offline-System</div>
+        <div class="hero-kicker" id="login-kicker">FF Neukirchen • Offline-System</div>
         <h1 style="margin:0;font-size:clamp(22px,3vw,32px);" id="login-ff-title">Feuerwehr Neukirchen an der Wild</h1>
         <div style="color:#cbd5e1;font-size:14px;margin-top:4px;" id="login-sub"></div>
       </div>
@@ -2410,9 +2410,9 @@ function updateCounts(){
   $('nav-defect-count').textContent=String(def); $('nav-defect-count').className='count-tag'+(def?' err':'');
   $('nav-inv-count').textContent=String(state.inventory.length);
   $('nav-lage-tag').classList.toggle('hidden', !(state.einsatz&&state.einsatz.aktiv)); $('nav-lage-tag').className='count-tag err'+((state.einsatz&&state.einsatz.aktiv)?'':' hidden');
-  $('login-ff-title').textContent=ffName()+' • Prüfkartei';
-  $('login-kicker').textContent = SRV.on ? 'Prüfkartei • Server-System' : 'Prüfkartei • Offline-System';
-  $('brand-title').textContent=ffName().toUpperCase()+' • PRÜFKARTEI';
+  $('login-ff-title').textContent=ffName();
+  $('login-kicker').textContent = SRV.on ? 'FF Neukirchen • Server-System' : 'FF Neukirchen • Offline-System';
+  $('brand-title').textContent=ffName().toUpperCase();
   $('login-sub').textContent = (state.settings.ffAddr||'') + ' · ' + BUILTIN.length + ' Original-Prüfkarteiblätter (ÖBFV)';
   updateBackupWarn();
 }
@@ -2653,6 +2653,7 @@ function renderApp(){
   var av=state.activeView; if((av==='categories'||av==='settings')){ state.vwTab=av; av=state.activeView='verwaltung'; }
   if(av==='verwaltung' && !isCmd() && !canWrite()) av=state.activeView='desktop';
   if(av==='ausschank' && !canSchank()) av=state.activeView='desktop';
+  if(CUR.rolle==='bestellen' && canSchank()) av=state.activeView='ausschank';
   schankZeigen(av==='ausschank');
   var tabOf={category:'blaetter',unterschriften:'blaetter'};
   ['desktop','blaetter','overview','due','kalender','lage','inventory','ausschank','verwaltung'].forEach(function(v){ $('nav-'+v).classList.toggle('active', (tabOf[av]||av)===v); });
@@ -3244,8 +3245,8 @@ function renderStandorte(panel){
 
 /* ======================= BENUTZER & BERECHTIGUNGEN ======================= */
 var CUR=null, CUR_ID='', LOGIN_SEL='';
-var ROLLEN={admin:'Administrator', kdt:'Kommandant', pruefer:'Gerätewart / Prüfer', lesen:'Nur ansehen'};
-var ROLLEN_TXT={admin:'Alles, auch Benutzer und Einstellungen', kdt:'Alles außer Benutzer · unterschreibt als Kommandant · darf löschen', pruefer:'Prüfungen eintragen, Mängel beheben, Fotos und Termine', lesen:'Sieht alles, kann nichts ändern'};
+var ROLLEN={admin:'Administrator', kdt:'Kommandant', pruefer:'Gerätewart / Prüfer', lesen:'Nur ansehen', bestellen:'Nur bestellen'};
+var ROLLEN_TXT={admin:'Alles, auch Benutzer und Einstellungen', kdt:'Alles außer Benutzer · unterschreibt als Kommandant · darf löschen', pruefer:'Prüfungen eintragen, Mängel beheben, Fotos und Termine', lesen:'Sieht alles, kann nichts ändern', bestellen:'Sieht nur die Bestellseite vom Ausschank'};
 function sha256(ascii){
   function rr(v,a){ return (v>>>a)|(v<<(32-a)); }
   var mp=Math.pow, maxWord=mp(2,32), result='', words=[], bitLen=ascii.length*8, hash=[], k=[], pc=0, comp={}, i, j;
@@ -3275,12 +3276,12 @@ function ensureUsers(s){
   Object.keys(s.users).forEach(function(id){ var u=s.users[id]; if(!u||typeof u!=='object'){ delete s.users[id]; return; } if(!ROLLEN[u.rolle]) u.rolle='pruefer'; if(!Array.isArray(u.kats)) u.kats=[]; if(u.aktiv==null) u.aktiv=true; });
 }
 /* Ausschank: eigene Seite im Rahmen. Bleibt beim Wechseln der Reiter offen, damit sie auch ohne Verbindung weiterläuft. */
-function canSchank(){ return SRV.on && !!CUR && (CUR.rolle==='admin'||CUR.rolle==='kdt'||CUR.schank===true); }
-function schankZeigen(an){ var s=$('schank-screen'); if(an && !s.firstChild){ var f=document.createElement('iframe'); f.src='ausschank.html'; f.title='Ausschank'; s.appendChild(f); } s.classList.toggle('hidden',!an); $('app-screen').classList.toggle('schank',an); }
+function canSchank(){ return SRV.on && !!CUR && (CUR.rolle==='admin'||CUR.rolle==='kdt'||CUR.rolle==='bestellen'||CUR.schank===true); }
+function schankZeigen(an){ var s=$('schank-screen'); if(an && !s.firstChild){ var f=document.createElement('iframe'); f.src='ausschank.html'+(CUR&&CUR.rolle==='bestellen'?'#bestellen':''); f.title='Ausschank'; s.appendChild(f); } s.classList.toggle('hidden',!an); $('app-screen').classList.toggle('schank',an); }
 function isAdmin(){ return !!CUR && CUR.rolle==='admin'; }
-function canWrite(){ return !!CUR && CUR.rolle!=='lesen'; }
+function canWrite(){ return !!CUR && CUR.rolle!=='lesen' && CUR.rolle!=='bestellen'; }
 function canEdit(cat){ if(!canWrite()) return false; if(CUR.rolle==='admin'||CUR.rolle==='kdt') return true; return !(CUR.kats||[]).length || CUR.kats.indexOf(cat)>=0; }
-function activeUsers(){ return Object.keys(state.users||{}).filter(function(id){ return state.users[id].aktiv!==false; }).sort(function(a,b){ var o={admin:0,kdt:1,pruefer:2,lesen:3}, x=state.users[a], y=state.users[b]; return (o[x.rolle]-o[y.rolle])||String(x.name).localeCompare(String(y.name)); }); }
+function activeUsers(){ return Object.keys(state.users||{}).filter(function(id){ return state.users[id].aktiv!==false; }).sort(function(a,b){ var o={admin:0,kdt:1,pruefer:2,lesen:3,bestellen:4}, x=state.users[a], y=state.users[b]; return (o[x.rolle]-o[y.rolle])||String(x.name).localeCompare(String(y.name)); }); }
 function refreshCur(){ if(CUR_ID && state.users && state.users[CUR_ID]){ CUR=state.users[CUR_ID]; if(CUR.aktiv===false) doLogout('Dein Zugang wurde deaktiviert.'); } }
 
 /* ---- Anmeldung ---- */
@@ -3738,7 +3739,7 @@ function wastlCard(box){
     }).catch(function(){ toast('Server nicht erreichbar', true); }); }
   function show(){
     var r=WASTL, t='';
-    if(!r.aktiv) t='<p>Ausgeschaltet. Es werden keine Einsatzdaten abgefragt.</p>'+(r.zugangscode?'':'<p style="color:#b45309;font-weight:700">Vor dem Einschalten in Home Assistant bei der App FF Prüfkartei einen Zugangscode setzen.</p>');
+    if(!r.aktiv) t='<p>Ausgeschaltet. Es werden keine Einsatzdaten abgefragt.</p>'+(r.zugangscode?'':'<p style="color:#b45309;font-weight:700">Vor dem Einschalten in Home Assistant bei der App FF Neukirchen einen Zugangscode setzen.</p>');
     else if(r.err) t='<p style="color:#b91c1c;font-weight:700">Infoscreen nicht erreichbar: '+esc(r.err)+'</p>';
     else if(r.status==='wartet') t='<p style="margin-bottom:4px">Diesen Code im Infoscreen-Adminbereich freischalten:</p><div id="wa-code" style="font-size:30px;font-weight:800;letter-spacing:.08em;margin:0 0 8px">'+esc(r.code||'–')+'</div><p style="color:var(--muted);font-size:13px">Danach „Verbindung prüfen“ antippen. Der Code gehört nur zur Prüfkartei, nicht zum Handy.</p>';
     else t='<p style="color:#15803d;font-weight:700">✅ Verbunden · '+(r.anzahl?r.anzahl+(r.anzahl===1?' laufender Einsatz':' laufende Einsätze'):'kein laufender Einsatz')+'</p>'+(/^(data|idle)$/i.test(r.roh)?'':'<p style="color:#b45309;font-size:13px">Unbekannter Status vom Infoscreen: „'+esc(r.roh)+'“</p>');

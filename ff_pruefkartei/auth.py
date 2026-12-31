@@ -10,7 +10,7 @@ import secrets
 import threading
 import time
 
-ROLLEN = ("admin", "kdt", "pruefer", "lesen")
+ROLLEN = ("admin", "kdt", "pruefer", "lesen", "bestellen")
 _LOCK = threading.Lock()
 _FAILS = {}
 DATA = {"dir": "/data", "pins": {}, "tokens": {}}

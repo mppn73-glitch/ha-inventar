@@ -25,7 +25,7 @@ import online
 import schank
 import wastl
 
-VERSION = "1.9.2"
+VERSION = "2.0.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -632,7 +632,7 @@ class Handler(BaseHTTPRequestHandler):
                 uid, user = auth.user_for(DB["state"], token)
             if not user:
                 return self._send(403, {"error": "Bitte neu anmelden", "login": True})
-            if not schank.darf(user):
+            if not schank.darf(user) and not schank.nur_bestellen(user):
                 return self._send(403, {"error": "Keine Berechtigung für den Ausschank"})
             try:
                 return self._send(200, schank.abgleich(uid, user, body))
@@ -663,7 +663,7 @@ def main():
     if DB["state"] is not None and auth.migrate(DB["state"]):
         save_db()
         log("Benutzer eingerichtet / PINs aus dem Datenstand übernommen")
-    log(f"FF Prüfkartei {VERSION} läuft auf Port {PORT}")
+    log(f"FF Neukirchen {VERSION} läuft auf Port {PORT}")
     if not OPT["zugangscode"]:
         log("ACHTUNG: Kein Zugangscode gesetzt – jeder im Netzwerk kann die Daten sehen.")
     log("blaulichtSMS: " + ("eingerichtet" if OPT["bl_kunde"] else "nicht eingerichtet") + " · Kalender: " + ("ja" if OPT["kalender_url"] else "nein"))

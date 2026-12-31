@@ -1,4 +1,4 @@
-# FF Prüfkartei – Feuerwehr Neukirchen an der Wild
+# FF Neukirchen – Feuerwehr Neukirchen an der Wild
 
 Die Prüfkartei läuft hier zentral auf dem Home-Assistant-Rechner. Handys, Tablets,
 PC und Fernseher öffnen sie im Browser und sehen alle **denselben Stand**.

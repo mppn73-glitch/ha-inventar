@@ -18,6 +18,8 @@ BILD = re.compile(r"[a-z]{1,20}")
 ID = re.compile(r"[A-Za-z0-9_.-]{1,80}")
 ZEIT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d{1,3})?Z")
 GRUPPEN = ("kalt", "heiss", "alkohol", "speisen")
+# Was jemand mit der Rolle „Nur bestellen“ bekommt: keine Zahlungen und keine Striche
+SICHTBAR_BESTELLEN = ("art", "va", "va_ende", "uhr", "zeiten", "pers", "best", "best_ende")
 # Startkarte, solange noch nie etwas angelegt wurde
 KARTE = [("almdudler", "Almdudler", "kalt", 250), ("frucade", "Frucade", "kalt", 250), ("murelli", "Murelli", "kalt", 250),
          ("cola", "Cola", "kalt", 250), ("kaffee", "Kaffee", "heiss", 250), ("tee", "Tee", "heiss", 200),
@@ -44,6 +46,10 @@ def init(data_dir, backup_dir, log):
 
 def darf(user):
     return bool(user) and (user.get("rolle") in ("admin", "kdt") or user.get("schank") is True)
+
+
+def nur_bestellen(user):
+    return bool(user) and user.get("rolle") == "bestellen"
 
 
 def _id(e, k, leer=False):
@@ -92,6 +98,29 @@ def pruefe(e):
         if typ == "va":
             dt.date.fromisoformat(str(e.get("datum")))
             r.update(name=_text(e, "name"), datum=e["datum"], probe=e.get("probe") is True)
+            if e.get("kassa") == "zeit":  # Kassa mit Ausschankzeit, Tischen und Bestellungen
+                if e.get("fuer") not in ("ff", "verein", "privat"):
+                    raise ValueError("Feld fuer")
+                r.update(kassa="zeit", fuer=e["fuer"], traeger=_text(e, "traeger"), tische=_zahl(e, "tische", 0, 60))
+        elif typ == "uhr":
+            r["an"] = e.get("an") is True
+        elif typ == "zeiten":
+            for k in ("von", "bis"):
+                if not isinstance(e.get(k), str) or not ZEIT.fullmatch(e[k]):
+                    raise ValueError("Feld " + k)
+            if e["bis"] <= e["von"]:
+                raise ValueError("Feld bis")
+            r.update(von=e["von"], bis=e["bis"])
+        elif typ == "best":
+            pos = e.get("pos")
+            if not isinstance(pos, list) or not 1 <= len(pos) <= 100:
+                raise ValueError("Feld pos")
+            r.update(p=_id(e, "p", True), pos=[{"a": _id(q, "a"), "n": _zahl(q, "n", 1, 999)} for q in pos],
+                     notiz=str(e.get("notiz") or "").strip()[:120])
+        elif typ == "best_ende":
+            if e.get("st") not in ("fertig", "offen", "weg"):
+                raise ValueError("Feld st")
+            r.update(ref=_id(e, "ref"), st=e["st"])
         elif typ == "va_ende":
             r["zu"] = e.get("zu") is True
         elif typ == "pers":
@@ -131,12 +160,15 @@ def abgleich(uid, user, body):
     db, ok, nein, neu = S["db"], [], [], body.get("neu") or []
     if not isinstance(neu, list) or len(neu) > 500:
         raise ValueError("zu viele Einträge")
+    nurb = nur_bestellen(user)
     jetzt = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with _LOCK:
         with db:
             for e in neu:
                 try:
                     r = pruefe(e)
+                    if nurb and not _darf_bestellen(db, uid, r):
+                        raise ValueError("Nur Bestellen erlaubt")
                 except (ValueError, TypeError, AttributeError) as x:
                     nein.append({"id": str((e.get("id") if isinstance(e, dict) else "") or ""), "grund": str(x)})
                     continue
@@ -149,8 +181,22 @@ def abgleich(uid, user, body):
         zeilen = db.execute("select nr, wer, empfangen, inhalt from buch where nr > ? order by nr", (0 if alles else seit,)).fetchall()
         if ok:
             _sichern(any(e.get("typ") == "va_ende" for e in neu if isinstance(e, dict)))
-    return {"ok": True, "nr": ende, "alles": alles, "genommen": ok, "abgelehnt": nein,
-            "buch": [dict(json.loads(i), nr=n, wer=w, empfangen=z) for n, w, z, i in zeilen]}
+    buch = [dict(json.loads(i), nr=n, wer=w, empfangen=z) for n, w, z, i in zeilen]
+    if nurb:
+        buch = [e for e in buch if e.get("typ") in SICHTBAR_BESTELLEN]
+    return {"ok": True, "nr": ende, "alles": alles, "genommen": ok, "abgelehnt": nein, "nurb": nurb, "buch": buch}
+
+
+def _darf_bestellen(db, uid, r):
+    """Rolle „Nur bestellen“: Bestellung aufgeben, Tisch oder Name anlegen, eigene Bestellung zurücknehmen."""
+    if r["typ"] == "best":
+        return True
+    if r["typ"] == "pers":
+        return not r["weg"]
+    if r["typ"] == "best_ende" and r["st"] == "weg":
+        z = db.execute("select uid from buch where id = ?", (r["ref"],)).fetchone()
+        return bool(z) and z[0] == uid
+    return False
 
 
 def _sichern(sofort):
