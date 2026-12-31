@@ -265,7 +265,7 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView v, String url) {
             if (fehler || !eigene(Uri.parse(url))) return;
             meldung.setVisibility(View.GONE);
-            v.evaluateJavascript("(function(){window.print=function(){FFApp.drucken('" + kennwort + "')};"
+            v.evaluateJavascript("(function(){var c=document.createElement('style');c.textContent='@media print{html,body{height:auto!important;min-height:0!important}#print-root .pk-page{height:208mm!important}#print-root .pk-page.kb{height:295mm!important}#print-root .pk-page:last-child{break-after:avoid!important;page-break-after:avoid!important}}';document.head.appendChild(c);window.print=function(){FFApp.drucken('" + kennwort + "')};"
                 + "document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IFRAME'){try{e.target.contentWindow.print=function(){alert('Drucken geht hier in der Handy-App nicht. Bitte am PC oder Tablet im Browser drucken.')}}catch(x){}}},true)})()", null);
         }
     }
