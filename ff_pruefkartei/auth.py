@@ -13,7 +13,12 @@ import time
 ROLLEN = ("admin", "kdt", "pruefer", "lesen", "bestellen")
 _LOCK = threading.Lock()
 _FAILS = {}
-DATA = {"dir": "/data", "pins": {}, "tokens": {}}
+DATA = {"dir": "/data", "pins": {}, "tokens": {}, "stark": {}}
+TAGE = 30        # Anmeldung läuft ab, wenn sie so lange nicht benutzt wurde
+TAGE_NETZ = 14   # dasselbe für Anmeldungen aus dem Internet
+PIN_MIN, PIN_MAX = 6, 12
+NETZ_FEHLER = "Name oder PIN falsch. Übers Internet geht es nur mit einer PIN ab 6 Ziffern."
+NETZ_SPERRE = "Zu viele Fehlversuche. Bitte später nochmal versuchen."
 
 
 def pin_hash(uid, pin):
@@ -44,6 +49,7 @@ def init(data_dir):
     DATA["dir"] = data_dir
     DATA["pins"] = _load("pins.json")
     DATA["tokens"] = _load("tokens.json")
+    DATA["stark"] = _load("pins_stark.json")
 
 
 def migrate(state):
@@ -71,10 +77,13 @@ def migrate(state):
                 DATA["pins"].setdefault(uid, u["pinHash"])
             del u["pinHash"]
             changed = moved = True
-    for uid in users:
-        if uid not in DATA["pins"]:
-            DATA["pins"][uid] = pin_hash(uid, "000")
-            moved = True
+    # Ohne PIN kann sich niemand anmelden. Nur wenn sonst kein Administrator hineinkäme (neue Installation,
+    # fremdes Backup), gilt einmalig 000 und muss beim ersten Anmelden geändert werden.
+    admins = [i for i, u in users.items() if isinstance(u, dict) and u.get("rolle") == "admin" and u.get("aktiv") is not False]
+    if admins and not any(i in DATA["pins"] for i in admins):
+        for i in admins:
+            DATA["pins"][i] = pin_hash(i, "000")
+        moved = True
     s = state.get("settings")
     if isinstance(s, dict):
         for k in ("pinCmd", "pinSd"):
@@ -100,58 +109,167 @@ def public(state):
     return out
 
 
-def login(state, uid, pin):
-    users = (state or {}).get("users") or {}
-    u = users.get(uid)
-    if not isinstance(u, dict) or u.get("aktiv") is False:
-        return None, "Unbekannter Benutzer"
-    now = time.time()
-    f = _FAILS.get(uid, [0, 0])
-    if f[0] >= 5 and now - f[1] < 60:
-        return None, "Zu viele Fehlversuche – bitte 1 Minute warten"
-    if (DATA["pins"].get(uid) or pin_hash(uid, "000")) != pin_hash(uid, str(pin)):
-        _FAILS[uid] = [f[0] + 1 if now - f[1] < 600 else 1, now]
-        return None, "Falsche PIN"
-    _FAILS.pop(uid, None)
+def anmeldeliste(state, netz=False):
+    """Was ein Gerät vor der Anmeldung bekommt: Name der Feuerwehr und wer sich anmelden kann. Im Internet auch das nicht."""
+    st = state if isinstance(state, dict) else {}
+    out = {"ffName": (st.get("settings") or {}).get("ffName") or "", "users": {}}
+    if not netz:
+        out["users"] = {k: {"name": u.get("name"), "rolle": u.get("rolle"), "kats": [], "aktiv": True}
+                        for k, u in (st.get("users") or {}).items() if isinstance(u, dict) and u.get("aktiv") is not False}
+    return out
+
+
+def fuer(state, uid, user):
+    """Stand für einen angemeldeten Benutzer. Wer nur bestellt, bekommt keine Prüfkartei."""
+    if (user or {}).get("rolle") != "bestellen":
+        return public(state)
+    return {"version": state.get("version"), "settings": {"ffName": (state.get("settings") or {}).get("ffName")},
+            "users": {uid: {k: v for k, v in user.items() if k != "pinHash"}}}
+
+
+def _norm(name):
+    return " ".join(str(name or "").split()).casefold()[:80]
+
+
+def _gesperrt(key, now):
+    f = _FAILS.get(key)
+    return bool(f) and now < f[1]
+
+
+def _fehlversuch(key, now, netz, ab):
+    """Im eigenen Netz nach 5 Fehlern 1 Minute Pause. Im Internet ab `ab` Fehlern 15 Minuten, dann jedes Mal doppelt, höchstens 24 Stunden."""
+    if len(_FAILS) > 5000:
+        for k in sorted(_FAILS, key=lambda k: _FAILS[k][2])[:2500]:
+            _FAILS.pop(k, None)
+    n, _, zuletzt = _FAILS.get(key, (0, 0, 0))
+    if now - zuletzt > (172800 if netz else 600):
+        n = 0
+    n += 1
+    if netz:
+        bis = now + min(86400, 900 * 2 ** min(n - ab, 10)) if n >= ab else 0
+    else:
+        bis = now + 60 if n >= ab else 0
+    _FAILS[key] = (n, bis, now)
+
+
+def _raeumen(now):
+    for t in [t for t, e in DATA["tokens"].items() if _abgelaufen(e, now)]:
+        DATA["tokens"].pop(t, None)
+
+
+def _abgelaufen(ent, now):
+    return now - max(ent.get("t", 0), ent.get("z", 0)) > 86400 * (TAGE_NETZ if ent.get("netz") else TAGE)
+
+
+def login(state, uid, pin, netz=False, name="", ip=""):
+    """Liefert (Token, Benutzer-ID, Fehlertext, neue PIN nötig)."""
+    users = {k: u for k, u in ((state or {}).get("users") or {}).items() if isinstance(u, dict) and u.get("aktiv") is not False}
+    now, pin = time.time(), str(pin)
+    if netz:
+        n = _norm(name)
+        treffer = [k for k, u in users.items() if n and _norm(u.get("name")) == n]
+        uid = treffer[0] if len(treffer) == 1 else ""
+        keys = [(("netz", n), 5), (("ip", ip), 20)]
+        if any(_gesperrt(k, now) for k, _ in keys):
+            return None, "", NETZ_SPERRE, False
+        # Immer gleich viel rechnen und immer derselbe Text: verrät nicht, ob es den Namen gibt oder die PIN zu kurz ist
+        gut = secrets.compare_digest(DATA["pins"].get(uid) or "-", pin_hash(uid, pin)) and bool(DATA["stark"].get(uid))
+        if not gut:
+            for k, ab in keys:
+                _fehlversuch(k, now, True, ab)
+            return None, "", NETZ_FEHLER, False
+        _FAILS.pop(keys[0][0], None)
+    else:
+        if uid not in users:
+            return None, "", "Unbekannter Benutzer", False
+        if _gesperrt(uid, now):
+            return None, "", "Zu viele Fehlversuche – bitte 1 Minute warten", False
+        if uid not in DATA["pins"]:
+            return None, "", "Für dich ist noch keine PIN eingerichtet. Bitte den Administrator fragen.", False
+        if not secrets.compare_digest(DATA["pins"][uid], pin_hash(uid, pin)):
+            _fehlversuch(uid, now, False, 5)
+            return None, "", "Falsche PIN", False
+        _FAILS.pop(uid, None)
+    neu = default_pin(uid)
     tok = secrets.token_hex(24)
     with _LOCK:
-        DATA["tokens"][tok] = {"u": uid, "t": int(now)}
+        _raeumen(now)
+        DATA["tokens"][tok] = dict({"u": uid, "t": int(now)}, **({"netz": True} if netz else {}), **({"neu": True} if neu else {}))
         if len(DATA["tokens"]) > 500:  # alte Anmeldungen aufräumen
             for k in sorted(DATA["tokens"], key=lambda k: DATA["tokens"][k]["t"])[:100]:
                 DATA["tokens"].pop(k, None)
         _save("tokens.json", DATA["tokens"])
-    return tok, ""
+    return tok, uid, "", neu
 
 
-def user_for(state, token):
-    if not token:
-        return None, None
-    ent = DATA["tokens"].get(token)
-    if not ent:
+def user_for(state, token, netz=False, neu_ok=False):
+    ent = DATA["tokens"].get(token) if token else None
+    now = time.time()
+    if not ent or _abgelaufen(ent, now) or bool(ent.get("netz")) != netz or (ent.get("neu") and not neu_ok):
         return None, None
     u = ((state or {}).get("users") or {}).get(ent["u"])
     if not isinstance(u, dict) or u.get("aktiv") is False:
         return None, None
+    if now - max(ent.get("t", 0), ent.get("z", 0)) > 43200:  # höchstens zweimal am Tag schreiben
+        with _LOCK:
+            ent["z"] = int(now)
+            _save("tokens.json", DATA["tokens"])
     return ent["u"], u
 
 
-def set_pin(state, actor_id, actor, uid, pin):
+def abmelden(token):
+    with _LOCK:
+        if DATA["tokens"].pop(token, None):
+            _save("tokens.json", DATA["tokens"])
+
+
+def pin_fehler(pin):
+    if not (pin.isascii() and pin.isdigit()) or not PIN_MIN <= len(pin) <= PIN_MAX:
+        return "PIN: 6 bis 12 Ziffern"
+    if len(set(pin)) < 3 or pin in "012345678901234567890" or pin in "098765432109876543210":
+        return "Diese PIN ist zu leicht zu erraten"
+    return ""
+
+
+def set_pin(state, actor_id, actor, uid, pin, token="", netz=False, alt=""):
     pin = str(pin or "")
-    if not pin.isdigit() or not 3 <= len(pin) <= 8:
-        return "PIN: 3 bis 8 Ziffern"
+    if netz and actor_id != uid:
+        return "PINs anderer Personen gehen nur im eigenen Netz, nicht übers Internet"
     if actor_id != uid and (actor or {}).get("rolle") != "admin":
         return "Nur der Administrator darf PINs anderer ändern"
-    if actor_id != uid and uid not in ((state or {}).get("users") or {}):
-        # Benutzer wurde eben erst angelegt und ist noch nicht übertragen: trotzdem merken
-        pass
+    if netz:
+        now, key = time.time(), ("alt", uid)
+        if _gesperrt(key, now):
+            return NETZ_SPERRE
+        if not secrets.compare_digest(DATA["pins"].get(uid) or "-", pin_hash(uid, str(alt or ""))):
+            _fehlversuch(key, now, True, 5)
+            return "Die bisherige PIN stimmt nicht"
+    err = pin_fehler(pin)
+    if err:
+        return err
+    # Ein Benutzer, der eben erst angelegt wurde, ist im Stand vielleicht noch nicht da: trotzdem merken
     with _LOCK:
         DATA["pins"][uid] = pin_hash(uid, pin)
+        DATA["stark"][uid] = 1
         _save("pins.json", DATA["pins"])
+        _save("pins_stark.json", DATA["stark"])
+        for t in [t for t, e in DATA["tokens"].items() if e["u"] == uid and t != token]:
+            DATA["tokens"].pop(t, None)  # andere Geräte müssen sich mit der neuen PIN anmelden
+        if token in DATA["tokens"]:
+            DATA["tokens"][token].pop("neu", None)
+        _save("tokens.json", DATA["tokens"])
+    _FAILS.pop(uid, None)
     return ""
 
 
 def default_pin(uid):
     return DATA["pins"].get(uid) == pin_hash(uid, "000")
+
+
+def pin_stand(state):
+    """Für den Administrator: wessen PIN fehlt, noch 000 ist, zu kurz fürs Internet ist oder passt."""
+    return {k: "fehlt" if k not in DATA["pins"] else "start" if default_pin(k) else "gut" if DATA["stark"].get(k) else "kurz"
+            for k in ((state or {}).get("users") or {})}
 
 
 PRUEFER_TOP = {"termine", "einsatz", "kontroll", "lastBackup", "seedVersion", "version"}
@@ -166,9 +284,14 @@ def blatt_ungeprueft(s):
     return not any(any(v or []) for v in (s.get("vals") or {}).values())
 
 
-def filter_patches(state, user, patches):
+def filter_patches(state, user, patches, netz=False):
     """Lässt nur die Änderungen durch, die dieser Benutzer machen darf."""
     rolle = (user or {}).get("rolle")
+    if netz:  # Benutzer und Rechte nur im eigenen Netz ändern
+        n = len(patches)
+        patches = [p for p in patches if not (p.get("k") == "top" and p.get("key") == "users")]
+        ok, rejected = filter_patches(state, user, patches)
+        return ok, rejected + n - len(patches)
     if rolle == "admin":
         return patches, 0
     if rolle not in ("kdt", "pruefer"):

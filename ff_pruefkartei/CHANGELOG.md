@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.1.0
+- Sicherheit: Daten werden erst nach der Anmeldung geladen und beim Abmelden wieder vom Schirm genommen
+- Neue PINs brauchen 6 bis 12 Ziffern. Die Start-PIN 000 muss beim ersten Anmelden geändert werden. Bestehende PINs gelten im eigenen Netz weiter
+- Anmeldungen laufen nach 30 Tagen ohne Benutzung ab, Abmelden und eine neue PIN beenden sie sofort
+- „Nur bestellen“ bekommt vom Server keine Daten der Prüfkartei mehr
+- Eingang für den Zugang übers Internet vorbereitet (noch nicht von außen erreichbar)
+
 ## 2.0.1
 - „Nur bestellen“: Das Handy nimmt immer die zuletzt gestartete Kassa mit Zeit, auch wenn noch eine einfache Kassa offen ist
 

@@ -2063,7 +2063,7 @@ function idbGet(){ return openDb().then(function(db){ return new Promise(functio
 function idbPut(val){ return openDb().then(function(db){ return new Promise(function(res,rej){ var t=db.transaction(DB_STORE,'readwrite'); t.objectStore(DB_STORE).put(val,DB_KEY); t.oncomplete=function(){res();}; t.onerror=function(){rej(t.error);}; t.onabort=function(){rej(t.error);}; }); }); }
 var useLs = false, saveTimer = null;
 /* ======================= SERVER-BETRIEB (Home-Assistant-Add-on) ======================= */
-var SRV = { tok:(function(){ try{ return localStorage.getItem('ff_tok')||''; }catch(_){ return ''; } })(), needLogin:false, on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false };
+var SRV = { tok:(function(){ try{ return localStorage.getItem('ff_tok')||''; }catch(_){ return ''; } })(), needLogin:false, on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false, voll:false, netz:false };
 var UI_KEYS = ['sigFilter','activeCategory','activeView','activeSheet','lastSaved','vwTab','blFilter','invFilter'];
 var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz','users','standorte'];
 var URLQ = new URLSearchParams(location.search);
@@ -2149,6 +2149,7 @@ function setNet(ok, msg){
 function pendingUnits(){ var u=units(state), sp=SRV.sperr||{}; Object.keys(sp).forEach(function(k){ if(u[k]===sp[k]){ if(SRV.base&&SRV.base[k]!==undefined) u[k]=SRV.base[k]; else delete u[k]; } }); return u; }
 function srvFlush(){
   if(SRV.inflight){ SRV.again=true; return; }
+  if(!SRV.needInit && (!SRV.voll || (CUR&&CUR.rolle==='bestellen'))) return;   /* ohne vollständigen Stand nie etwas schicken */
   if(!SRV.needInit && (SRV.needLogin || !CUR)) return;   /* erst nach der Anmeldung übertragen */
   var cur=pendingUnits(), patches=diffUnits(SRV.base||{}, cur);
   if(!patches.length && !SRV.needInit){ setNet(true); return; }
@@ -2169,6 +2170,7 @@ function srvFlush(){
     { SRV.sperr=SRV.sperr||{}; var u2=units(state); Object.keys(u2).forEach(function(k){ if(u2[k]!==srvU[k] && u2[k]===cur[k]) SRV.sperr[k]=u2[k]; }); }
     if(res.renamed && Object.keys(res.renamed).length) toast('Inventarnummer war schon vergeben – neu: '+Object.values(res.renamed).join(', '));
     setNet(true);
+    if(!CUR && !TVMODE){ SRV.again=false; if(!diffUnits(SRV.base, pendingUnits()).length){ leererStand({ffName:ffName(), users:SRV.netz?{}:state.users}); anmeldeListe(); } return; }   /* inzwischen abgemeldet und alles übertragen */
     if(extra.length || SRV.again){ SRV.again=false; srvFlush(); }
   }).catch(function(e){
     SRV.inflight=false;
@@ -2178,11 +2180,11 @@ function srvFlush(){
 }
 function srvPoll(){
   if(!SRV.on || SRV.inflight) return;
-  if(CUR && diffUnits(SRV.base||{}, pendingUnits()).length){ srvFlush(); }
+  if(CUR && SRV.voll && diffUnits(SRV.base||{}, pendingUnits()).length){ srvFlush(); }
   api(TVMODE?'rev?tv=1':'rev',null,8000).then(function(r){
     if(SRV.inflight) { showOnline(r.online); return; }
     setNet(true); showOnline(r.online);
-    if(r.rev!==SRV.rev){ return api('state').then(function(d){ SRV.rev=d.rev; if(!d.state) return; SRV.base=units(d.state); adoptServerState(d.state, diffUnits(SRV.base, SRV.base)); setNet(true); }); }
+    if(r.rev!==SRV.rev){ if(!CUR&&!TVMODE){ return SRV.voll?null:anmeldeListe(); } return api(TVMODE?'state?tv=1':'state').then(function(d){ if(!d.state){ if(CUR) needRelogin(); return; } SRV.rev=d.rev; SRV.voll=!d.klein; SRV.base=units(d.state); adoptServerState(d.state, diffUnits(SRV.base, SRV.base)); setNet(true); }); }
   }).catch(function(e){ if(e&&e.code===401) askKey(); setNet(false); });
 }
 /* ---- Wer ist online? ---- */
@@ -2245,15 +2247,24 @@ function keepUrlKey(){
     var u=new URL(location.href); u.searchParams.delete('key'); history.replaceState(null,'',u.pathname+u.search+u.hash);
   }catch(_){}
 }
+/* Vor der Anmeldung gibt es nur den Namen der Feuerwehr und die Personenliste. Die Daten kommen erst danach. */
+function leererStand(a){
+  var alt=state; state=normalizeState(null); if(alt) UI_KEYS.forEach(function(k){ if(alt[k]!==undefined) state[k]=alt[k]; });
+  if(a.ffName) state.settings.ffName=a.ffName; state.users=a.users||{}; SRV.voll=false; SRV.base=null; SRV.sperr=null;
+}
+function anmeldeListe(){ return api('state',null,15000).then(function(d){ if(CUR||SRV.voll||!d.anmeldung) return; SRV.rev=d.rev; leererStand(d.anmeldung); renderLoginUsers(); applyBackground(); updateCounts(); }).catch(function(){}); }
 function srvLoad(){
-  return api('state',null,15000).catch(function(e){
-    if(e&&e.code===401) return askKey().then(function(){ return api('state',null,15000); });
+  var weg=TVMODE?'state?tv=1':'state';
+  return api(weg,null,15000).catch(function(e){
+    if(e&&e.code===401) return askKey().then(function(){ return api(weg,null,15000); });
     throw e;
   }).then(function(d){
     keepUrlKey();
     SRV.rev=d.rev;
-    if(!d.state){ SRV.needInit=true; SRV.base={}; state=normalizeState(null); }
-    else { SRV.base=units(d.state); state=normalizeState(clone(d.state)); }
+    if(d.leer){ SRV.needInit=true; SRV.voll=true; SRV.base={}; state=normalizeState(null); }
+    else if(!d.state) leererStand(d.anmeldung||{});
+    else if(TVMODE){ SRV.base=units(d.state); state=normalizeState(clone(d.state)); }
+    else leererStand({ffName:(d.state.settings||{}).ffName, users:d.state.users});
     setNet(true);
     setInterval(srvPoll, 10000);
   });
@@ -2262,7 +2273,7 @@ function srvLoad(){
 function loadState(){
   var probe = (location.protocol==='http:'||location.protocol==='https:') ? api('info',null,5000).then(function(i){ return i&&i.server ? i : null; }).catch(function(){ return null; }) : Promise.resolve(null);
   return probe.then(function(info){
-    if(info){ SRV.on=true; SRV.ai=!!info.ai; SRV.kiosk=!!info.kiosk; return srvLoad().catch(function(){ setNet(false,'Server nicht erreichbar'); state=normalizeState(null); }); }
+    if(info){ SRV.on=true; SRV.ai=!!info.ai; SRV.kiosk=!!info.kiosk; SRV.netz=!!info.netz; return srvLoad().catch(function(){ setNet(false,'Server nicht erreichbar'); state=normalizeState(null); state.users={}; SRV.rev=-1; setInterval(srvPoll,10000); }); }
     return loadLocalState();
   });
 }
@@ -2410,7 +2421,7 @@ function updateCounts(){
   $('nav-defect-count').textContent=String(def); $('nav-defect-count').className='count-tag'+(def?' err':'');
   $('nav-inv-count').textContent=String(state.inventory.length);
   $('nav-lage-tag').classList.toggle('hidden', !(state.einsatz&&state.einsatz.aktiv)); $('nav-lage-tag').className='count-tag err'+((state.einsatz&&state.einsatz.aktiv)?'':' hidden');
-  $('login-ff-title').textContent=ffName();
+  $('login-ff-title').textContent=ffName(); document.querySelector('#login-screen .hero-stats').style.display=SRV.on&&!SRV.voll?'none':'';
   $('login-kicker').textContent = SRV.on ? 'FF Neukirchen • Server-System' : 'FF Neukirchen • Offline-System';
   $('brand-title').textContent=ffName().toUpperCase();
   $('login-sub').textContent = (state.settings.ffAddr||'') + ' · ' + BUILTIN.length + ' Original-Prüfkarteiblätter (ÖBFV)';
@@ -3287,59 +3298,81 @@ function refreshCur(){ if(CUR_ID && state.users && state.users[CUR_ID]){ CUR=sta
 /* ---- Anmeldung ---- */
 function renderLoginUsers(){
   var box=$('login-users'); if(!box) return;
+  if(SRV.netz){   /* übers Internet keine Namensliste */
+    if(!$('login-name')){ box.innerHTML='<label style="display:block;font-size:15px">Dein Name<input id="login-name" type="text" autocomplete="username" autocapitalize="words" spellcheck="false" maxlength="60" style="display:block;width:100%;font-size:20px;padding:12px;margin-top:6px"></label><p style="color:var(--muted);font-size:14px;margin:8px 0 0">So wie dich der Administrator eingetragen hat.</p>'; $('login-name').value=lsGet('ff_last_name'); }
+    return;
+  }
   var ids=activeUsers(); if(!LOGIN_SEL || ids.indexOf(LOGIN_SEL)<0) LOGIN_SEL=lsGet('ff_last_user'); if(ids.indexOf(LOGIN_SEL)<0) LOGIN_SEL='';
   box.innerHTML=ids.map(function(id){ var u=state.users[id]; return '<button type="button" class="role-btn'+(id===LOGIN_SEL?' active':'')+'" data-uid="'+esc(id)+'"><strong>'+esc(u.name)+'</strong><br><small style="color:var(--muted);">'+esc(ROLLEN[u.rolle])+'</small></button>'; }).join('')||'<p style="color:var(--muted)">Noch keine Benutzer.</p>';
   box.querySelectorAll('[data-uid]').forEach(function(b){ b.onclick=function(){ LOGIN_SEL=b.dataset.uid; pinBuffer=''; renderPinDots(); $('login-status').textContent=''; renderLoginUsers(); }; });
 }
-function enterApp(uid, stdPin){
-  CUR_ID=uid; CUR=state.users[uid]; lsSet('ff_last_user',uid);
+function enterApp(uid){
+  CUR_ID=uid; CUR=state.users[uid]; lsSet('ff_last_user',uid); if(SRV.netz) lsSet('ff_last_name',CUR.name);
   $('login-status').textContent=''; state.activeView='desktop';
   $('login-screen').classList.add('hidden'); $('app-screen').classList.remove('hidden');
   renderApp();
-  if(stdPin) setTimeout(function(){ toast('Du verwendest noch die Start-PIN 000 – bitte oben bei deinem Namen „PIN ändern“', true); }, 400);
   if(SRV.on){ SRV.needLogin=false; SRV.sperr=null; srvFlush(); setTimeout(srvPoll,600); }
 }
+/* Nach der richtigen PIN: Daten holen, dann öffnen. Liegen hier noch ungesendete Änderungen, bleiben sie und werden nachgereicht. */
+function hineingehen(uid){
+  if(SRV.voll && state.users[uid]){ enterApp(uid); return; }
+  $('login-status').textContent='Daten werden geladen …';
+  return api('state',null,60000).then(function(d){
+    if(!d.state||!(d.state.users||{})[uid]) throw new Error('kein Stand');
+    SRV.rev=d.rev; SRV.voll=!d.klein; SRV.base=units(d.state); state=normalizeState(clone(d.state)); setNet(true); enterApp(uid);
+  }).catch(function(e){ $('login-status').textContent='Daten konnten nicht geladen werden. Bitte nochmal anmelden.'; if(window.console) console.warn(e); });
+}
 function tryLogin(){
-  var uid=LOGIN_SEL, pin=pinBuffer; pinBuffer=''; renderPinDots();
-  if(!uid||!state.users[uid]){ $('login-status').textContent='Bitte zuerst deinen Namen antippen.'; return; }
+  var name=SRV.netz?($('login-name')?$('login-name').value.trim():''):'', uid=LOGIN_SEL, pin=pinBuffer; pinBuffer=''; renderPinDots();
+  if(SRV.netz?!name:(!uid||!state.users[uid])){ $('login-status').textContent=SRV.netz?'Bitte zuerst deinen Namen eintragen.':'Bitte zuerst deinen Namen antippen.'; return; }
   if(!pin){ $('login-status').textContent='Bitte PIN eingeben.'; return; }
-  var h=pinHash(uid,pin);
   if(SRV.on){
     $('login-status').textContent='Anmelden …';
-    api('login',{id:uid,pin:pin},15000).then(function(r){
+    api('login',SRV.netz?{name:name,pin:pin}:{id:uid,pin:pin},15000).then(function(r){
       if(!r.ok){ $('login-status').textContent=r.error||'Falsche PIN.'; return; }
-      SRV.tok=r.token; lsSet('ff_tok',r.token); lsSet('ff_off_'+uid,h); enterApp(uid, r.standardPin);
+      uid=r.id; SRV.tok=r.token; lsSet('ff_tok',r.token); if(!SRV.netz) lsSet('ff_off_'+uid,pinHash(uid,pin));
+      if(r.neuePin){ $('login-status').textContent='Bitte zuerst eine eigene PIN festlegen.'; pinDialog(uid,function(){ hineingehen(uid); }); return; }
+      return hineingehen(uid);
     }).catch(function(e){
       if(e&&e.code===401){ $('login-status').textContent=''; askKey(); return; }
-      if(lsGet('ff_off_'+uid)===h){ toast('Server nicht erreichbar – Anmeldung offline, Änderungen werden später übertragen'); enterApp(uid, pin==='000'); }
-      else $('login-status').textContent='Server nicht erreichbar. Auf diesem Gerät warst du noch nie angemeldet.';
+      if(!SRV.netz&&SRV.voll&&lsGet('ff_off_'+uid)===pinHash(uid,pin)){ toast('Server nicht erreichbar – Anmeldung offline, Änderungen werden später übertragen'); enterApp(uid); }
+      else $('login-status').textContent='Server nicht erreichbar. Bitte gleich nochmal versuchen.';
     });
     return;
   }
-  if(state.users[uid].pinHash===h) enterApp(uid, pin==='000'); else $('login-status').textContent='Falsche PIN.';
+  if(state.users[uid].pinHash===pinHash(uid,pin)) enterApp(uid); else $('login-status').textContent='Falsche PIN.';
 }
 function doLogout(msg){
-  flushSave(); if(SRV.on&&SRV.tok) api('abmelden',{},8000).catch(function(){}); CUR=null; CUR_ID=''; showOnline(null); lsSet('ff_tok',''); SRV.tok='';
+  flushSave();
+  if(SRV.on&&SRV.tok){ var h={'Content-Type':'application/json','X-FF-Key':srvKey(),'X-FF-Token':SRV.tok}; setTimeout(function(){ fetch('api/abmelden',{method:'POST',headers:h,body:'{}'}).catch(function(){}); }, SRV.inflight?4000:0); }   /* laufende Übertragung noch fertig werden lassen */
+  var offen=SRV.on && SRV.voll && (SRV.inflight || diffUnits(SRV.base||{}, pendingUnits()).length>0);
+  CUR=null; CUR_ID=''; showOnline(null); lsSet('ff_tok',''); SRV.tok='';
   $('schank-screen').innerHTML=''; $('app-screen').classList.remove('ohne-tabs'); schankZeigen(false);
   $('app-screen').classList.add('hidden'); $('login-screen').classList.remove('hidden');
+  if(SRV.on && !offen){ leererStand({ffName:ffName(), users:SRV.netz?{}:state.users}); anmeldeListe(); }   /* nach dem Abmelden bleiben keine Daten am Schirm */
   renderLoginUsers(); applyBackground(); updateCounts(); if(msg) $('login-status').textContent=msg;
 }
 function needRelogin(){ if(TVMODE||!CUR) { SRV.needLogin=true; return; } SRV.needLogin=true; doLogout('Bitte neu anmelden.'); }
 
 /* ---- PIN ändern / setzen ---- */
-function setPin(uid, pin, done){
-  if(!/^\d{3,8}$/.test(pin)) { toast('PIN: 3 bis 8 Ziffern', true); return; }
+function pinFehler(p){
+  if(!/^\d{6,12}$/.test(p)) return 'PIN: 6 bis 12 Ziffern';
+  var v={}; p.split('').forEach(function(z){ v[z]=1; });
+  return Object.keys(v).length<3 || '012345678901234567890'.indexOf(p)>=0 || '098765432109876543210'.indexOf(p)>=0 ? 'Diese PIN ist zu leicht zu erraten' : '';
+}
+function setPin(uid, pin, done, alt){
+  var pf=pinFehler(pin); if(pf){ toast(pf, true); return; }
   if(SRV.on){
-    api('setpin',{id:uid,pin:pin},15000).then(function(r){ if(r.ok){ if(uid===CUR_ID) lsSet('ff_off_'+uid,pinHash(uid,pin)); toast('PIN gespeichert'); if(done) done(); } else if(r.login) needRelogin(); else toast(r.error||'PIN nicht gespeichert', true); })
+    api('setpin',{id:uid,pin:pin,alt:alt||''},15000).then(function(r){ if(r.ok){ if(uid===CUR_ID&&!SRV.netz) lsSet('ff_off_'+uid,pinHash(uid,pin)); toast('PIN gespeichert'); if(done) done(); } else if(r.login) needRelogin(); else toast(r.error||'PIN nicht gespeichert', true); })
       .catch(function(){ toast('Server nicht erreichbar – PIN nicht geändert', true); });
     return;
   }
   state.users[uid].pinHash=pinHash(uid,pin); saveState('PIN gespeichert'); if(done) done();
 }
-function pinDialog(uid){
-  var u=state.users[uid];
-  openModal('TERMIN','PIN ändern – '+u.name,'<div class="ki-grid"><label>Neue PIN<input id="pd-1" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>Neue PIN wiederholen<input id="pd-2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label></div><div class="row" style="justify-content:center;margin-top:14px"><button type="button" class="btn-green" id="pd-ok">✓ Speichern</button></div>','3 bis 8 Ziffern');
-  $('pd-ok').onclick=function(){ var a=$('pd-1').value.trim(), b=$('pd-2').value.trim(); if(a!==b) return toast('Die beiden PINs sind verschieden', true); setPin(uid,a,closeModal); };
+function pinDialog(uid, danach){
+  var u=state.users[uid]||{name:''}, feld=function(id,t,ac){ return '<label>'+t+'<input id="'+id+'" type="password" inputmode="numeric" autocomplete="'+ac+'" maxlength="12"></label>'; };
+  openModal('TERMIN',(danach?'Eigene PIN festlegen':'PIN ändern')+(u.name?' – '+u.name:''),(danach?'<p>Die Start-PIN 000 gilt nur einmal. Ab jetzt meldest du dich mit deiner eigenen PIN an.</p>':'')+'<div class="ki-grid">'+(SRV.netz?feld('pd-0','Bisherige PIN','current-password'):'')+feld('pd-1','Neue PIN','new-password')+feld('pd-2','Neue PIN wiederholen','new-password')+'</div><div class="row" style="justify-content:center;margin-top:14px"><button type="button" class="btn-green" id="pd-ok">✓ Speichern</button></div>','6 bis 12 Ziffern, nicht 123456 oder das Geburtsdatum');
+  $('pd-ok').onclick=function(){ var a=$('pd-1').value.trim(), b=$('pd-2').value.trim(); if(a!==b) return toast('Die beiden PINs sind verschieden', true); setPin(uid,a,function(){ closeModal(); if(danach) danach(); },$('pd-0')?$('pd-0').value.trim():''); };
 }
 
 /* ---- Verwaltung: Benutzer ---- */
@@ -3348,9 +3381,11 @@ function renderBenutzer(panel){
   panel.innerHTML='<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">👥 Benutzer &amp; Berechtigungen</h3><button type="button" class="btn-green" id="bn-add">+ Person anlegen</button></div>'+
     '<p style="color:var(--muted);font-size:13px">Jede Person meldet sich mit ihrem Namen und eigener PIN an. Ihr Name kommt automatisch bei „Name Geräteprüfer“ hinein.</p>'+
     '<table class="inv-table"><thead><tr><th>Name</th><th>Rolle</th><th>Darf bearbeiten</th><th></th></tr></thead><tbody>'+ids.map(function(id){ var u=state.users[id];
-      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='admin'||u.rolle==='kdt'||u.schank?'Ausschank, ':'')+(u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+(u.rolle==='pruefer'&&u.loeschen?', darf löschen':'')+'</td>'+
+      return '<tr'+(u.aktiv===false?' style="opacity:.5"':'')+'><td><strong>'+esc(u.name)+'</strong>'+(id===CUR_ID?' <span class="badge">du</span>':'')+(u.aktiv===false?' <span class="badge badge-gray">gesperrt</span>':'')+'</td><td>'+esc(ROLLEN[u.rolle])+'</td><td>'+(u.rolle==='admin'||u.rolle==='kdt'||u.schank?'Ausschank, ':'')+(u.rolle==='bestellen'?'nur Bestellungen':u.rolle==='lesen'?'nichts':(u.rolle==='pruefer'&&u.kats.length?esc(u.kats.length+' Prüfkarteiblätter'):'alle Prüfkarteiblätter'))+(u.rolle==='pruefer'&&u.loeschen?', darf löschen':'')+'</td>'+
         '<td><div class="row" style="gap:6px"><button type="button" class="btn-blue" data-bn-ed="'+esc(id)+'" style="padding:5px 10px">Bearbeiten</button><button type="button" class="btn-ghost" data-bn-pin="'+esc(id)+'" style="padding:5px 10px">PIN</button></div></td></tr>'; }).join('')+'</tbody></table>'+
     '<div style="margin-top:14px">'+Object.keys(ROLLEN).map(function(r){ return '<div style="font-size:13px;margin:3px 0"><strong>'+esc(ROLLEN[r])+':</strong> <span style="color:var(--muted)">'+esc(ROLLEN_TXT[r])+'</span></div>'; }).join('')+'</div>';
+  if(SRV.on&&!SRV.netz) api('pinstand',{},10000).then(function(r){ if(!r.ok) return; var T={fehlt:'keine PIN',start:'Start-PIN 000',kurz:'PIN zu kurz fürs Internet'};
+    panel.querySelectorAll('[data-bn-pin]').forEach(function(b){ var t=T[r.stand[b.dataset.bnPin]]; if(t){ var e=document.createElement('span'); e.className='badge badge-warn'; e.textContent=t; b.closest('tr').cells[0].append(' ',e); } }); }).catch(function(){});
   $('bn-add').onclick=function(){ userForm(null); };
   panel.querySelectorAll('[data-bn-ed]').forEach(function(b){ b.onclick=function(){ userForm(b.dataset.bnEd); }; });
   panel.querySelectorAll('[data-bn-pin]').forEach(function(b){ b.onclick=function(){ pinDialog(b.dataset.bnPin); }; });
@@ -3365,7 +3400,7 @@ function userForm(id){
     '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-aktiv" type="checkbox" style="width:auto"'+(u.aktiv!==false?' checked':'')+'> Zugang aktiv</label>'+
     '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-schank" type="checkbox" style="width:auto"'+(u.schank?' checked':'')+'> Darf im Ausschank buchen und kassieren</label>'+
     '<label style="flex-direction:row;align-items:center;gap:8px"><input id="uf-loeschen" type="checkbox" style="width:auto"'+(u.loeschen?' checked':'')+'> Darf geprüfte Blätter löschen</label>'+
-    (id?'':'<label>PIN (3–8 Ziffern)<input id="uf-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label><label>PIN wiederholen<input id="uf-pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8"></label>')+'</div>'+
+    (id?'':'<label>PIN (6–12 Ziffern)<input id="uf-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12"></label><label>PIN wiederholen<input id="uf-pin2" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12"></label>')+'</div>'+
     '<div id="uf-katbox" style="margin-top:12px;text-align:left"><strong>Welche Prüfkarteiblätter darf diese Person bearbeiten?</strong><br>'+
       '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="uf-k" value="alle" style="width:auto"'+(!u.kats.length?' checked':'')+'> Alle</label>'+
       '<label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="radio" name="uf-k" value="ausw" style="width:auto"'+(u.kats.length?' checked':'')+'> Nur diese:</label>'+
@@ -3379,7 +3414,7 @@ function userForm(id){
     if(id && state.users[id].rolle==='admin' && (rolle!=='admin'||!aktiv) && !adminCount(id)) return toast('Es muss mindestens ein Administrator bleiben', true);
     var kats=[]; if(rolle==='pruefer' && document.querySelector('input[name="uf-k"][value="ausw"]').checked){ $('uf-kats').querySelectorAll('input:checked').forEach(function(c){ kats.push(cats[+c.value]); }); if(!kats.length) return toast('Bitte mindestens ein Prüfkarteiblatt anhaken oder „Alle“ wählen', true); }
     var nid=id, pin='';
-    if(!id){ pin=$('uf-pin').value.trim(); if(!/^\d{3,8}$/.test(pin)) return toast('PIN: 3 bis 8 Ziffern', true); if(pin!==$('uf-pin2').value.trim()) return toast('Die beiden PINs sind verschieden', true); nid=uid('u_'); }
+    if(!id){ pin=$('uf-pin').value.trim(); if(pinFehler(pin)) return toast(pinFehler(pin), true); if(pin!==$('uf-pin2').value.trim()) return toast('Die beiden PINs sind verschieden', true); nid=uid('u_'); }
     var nu=Object.assign({}, state.users[nid]||{}, {name:name,rolle:rolle,kats:kats,aktiv:aktiv,schank:$('uf-schank').checked,loeschen:$('uf-loeschen').checked});
     if(!id && !SRV.on) nu.pinHash=pinHash(nid,pin);
     state.users[nid]=nu; if(nid===CUR_ID) CUR=nu;
@@ -4153,10 +4188,10 @@ $('import-file').onchange=function(e){
 
 /* ---------- Anmeldung ---------- */
 function renderPinDots(){ $('pin-dots').textContent=pinBuffer?pinBuffer.replace(/./g,'●').split('').join(' '):'• • •'; }
-document.querySelectorAll('[data-digit]').forEach(function(b){ b.onclick=function(){ if(pinBuffer.length<8){ pinBuffer+=b.dataset.digit; renderPinDots(); } }; });
+document.querySelectorAll('[data-digit]').forEach(function(b){ b.onclick=function(){ if(pinBuffer.length<12){ pinBuffer+=b.dataset.digit; renderPinDots(); } }; });
 $('pin-clear').onclick=function(){ pinBuffer=''; renderPinDots(); };
 $('pin-submit').onclick=tryLogin;
-document.addEventListener('keydown',function(e){ if($('login-screen').classList.contains('hidden')) return; if(/^\d$/.test(e.key)&&pinBuffer.length<8){ pinBuffer+=e.key; renderPinDots(); } else if(e.key==='Enter') $('pin-submit').click(); else if(e.key==='Backspace'){ pinBuffer=pinBuffer.slice(0,-1); renderPinDots(); } });
+document.addEventListener('keydown',function(e){ if($('login-screen').classList.contains('hidden')||/INPUT|TEXTAREA/.test(e.target.tagName||'')||$('key-ask')) return; if(/^\d$/.test(e.key)&&pinBuffer.length<12){ pinBuffer+=e.key; renderPinDots(); } else if(e.key==='Enter') $('pin-submit').click(); else if(e.key==='Backspace'){ pinBuffer=pinBuffer.slice(0,-1); renderPinDots(); } });
 ['desktop','blaetter','overview','due','kalender','lage','inventory','ausschank','verwaltung'].forEach(function(v){ $('nav-'+v).onclick=function(){ go(v); }; });
 $('btn-logout').onclick=function(){ doLogout(); };
 window.addEventListener('beforeunload',function(){ if(saveTimer){ clearTimeout(saveTimer); flushSave(); } });

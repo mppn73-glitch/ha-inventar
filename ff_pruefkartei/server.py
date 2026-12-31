@@ -7,6 +7,7 @@ Fernseher denselben Stand sehen. Nur Python-Standardbibliothek.
 import base64
 import copy
 import datetime as dt
+import hmac
 import json
 import os
 import re
@@ -25,12 +26,15 @@ import online
 import schank
 import wastl
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
 KIOSK_PORT = int(os.environ.get("FF_KIOSK_PORT", "8097"))
 PORT = int(os.environ.get("FF_PORT", "8099"))  # im Container; nach außen 8098
+# Eigener, strengerer Eingang fürs Internet. Nur innerhalb des Containers erreichbar, solange ihn niemand weiterleitet.
+NETZ_PORT = int(os.environ.get("FF_NETZ_PORT", "8096"))
+NETZ_GESPERRT = ("/api/restore", "/api/kiosk", "/api/wastl", "/api/pinstand")
 GEMINI_URL = os.environ.get("FF_GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent")
 INGRESS_IP = "172.30.32.2"
 MAX_BODY = 60 * 1024 * 1024
@@ -449,11 +453,29 @@ TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": 
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "FFPruefkartei/" + VERSION
+    server_version = "FFNeukirchen"
+    sys_version = ""
+    netz = False
+    timeout = 60
 
     def log_message(self, fmt, *args):
         if not any(x in str(args[0] if args else "") for x in ("/api/rev", "/api/schank")):
-            log("%s %s" % (self.client_address[0], fmt % args))
+            log("%s%s %s" % ("Internet " if self.netz else "", self._ip(), re.sub(r"([?&]key=)[^&\s]+", r"\1***", fmt % args)))
+
+    def _ip(self):
+        if self.netz:  # die letzte Adresse trägt der eigene Weiterleiter ein
+            h = getattr(self, "headers", None)
+            x = (h.get("X-Forwarded-For") if h else "") or ""
+            return x.split(",")[-1].strip()[:60] or "unbekannt"
+        return self.client_address[0]
+
+    def _wer(self, neu_ok=False):
+        return auth.user_for(DB["state"], self.headers.get("X-FF-Token") or "", self.netz, neu_ok)
+
+    def _fernseher(self, q):
+        """Fernseher-Ansicht im eigenen Netz: ohne Anmeldung, dafür gekürzt."""
+        ref = urlparse(self.headers.get("Referer") or "")
+        return not self.netz and ("tv" in q or ref.path.rstrip("/").endswith("/tv") or "tv" in parse_qs(ref.query, keep_blank_values=True))
 
     def _send(self, code, obj=None, raw=None, ctype="application/json; charset=utf-8"):
         data = raw if raw is not None else json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -461,6 +483,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if self.netz:
+            self.send_header("X-Frame-Options", "SAMEORIGIN")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
         self.end_headers()
         self.wfile.write(data)
 
@@ -468,24 +495,26 @@ class Handler(BaseHTTPRequestHandler):
         p = urlparse(self.path)
         path = p.path
         i = path.rfind("/api/")
-        return (path[i:] if i >= 0 else path), parse_qs(p.query)
+        return (path[i:] if i >= 0 else path), parse_qs(p.query, keep_blank_values=True)
 
     def _authorized(self, q):
-        if not OPT["zugangscode"]:
+        if self.netz or not OPT["zugangscode"]:  # im Internet zählt nur die Anmeldung mit Name und PIN
             return True
         if self.client_address[0] == INGRESS_IP:  # über Home Assistant angemeldet
             return True
         k = self.headers.get("X-FF-Key") or (q.get("key") or [""])[0]
-        return k == OPT["zugangscode"]
+        return hmac.compare_digest(str(k).encode("utf-8"), OPT["zugangscode"].encode("utf-8"))
 
-    def _body(self):
+    def _body(self, grenze=MAX_BODY):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > MAX_BODY:
+        if not 0 <= n <= grenze:
             raise ValueError("zu groß")
         return json.loads(self.rfile.read(n).decode("utf-8") or "{}")
 
     def do_GET(self):
         path, q = self._route()
+        if path == "/api/info" and self.netz:
+            return self._send(200, {"server": True, "netz": True, "ai": ki_available(), "lage": True, "keyRequired": False})
         if path == "/api/info":
             return self._send(200, {"server": True, "version": VERSION, "ai": ki_available(), "lage": True,
                                     "blaulicht": bool(OPT["bl_kunde"]), "kalender": bool(OPT["kalender_url"]),
@@ -494,16 +523,23 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized(q):
                 return self._send(401, {"error": "Zugangscode falsch oder fehlt"})
             with LOCK:
+                uid, user = self._wer()
                 if path == "/api/rev":
-                    token = self.headers.get("X-FF-Token") or ""
-                    uid, user = auth.user_for(DB["state"], token)
                     r = {"rev": DB["rev"]}
                     if user and "tv" not in q:  # nur Angemeldete sehen, wer da ist; Fernseher zählen nicht
-                        online.melden(token, uid)
-                        r["online"] = online.liste(DB["state"].get("users"))
+                        online.melden(self.headers.get("X-FF-Token"), uid)
+                        if user.get("rolle") != "bestellen":
+                            r["online"] = online.liste(DB["state"].get("users"))
                     return self._send(200, r)
                 if path == "/api/state":
-                    return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
+                    if user:
+                        return self._send(200, {"rev": DB["rev"], "state": auth.fuer(DB["state"], uid, user), "klein": user.get("rolle") == "bestellen"})
+                    if DB["state"] is not None and self._fernseher(q):
+                        return self._send(200, {"rev": DB["rev"], "state": kiosk.gekuerzt(DB["state"], True)})
+                    return self._send(200, {"rev": DB["rev"], "state": None, "leer": DB["state"] is None and not self.netz,
+                                            "anmeldung": auth.anmeldeliste(DB["state"], self.netz)})
+                if self.netz and (not user or user.get("rolle") == "bestellen"):
+                    return self._send(403, {"error": "Bitte neu anmelden", "login": not user})
                 st = json.loads(json.dumps(DB["state"] or {}))  # Kopie, Netzabfragen ohne Sperre
             if path == "/api/lage":
                 return self._send(200, lage.lage(st, OPT))
@@ -532,43 +568,68 @@ class Handler(BaseHTTPRequestHandler):
         path, q = self._route()
         if not self._authorized(q):
             return self._send(401, {"error": "Zugangscode falsch oder fehlt"})
+        if self.netz:  # erst prüfen, dann lesen: Unbekannte können nichts Großes schicken
+            if path in NETZ_GESPERRT:
+                return self._send(403, {"error": "Das geht nur im eigenen Netz, nicht übers Internet"})
+            with LOCK:
+                uid, user = self._wer()
+            if not user and path not in ("/api/login", "/api/abmelden"):
+                return self._send(403, {"error": "Bitte neu anmelden", "login": True})
         try:
-            body = self._body()
+            body = self._body(8192 if path in ("/api/login", "/api/abmelden", "/api/setpin") else MAX_BODY)
+            if not isinstance(body, dict):
+                raise ValueError("Format")
         except Exception as e:
+            self.close_connection = True
             return self._send(400, {"error": f"Ungültige Anfrage: {e}"})
         token = self.headers.get("X-FF-Token") or ""
         if path == "/api/login":
             with LOCK:
-                tok, err = auth.login(DB["state"], str(body.get("id") or ""), str(body.get("pin") or ""))
-                if not tok:
-                    return self._send(200, {"ok": False, "error": err})
-                uid = str(body.get("id"))
-                return self._send(200, {"ok": True, "token": tok, "id": uid, "standardPin": auth.default_pin(uid)})
+                tok, uid, err, neu = auth.login(DB["state"], str(body.get("id") or ""), str(body.get("pin") or ""),
+                                                self.netz, str(body.get("name") or ""), self._ip())
+            if not tok:
+                log(("Internet: " if self.netz else "") + "Anmeldung abgelehnt von " + self._ip())
+                if self.netz:
+                    time.sleep(0.5)
+                return self._send(200, {"ok": False, "error": err})
+            return self._send(200, {"ok": True, "token": tok, "id": uid, "neuePin": neu})
         if path == "/api/abmelden":
             online.abmelden(token)
+            auth.abmelden(token)
             return self._send(200, {"ok": True})
         if path == "/api/setpin":
             with LOCK:
-                aid, actor = auth.user_for(DB["state"], token)
+                aid, actor = self._wer(neu_ok=True)
                 if not actor:
                     return self._send(403, {"error": "Bitte neu anmelden", "login": True})
-                err = auth.set_pin(DB["state"], aid, actor, str(body.get("id") or ""), body.get("pin"))
+                ziel = str(body.get("id") or "")
+                if ziel != aid and not self._wer()[1]:
+                    return self._send(403, {"error": "Bitte zuerst die eigene PIN ändern"})
+                err = auth.set_pin(DB["state"], aid, actor, ziel, body.get("pin"), token, self.netz, body.get("alt"))
                 return self._send(200, {"ok": not err, "error": err})
+        if path == "/api/pinstand":
+            with LOCK:
+                aid, actor = self._wer()
+                if not actor or actor.get("rolle") != "admin":
+                    return self._send(403, {"error": "Nur der Administrator", "login": not actor})
+                return self._send(200, {"ok": True, "stand": auth.pin_stand(DB["state"])})
         if path == "/api/patch":
             with LOCK:
                 if DB["state"] is None:
-                    if not body.get("init"):
+                    if self.netz or not isinstance(body.get("init"), dict):
                         return self._send(409, {"error": "Server noch leer", "rev": DB["rev"]})
                     DB["state"] = body["init"]
                     auth.migrate(DB["state"])
                     DB["rev"] += 1
                     save_db()
                     return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"]), "renamed": {}})
-                uid, user = auth.user_for(DB["state"], token)
+                uid, user = self._wer()
                 patches = body.get("patches") or []
                 if not user:
                     return self._send(403, {"error": "Bitte neu anmelden", "login": True, "rev": DB["rev"]})
-                patches, rejected = auth.filter_patches(DB["state"], user, patches)
+                if user.get("rolle") == "bestellen":
+                    return self._send(403, {"error": "Keine Berechtigung"})
+                patches, rejected = auth.filter_patches(DB["state"], user, patches, self.netz)
                 vorher = copy.deepcopy(DB["state"])
                 renamed = apply_patches(DB["state"], patches)
                 if any(p.get("k") == "top" and p.get("key") == "users" for p in patches):
@@ -582,7 +643,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(st, dict):
                 return self._send(400, {"error": "kein Stand übermittelt"})
             with LOCK:
-                uid, user = auth.user_for(DB["state"], token)
+                uid, user = self._wer()
                 if not user or user.get("rolle") != "admin":
                     return self._send(403, {"error": "Nur der Administrator darf ein Backup einspielen"})
                 keep = DB["state"].get("users") if isinstance(DB["state"], dict) else None
@@ -595,7 +656,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"rev": DB["rev"], "state": auth.public(DB["state"])})
         if path == "/api/kiosk":
             with LOCK:
-                aid, actor = auth.user_for(DB["state"], token)
+                aid, actor = self._wer()
             if not actor or actor.get("rolle") != "admin":
                 return self._send(403, {"error": "Nur der Administrator verwaltet Kiosk-Freigaben", "login": not actor})
             a = body.get("aktion")
@@ -606,7 +667,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "links": kiosk.liste(), "port": KIOSK_PORT})
         if path == "/api/wastl":
             with LOCK:
-                aid, actor = auth.user_for(DB["state"], token)
+                aid, actor = self._wer()
                 s = dict((DB["state"] or {}).get("settings") or {})
             if not actor or actor.get("rolle") != "admin":
                 return self._send(403, {"error": "Nur der Administrator verwaltet den Infoscreen", "login": not actor})
@@ -629,7 +690,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dict(wastl.info(True), ok=True, zugangscode=bool(OPT["zugangscode"])))
         if path == "/api/schank":
             with LOCK:
-                uid, user = auth.user_for(DB["state"], token)
+                uid, user = self._wer()
             if not user:
                 return self._send(403, {"error": "Bitte neu anmelden", "login": True})
             if not schank.darf(user) and not schank.nur_bestellen(user):
@@ -639,11 +700,15 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, AttributeError) as e:
                 return self._send(400, {"error": str(e)})
         if path == "/api/qr":
+            with LOCK:
+                uid, user = self._wer()
+            if not user or user.get("rolle") == "bestellen":
+                return self._send(403, {"ok": False, "error": "Bitte neu anmelden", "login": not user})
             return self._send(200, qr_lesen(body.get("bild") or ""))
         if path in ("/api/erkennen", "/api/blattlesen"):
             with LOCK:
-                uid, user = auth.user_for(DB["state"], token)
-            if not user or user.get("rolle") == "lesen":
+                uid, user = self._wer()
+            if not user or user.get("rolle") in ("lesen", "bestellen"):
                 return self._send(403, {"error": "Keine Berechtigung", "login": not user})
             try:
                 if path == "/api/blattlesen":
@@ -654,6 +719,12 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self._send(200, {"ok": False, "error": str(e)})
         return self._send(404, {"error": "unbekannt"})
+
+
+class NetzHandler(Handler):
+    """Eingang fürs Internet: Name und PIN statt Namensliste, längere Sperren, keine Verwaltung."""
+    netz = True
+    timeout = 30
 
 
 def main():
@@ -676,6 +747,8 @@ def main():
     kh = kiosk.make_handler({"db": DB, "lock": LOCK, "www_dir": WWW_DIR, "version": VERSION, "lage": lage.lage, "opt": OPT})
     threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", KIOSK_PORT), kh).serve_forever, daemon=True).start()
     log(f"Kiosk-Freigaben (nur Fernseher-Ansicht) auf Port {KIOSK_PORT}: {len(kiosk.K['links'])} Links")
+    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", NETZ_PORT), NetzHandler).serve_forever, daemon=True).start()
+    log("Internet-Eingang: vorbereitet, von außen noch nicht erreichbar")
     ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
 
 
