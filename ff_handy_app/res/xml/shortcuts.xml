@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="adresse" android:enabled="true" android:icon="@mipmap/ic_app"
+        android:shortcutShortLabel="@string/adresse">
+        <intent android:action="at.ffneukirchen.pruefkartei.ADRESSE" android:targetPackage="at.ffneukirchen.pruefkartei"
+            android:targetClass="at.ffneukirchen.pruefkartei.MainActivity" />
+    </shortcut>
+</shortcuts>

@@ -1,0 +1,56 @@
+name: Handy-App bauen
+
+# Baut die Android-App der FF Prüfkartei, testet sie am Emulator und legt das unsignierte Paket im Zweig „handy-app-paket“ ab.
+on:
+  push:
+    branches: [main, handy-app]
+    paths: ["ff_handy_app/**", ".github/workflows/handy-app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: handy-app
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen
+        run: |
+          mkdir aus
+          ls "$ANDROID_HOME/platforms/android-34/android.jar" || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34"
+          ff_handy_app/bauen.sh "$PWD/aus/unsigniert.apk"
+          ff_handy_app/bauen.sh "$PWD/aus/test.apk" --debug-mode
+          python3 -c "import zipfile; zipfile.ZipFile('aus/test.apk','a').writestr('assets/server.txt','10.0.2.2:8098')"
+          keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -alias t -dname CN=Test -keyalg RSA -validity 30
+          java -jar aus/apksigner.jar sign --ks /tmp/t.jks --ks-pass pass:testtest aus/test.apk
+      - name: Prüfkartei zum Testen starten
+        run: |
+          pip install websocket-client
+          mkdir -p /tmp/ff/{data,share,media}
+          FF_DATA_DIR=/tmp/ff/data FF_SHARE_DIR=/tmp/ff/share FF_MEDIA_DIR=/tmp/ff/media FF_PORT=8098 FF_KIOSK_PORT=8097 \
+            nohup python3 ff_pruefkartei/server.py > /tmp/ff/log 2>&1 &
+          sleep 3
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Am Emulator testen
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: bash ff_handy_app/test/test.sh
+      - name: Ablegen
+        run: |
+          rm -f aus/test.apk aus/*.idsig
+          cd aus && git init -q -b handy-app-paket && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@github.com commit -qm "Handy-App aus ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" handy-app-paket
