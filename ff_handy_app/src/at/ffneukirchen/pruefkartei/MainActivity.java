@@ -335,8 +335,8 @@ public class MainActivity extends Activity {
         if (meldung.getVisibility() == View.VISIBLE) { moveTaskToBack(true); return; }
         web.evaluateJavascript("(function(){var g=function(i){return document.getElementById(i)},"
             + "da=function(e){return e&&e.getClientRects().length>0};"
-            + "try{var k=g('lcam');if(k&&k.classList.contains('an')){camStop();return 1}"
-            + "var q=g('qr-close');if(da(q)){q.click();return 1}"
+            + "try{var k=g('lcam');if(k&&k.classList.contains('an')){k.querySelector('[data-a=weg]').click();return 1}"
+            + "var z=['qr-close','sig-modal-cancel','preview-close'];for(var i=0;i<z.length;i++){if(da(g(z[i]))){g(z[i]).click();return 1}}"
             + "var s=__ff.state();if(da(g('main-panel'))&&s.activeView!=='desktop'){__ff.go(s.activeView==='category'||s.activeView==='unterschriften'?'blaetter':'desktop');return 1}"
             + "if(s.activeView==='ausschank'){__ff.go('desktop');return 1}}catch(e){}return 0})()",
             r -> { if (!"1".equals(r)) moveTaskToBack(true); });
