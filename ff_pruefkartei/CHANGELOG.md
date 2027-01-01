@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.1.6
+- QR-Code auf neuen Etiketten öffnet mit jeder Handykamera gleich Google Maps bei „3595 Neukirchen an der Wild“ (änderbar unter Verwaltung → Einstellungen). In der App öffnet er wie bisher das Gerät
+- Die Telefonnummer für Finder steht jetzt als Text am Etikett statt im QR-Code
+
 ## 2.1.5
 - Verlorene Geräte: Unter Verwaltung → Einstellungen gibt es „Telefon für Finder“. Danach zeigt der QR-Code auf neuen Etiketten mit jeder Handykamera die Feuerwehr samt Nummer zum Anrufen, ohne App. Namen und Gerätedaten stehen nicht im Code
 - Alte Etiketten funktionieren in der App weiter
