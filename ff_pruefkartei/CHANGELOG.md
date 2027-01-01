@@ -1,5 +1,8 @@
 # Änderungen
 
+## 2.1.7
+- QR-Code auf neuen Etiketten öffnet mit jeder Handykamera die Google-Suche „FF Neukirchen an der Wild“ mit Facebook-Seite und Kontakt. Google Maps ist unter Verwaltung → Einstellungen wählbar
+
 ## 2.1.6
 - QR-Code auf neuen Etiketten öffnet mit jeder Handykamera gleich Google Maps bei „3595 Neukirchen an der Wild“ (änderbar unter Verwaltung → Einstellungen). In der App öffnet er wie bisher das Gerät
 - Die Telefonnummer für Finder steht jetzt als Text am Etikett statt im QR-Code
