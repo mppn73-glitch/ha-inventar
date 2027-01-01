@@ -590,6 +590,7 @@ body.tv{background:#000;overflow:hidden}
     <div class="row" style="justify-content:center;">
       <a id="qr-ext-link" class="hidden" target="_blank" rel="noopener" style="background:#0f172a;color:#fff;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:600;">In neuem Tab öffnen</a>
       <button id="qr-print" class="btn-blue" type="button">Drucken</button>
+      <button id="qr-band" class="btn-green hidden" type="button">🏷 Für Brother-Drucker speichern</button>
       <button id="qr-close" class="btn-red" type="button">Schließen</button>
     </div>
   </div>
@@ -2487,20 +2488,45 @@ function qrSvg(text){
 function labelCard(code,title,loc,payload){
   var hi=/^FF-INV-\d+$/.test(code)&&state.inventory.filter(function(x){ return x.id===code&&HELM_ART[x.helm]; })[0]; if(hi) return helmEtikett(hi);
   payload = payload || (/^FF-INV-\d+/.test(code) ? qrPayload('I',code) : ffName()+' | '+code+' | '+title+(loc?' | '+loc:''));
-  return '<div class="label-card"><div style="font-size:11px;color:#475569;font-weight:700;">'+esc(ffName())+'</div><div class="qr-box-holder">'+qrSvg(payload)+'</div><div class="label-code">'+esc(code)+'</div><div style="font-weight:700;font-size:14px;">'+esc(title)+'</div><div style="font-size:12px;color:#334155;margin-top:4px;">Ort: '+esc(loc||'-')+'</div></div>';
+  return '<div class="label-card"'+bandAttr(payload,[ffName(),title,code+(loc?' · '+loc:'')])+'><div style="font-size:11px;color:#475569;font-weight:700;">'+esc(ffName())+'</div><div class="qr-box-holder">'+qrSvg(payload)+'</div><div class="label-code">'+esc(code)+'</div><div style="font-weight:700;font-size:14px;">'+esc(title)+'</div><div style="font-size:12px;color:#334155;margin-top:4px;">Ort: '+esc(loc||'-')+'</div></div>';
+}
+/* ---- Etikett als Bild für den Etikettendrucker (Brother-App), passt für jede Bandbreite ---- */
+function bandAttr(payload,zeilen){ return ' data-band="'+esc(JSON.stringify({p:payload,z:zeilen}))+'"'; }
+function bandBild(b){
+  var q=window.FFQR(b.p), n=q.getModuleCount(), m=10, H=n*m, x0=4*m+H+4*m, F='Arial, Helvetica, sans-serif';
+  var c=document.createElement('canvas'), g=c.getContext('2d'), L=[['bold 42px '+F,b.z[0],46],['bold 88px '+F,b.z[1],140],['bold 50px '+F,b.z[2],224]];
+  if(!b.z[1]){ L[2][0]='bold 66px '+F; L[2][2]=160; }
+  var w=0; L.forEach(function(l){ g.font=l[0]; l[1]=String(l[1]||''); while(l[1].length>4&&g.measureText(l[1]).width>1100) l[1]=l[1].slice(0,-2).trim()+'…'; w=Math.max(w,g.measureText(l[1]).width); });
+  c.width=Math.ceil(x0+w+4*m); c.height=H; g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,H); g.fillStyle='#000';
+  for(var i=0;i<n;i++) for(var j=0;j<n;j++) if(q.isDark(i,j)) g.fillRect(4*m+j*m,i*m,m,m);
+  g.textBaseline='alphabetic'; L.forEach(function(l){ g.font=l[0]; g.fillText(l[1],x0,l[2]*H/250); });
+  return c;
+}
+function bandSpeichern(){
+  var l=[].slice.call($('qr-body').querySelectorAll('[data-band]')).map(function(e){ return JSON.parse(e.dataset.band); }), i=0;
+  if(l.length>1&&!confirm(l.length+' Etiketten als Bilder speichern? Fragt der Browser nach mehreren Downloads, bitte „Zulassen“ antippen.')) return;
+  (function weiter(){
+    if(i>=l.length) return toast(l.length===1?'Etikett gespeichert – jetzt in der Brother-App als Bild einfügen':l.length+' Etiketten gespeichert – jetzt in der Brother-App als Bild einfügen');
+    var b=l[i++];
+    bandBild(b).toBlob(function(f){
+      var a=document.createElement('a'), u=URL.createObjectURL(f); a.href=u; a.download='Etikett '+b.z.slice(1).filter(Boolean).join(' ').replace(/[^\wäöüÄÖÜß.\- ]+/g,' ').replace(/\s+/g,' ').trim().slice(0,60)+'.png';
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); },15000); setTimeout(weiter,600);
+    },'image/png');
+  })();
 }
 var activeBlobUrl='';
 function openModal(id,title,bodyHtml,meta){
   closeModal();
   $('qr-id').textContent=id||''; $('qr-title').textContent=title||''; $('qr-body').innerHTML=bodyHtml||''; $('qr-meta').textContent=meta||'';
   $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN)$/.test(id||''));
+  $('qr-band').classList.toggle('hidden', !$('qr-body').querySelector('[data-band]'));
   $('qr-modal').classList.remove('hidden');
 }
 function closeModal(){
   if(activeBlobUrl){ URL.revokeObjectURL(activeBlobUrl); activeBlobUrl=''; }
   $('qr-ext-link').classList.add('hidden'); $('qr-modal').classList.add('hidden');
 }
-$('qr-close').onclick=closeModal;
+$('qr-close').onclick=closeModal; $('qr-band').onclick=bandSpeichern;
 $('qr-print').onclick=function(){
   var html=$('qr-body').innerHTML;
   var root=$('print-root'); root.innerHTML='<div style="padding:10mm;font-family:Arial,sans-serif;">'+html+'</div>';
@@ -3250,7 +3276,7 @@ function helmBlattAnlegen(it){
 }
 /* Etikett 60 × 25 mm: QR links, rechts die Feuerwehr, der Helm und der Name */
 function helmEtikett(it){
-  return '<div class="helm-et"><div class="helm-qr">'+qrSvg(qrPayload('I',it.id))+'</div><div class="helm-tx"><span>Feuerwehr</span><strong>'+esc(ffShort())+'</strong><b>'+esc(it.traeger||'')+'</b><span>'+esc(HELM_ART[it.helm])+'</span><code>'+esc(it.id)+'</code></div></div>';
+  return '<div class="helm-et"'+bandAttr(qrPayload('I',it.id),[ffName(),it.traeger||'',HELM_ART[it.helm]+' · '+it.id])+'><div class="helm-qr">'+qrSvg(qrPayload('I',it.id))+'</div><div class="helm-tx"><span>Feuerwehr</span><strong>'+esc(ffShort())+'</strong><b>'+esc(it.traeger||'')+'</b><span>'+esc(HELM_ART[it.helm])+'</span><code>'+esc(it.id)+'</code></div></div>';
 }
 function helmEtiketten(list,titel){ openModal('HELM-ETIKETTEN',titel,'<div class="helm-bogen">'+list.map(helmEtikett).join('')+'</div>','Zum Scannen: in der App auf „📷 QR-Etikett scannen“ tippen'); }
 function helmUmbenennen(name){

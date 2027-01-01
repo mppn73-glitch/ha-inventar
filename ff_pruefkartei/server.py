@@ -26,7 +26,7 @@ import online
 import schank
 import wastl
 
-VERSION = "2.1.1"
+VERSION = "2.1.2"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")

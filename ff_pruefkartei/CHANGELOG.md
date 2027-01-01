@@ -1,5 +1,8 @@
 # Änderungen
 
+## 2.1.2
+- Etiketten für den Brother PT-P710BT: Beim QR-Etikett „🏷 Für Brother-Drucker speichern“ antippen und das Bild am Tablet in der Brother-App drucken. Passt für jede Bandbreite
+
 ## 2.1.1
 - Neu unter Inventar: „⛑️ Helme“. Pro Platz Spinnenhelm, Einsatzhelm und Typenschild fotografieren. Name, Hersteller und Type werden gelesen, jeder Helm bekommt Inventarnummer und QR-Code
 - Helm-Etikett 60 × 25 mm: neben dem QR-Code stehen Feuerwehr, Name und Helm. Alle Etiketten auf einmal druckbar
