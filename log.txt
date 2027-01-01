@@ -1,0 +1,80 @@
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{16ea267 com.android.server.telecom.auto_generated_rro_product__/10032} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{440b814 com.google.android.overlay.googleconfig/10055} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{b1ca8bd com.android.chrome/10150} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{5cb9eb2 com.android.bips.auto_generated_rro_product__/10035} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{1b8fe03 com.google.android.apps.customization.pixel/10144} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{27b4180 com.google.android.tag/10083} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{57013b9 com.google.android.overlay.permissioncontroller/10003} BLOCKED
+01-01 20:23:50.381   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{d0f3fe com.google.android.partnersetup/10124} BLOCKED
+01-01 20:23:50.382   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{7c3775f com.google.android.apps.wallpaper.nexus/10143} BLOCKED
+01-01 20:23:50.382   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{f12f5ac com.google.android.apps.nexuslauncher/10168} BLOCKED
+01-01 20:23:50.382   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{f53275 com.google.android.nearby.halfsheet/10176} BLOCKED
+01-01 20:23:50.382   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{944520a com.android.theme.font.notoserifsource/10066} BLOCKED
+01-01 20:23:50.382   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{d22a7b com.google.android.safetycenter.resources/10177} BLOCKED
+01-01 20:23:50.382   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{88fc098 com.android.internal.display.cutout.emulation.waterfall/10040} BLOCKED
+01-01 20:23:50.383   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{f7380f1 com.android.internal.systemui.navbar.transparent/10029} BLOCKED
+01-01 20:23:50.383   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{dd84d6 com.google.android.connectivity.resources/10175} BLOCKED
+01-01 20:23:50.383   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{4ef357 com.android.providers.contacts.auto_generated_rro_product__/10019} BLOCKED
+01-01 20:23:50.383   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{c0c4e44 com.google.android.feedback/10162} BLOCKED
+01-01 20:23:50.383   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{dae3b2d com.google.android.printservice.recommendation/10110} BLOCKED
+01-01 20:23:50.383   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{b051862 com.google.android.apps.photos/10142} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{faa1724 com.google.android.calendar/10141} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{c656df3 com.google.android.documentsui/10098} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{ba20ab0 com.android.systemui.emulation.pixel_3a_xl/10021} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{7605d29 com.android.systemui.emulation.pixel_6_pro/10063} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{72058ae com.android.systemui.emulation.pixel_7_pro/10054} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{85ef64f com.android.systemui.emulation.pixel_8_pro/10001} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{f9521dc com.google.mainline.telemetry/10151} BLOCKED
+01-01 20:23:50.392   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{ef8a2e5 com.android.carrierconfig.auto_generated_rro_product__/10064} BLOCKED
+01-01 20:23:50.393   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{39d51ba com.android.providers.partnerbookmarks/10101} BLOCKED
+01-01 20:23:50.397   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{8bea86b com.android.wallpaper.livepicker/10089} BLOCKED
+01-01 20:23:50.398   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{e407fc8 com.android.providers.telephony.auto_generated_rro_product__/10062} BLOCKED
+01-01 20:23:50.398   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{5158861 com.android.phone.auto_generated_rro_vendor__/10081} BLOCKED
+01-01 20:23:50.398   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{5becf86 com.google.mainline.adservices/10136} BLOCKED
+01-01 20:23:50.398   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{d1d6047 com.android.imsserviceentitlement/10117} BLOCKED
+01-01 20:23:50.399   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{6c1d074 com.google.android.healthconnect.controller/10170} BLOCKED
+01-01 20:23:50.399   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{bc1499d com.android.internal.emulation.pixel_2_xl/10016} BLOCKED
+01-01 20:23:50.443   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{2285e12 com.android.internal.emulation.pixel_3_xl/10056} BLOCKED
+01-01 20:23:50.444   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{bc5b9e3 com.android.internal.emulation.pixel_4_xl/10047} BLOCKED
+01-01 20:23:50.445   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{a657fe0 com.android.internal.emulation.pixel_fold/10006} BLOCKED
+01-01 20:23:50.445   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{16de299 com.android.bookmarkprovider/10114} BLOCKED
+01-01 20:23:50.445   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{22a495e com.google.android.overlay.pixelconfigcommon/10014} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{b10113f com.android.systemui.accessibility.accessibilitymenu.auto_generated_rro_product__/10050} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{d2ba0c com.android.systemui.emulation.pixel_3a/10013} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{fb10f55 com.android.systemui.emulation.pixel_4a/10000} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{1cd9d6a com.android.systemui.emulation.pixel_6a/10042} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{47e825b com.android.systemui.emulation.pixel_7a/10017} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{21b2c2c com.google.android.settings.intelligence/10118} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{7f29743 com.google.android.projection.gearhead/10123} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{9c04bd1 com.google.android.uwb.resources/10183} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{727f784 com.android.cts.ctsshim/10186} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{2a02636 com.google.android.wifi.resources/10172} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{d98e937 com.google.android.wifi.dialog/10173} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{8b43ea4 com.google.android.apps.wallpaper/10161} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{6acd40d com.google.android.odad/10121} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{f406fc2 com.android.settings.auto_generated_rro_product__/10028} BLOCKED
+01-01 20:23:50.446   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{288e1d3 com.android.internal.systemui.navbar.gestural/10051} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{2dc8e52 com.google.android.apps.youtube.music/10156} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{35fa409 com.android.bluetoothmidiservice/10106} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{ba9c60e com.android.storagemanager.auto_generated_rro_product__/10026} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{e75c82f com.google.android.cellbroadcastreceiver/10188} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{e7ebe3c com.android.phone.auto_generated_rro_product__/10061} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{85577c5 android.auto_generated_rro_product__/10069} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{e40351a com.android.internal.systemui.navbar.gestural_narrow_back/10052} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{da0b84b com.google.android.inputmethod.latin/10140} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{a978228 android.auto_generated_rro_vendor__/10075} BLOCKED
+01-01 20:23:50.447   518  2359 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{f1acb41 com.google.android.apps.restore/10120} BLOCKED
+01-01 20:23:50.450   518  2246 W WindowManager: Exception thrown during dispatchAppVisibility Window{d7e97d3 u0 at.ffneukirchen.app/at.ffneukirchen.pruefkartei.MainActivity EXITING}
+01-01 20:23:50.469   518  2246 W WindowManager: Failed to deliver inset control state change to w=Window{d7e97d3 u0 at.ffneukirchen.app/at.ffneukirchen.pruefkartei.MainActivity EXITING}
+01-01 20:23:50.773   518   547 I ActivityManager: Start proc 6181:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i3 for  {at.ffneukirchen.app/org.chromium.content.app.SandboxedProcessService0:0}
+01-01 20:23:51.036  6146  6189 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+01-01 20:23:51.377  6181  6181 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+01-01 20:23:51.669   518  2486 D CoreBackPreview: Window{cf4d5d5 u0 at.ffneukirchen.app/at.ffneukirchen.pruefkartei.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dc52cfa, mPriority=0, mIsAnimationCallback=false}
+01-01 20:23:52.316   518   535 W ziparchive: Unable to open '/data/app/~~flMiGnCaCG9xBk1wBdkw3w==/at.ffneukirchen.app-pz0ubKILQHzNp1Rpi4Q5Xg==/base.dm': No such file or directory
+01-01 20:23:52.417   518   535 I ActivityTaskManager: Displayed at.ffneukirchen.app/at.ffneukirchen.pruefkartei.MainActivity for user 0: +2s928ms
+01-01 20:23:52.471   518  2359 D CoreBackPreview: Window{29dd9ca u0 Splash Screen at.ffneukirchen.app EXITING}: Setting back callback null
+01-01 20:23:52.472   518  1402 W InputManager-JNI: Input channel object '29dd9ca Splash Screen at.ffneukirchen.app (client)' was disposed without first being removed with the input manager!
+01-01 20:23:52.487   518  2246 I ImeTracker: at.ffneukirchen.app:234b6a22: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+01-01 20:23:52.487   518  2246 I ImeTracker: at.ffneukirchen.app:234b6a22: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-01 20:23:52.489  1549  1549 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=at.ffneukirchen.app fieldId=0 fieldName=null extras=null}, false)
+01-01 20:23:57.497   518   570 I AppsFilter: interaction: PackageSetting{e5ee55e at.ffneukirchen.app/10192} -> PackageSetting{c3df2cc com.google.android.contacts/10153} BLOCKED

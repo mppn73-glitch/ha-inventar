@@ -1,0 +1,6 @@
+{"server": true, "version": "2.1.4", "ai": false, "lage": true, "blaulicht": false, "kalender": false, "keyRequired": false}2027-01-01 20:20:50 KI-Erkennung: aus – keine KI gefunden
+2027-01-01 20:20:50 WASTL-Infoscreen: ausgeschaltet
+2027-01-01 20:20:50 Kiosk-Freigaben (nur Fernseher-Ansicht) auf Port 8097: 0 Links
+2027-01-01 20:20:50 Internet-Eingang: vorbereitet, von außen noch nicht erreichbar
+2027-01-01 20:22:24 127.0.0.1 "GET /api/info HTTP/1.1" 200 -
+Netz nach Versuch 1

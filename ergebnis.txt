@@ -1,0 +1,15 @@
+Seite: http://localhost:47298/
+sicher: True Kamera möglich: True
+Drucken ersetzt: True
+Kamera läuft: 1392
+Zurück schließt Kamera: True
+Zurück: blaetter
+Zurück: desktop
+Downloads: total 8
+-rwxrwx--- 1 u0_a187 media_rw 2713 2027-01-01 20:23 FF_Pruefkartei_Backup_2027-01-01_20-23.json
+Galerie: topResumedActivity=ActivityRecord{200f9b2 u0 com.google.android.providers.media.module/com.android.providers.media.photopicker.PhotoPickerGetContentActivity t8}
+Druck: topResumedActivity=ActivityRecord{aa41e18 u0 com.android.printspooler/.ui.PrintActivity t8}
+Vorschau zu nach Zurück: True
+Druckbereich danach leer: True
+Nach dem Drehen noch angemeldet: True
+Etikettendruck ohne Drucker: fehler: Der Brother-Drucker ist noch nicht gekoppelt
