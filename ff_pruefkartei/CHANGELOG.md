@@ -1,5 +1,8 @@
 # Änderungen
 
+## 2.1.3
+- Etiketten direkt drucken: In der Handy-App ab Version 1.1 druckt „🏷 Am Brother drucken“ per Bluetooth am PT-P710BT, ohne Brother-App. Im Browser wird wie bisher ein Bild gespeichert
+
 ## 2.1.2
 - Etiketten für den Brother PT-P710BT: Beim QR-Etikett „🏷 Für Brother-Drucker speichern“ antippen und das Bild am Tablet in der Brother-App drucken. Passt für jede Bandbreite
 

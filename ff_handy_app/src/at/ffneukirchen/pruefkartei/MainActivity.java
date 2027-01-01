@@ -3,6 +3,9 @@ package at.ffneukirchen.pruefkartei;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
 import android.content.ActivityNotFoundException;
 import android.content.ContentValues;
 import android.content.Context;
@@ -12,10 +15,12 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.os.ParcelFileDescriptor;
 import android.print.PageRange;
+import android.provider.Settings;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
 import android.print.PrintManager;
@@ -51,11 +56,17 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Zeigt die FF Prüfkartei als eigene App: Vollbild, Live-Kamera, Drucken, Dateien speichern. */
 public class MainActivity extends Activity {
     private static final int WAHL_DATEI = 1;
     private static final int RECHT_KAMERA = 2;
+    private static final int RECHT_BLUETOOTH = 3;
 
     private WebView web;
     private LinearLayout meldung;
@@ -64,6 +75,8 @@ public class MainActivity extends Activity {
     private boolean fehler;
     private ValueCallback<Uri[]> dateiZiel;
     private PermissionRequest kameraFrage;
+    private List<byte[]> etikettenWarten;
+    private final AtomicBoolean druckt = new AtomicBoolean();
     /** Nur das Hauptfenster kennt dieses Kennwort; eingebettete fremde Seiten können keine Dateien ablegen. */
     private final String kennwort = UUID.randomUUID().toString();
 
@@ -265,7 +278,7 @@ public class MainActivity extends Activity {
         public void onPageFinished(WebView v, String url) {
             if (fehler || !eigene(Uri.parse(url))) return;
             meldung.setVisibility(View.GONE);
-            v.evaluateJavascript("(function(){var c=document.createElement('style');c.textContent='@media print{html,body{height:auto!important;min-height:0!important}#print-root .pk-page{height:208mm!important}#print-root .pk-page.kb{height:295mm!important}#print-root .pk-page:last-child{break-after:avoid!important;page-break-after:avoid!important}}';document.head.appendChild(c);window.print=function(){FFApp.drucken('" + kennwort + "')};"
+            v.evaluateJavascript("(function(){var c=document.createElement('style');c.textContent='@media print{html,body{height:auto!important;min-height:0!important}#print-root .pk-page{height:208mm!important}#print-root .pk-page.kb{height:295mm!important}#print-root .pk-page:last-child{break-after:avoid!important;page-break-after:avoid!important}}';document.head.appendChild(c);window.print=function(){FFApp.drucken('" + kennwort + "')};window.ffEtikett=function(j){FFApp.etiketten('" + kennwort + "',j)};"
                 + "document.addEventListener('load',function(e){if(e.target&&e.target.tagName==='IFRAME'){try{e.target.contentWindow.print=function(){alert('Drucken geht hier in der Handy-App nicht. Bitte am PC oder Tablet im Browser drucken.')}}catch(x){}}},true)})()", null);
         }
     }
@@ -319,6 +332,14 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int was, String[] rechte, int[] antwort) {
         super.onRequestPermissionsResult(was, rechte, antwort);
+        if (was == RECHT_BLUETOOTH) {
+            List<byte[]> l = etikettenWarten;
+            etikettenWarten = null;
+            if (l == null) return;
+            if (antwort.length > 0 && antwort[0] == PackageManager.PERMISSION_GRANTED) etikettenDrucken(l);
+            else druckMeldung("fehler", "Ohne Erlaubnis „Geräte in der Nähe“ kann die App nicht drucken. Ändern: Einstellungen → Apps → FF Neukirchen → Berechtigungen");
+            return;
+        }
         if (was != RECHT_KAMERA || kameraFrage == null) return;
         if (antwort.length > 0 && antwort[0] == PackageManager.PERMISSION_GRANTED) {
             kameraFrage.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
@@ -361,6 +382,22 @@ public class MainActivity extends Activity {
             if (kennwort.equals(k)) runOnUiThread(MainActivity.this::druckStarten);
         }
 
+        /** Liste von Etikett-Bildern (PNG, Base64) als JSON */
+        @JavascriptInterface
+        public void etiketten(String k, String json) {
+            if (!kennwort.equals(k)) return;
+            List<byte[]> l = new ArrayList<>();
+            try {
+                JSONArray a = new JSONArray(json);
+                for (int i = 0; i < a.length() && i < 200; i++) l.add(Base64.decode(a.getString(i), Base64.DEFAULT));
+            } catch (JSONException | IllegalArgumentException e) {
+                l.clear();
+            }
+            runOnUiThread(() -> {
+                if (l.isEmpty()) druckMeldung("fehler", "Kein Etikett zum Drucken"); else etikettenDrucken(l);
+            });
+        }
+
         @JavascriptInterface
         public void datei(String k, String mime, String b64) {
             if (!kennwort.equals(k)) return;
@@ -392,6 +429,54 @@ public class MainActivity extends Activity {
                     oeffnen(new Intent(Intent.ACTION_VIEW).setDataAndType(fertig, m).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
             });
         }
+    }
+
+    /** art: stand, fertig oder fehler */
+    private void druckMeldung(String art, String text) {
+        runOnUiThread(() -> web.evaluateJavascript("window.ffDruck&&ffDruck(" + JSONObject.quote(art) + "," + JSONObject.quote(text) + ")", null));
+    }
+
+    private void etikettenDrucken(List<byte[]> l) {
+        BluetoothManager bm = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+        BluetoothAdapter a = bm == null ? null : bm.getAdapter();
+        if (a == null) { druckMeldung("fehler", "Dieses Gerät hat kein Bluetooth"); return; }
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            etikettenWarten = l;
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT}, RECHT_BLUETOOTH);
+            return;
+        }
+        if (!a.isEnabled()) { druckMeldung("fehler", "Bluetooth ist ausgeschaltet"); bluetoothZeigen("Bluetooth ist ausgeschaltet. Bitte einschalten und dann nochmal drucken."); return; }
+        BluetoothDevice d;
+        try { d = Etikettendrucker.suchen(a); } catch (SecurityException e) { d = null; }
+        if (d == null) {
+            druckMeldung("fehler", "Der Brother-Drucker ist noch nicht gekoppelt");
+            bluetoothZeigen("Der Brother PT-P710BT ist noch nicht gekoppelt. Das ist nur einmal nötig:\n\n1. Drucker einschalten\n2. Unten auf „Bluetooth öffnen“ tippen\n3. Bei den verfügbaren Geräten PT-P710BT antippen und koppeln\n4. Zurück zur App und nochmal drucken");
+            return;
+        }
+        if (!druckt.compareAndSet(false, true)) { druckMeldung("stand", "Es wird gerade noch gedruckt …"); return; }
+        final BluetoothDevice geraet = d;
+        druckMeldung("stand", "Verbinde mit dem Drucker …");
+        new Thread(() -> {
+            final int[] n = {0};
+            try {
+                Etikettendrucker.drucken(geraet, l, (fertig, gesamt) -> {
+                    n[0] = fertig;
+                    if (fertig < gesamt) druckMeldung("stand", fertig + " von " + gesamt + " gedruckt …");
+                });
+                druckMeldung("fertig", l.size() == 1 ? "Etikett gedruckt" : l.size() + " Etiketten gedruckt");
+            } catch (IOException | RuntimeException e) {
+                String t = e instanceof IOException && e.getMessage() != null ? e.getMessage() : "Drucken hat nicht geklappt";
+                druckMeldung("fehler", t + (l.size() > 1 ? " (" + n[0] + " von " + l.size() + " gedruckt)" : ""));
+            } finally {
+                druckt.set(false);
+            }
+        }).start();
+    }
+
+    private void bluetoothZeigen(String text) {
+        new AlertDialog.Builder(this).setTitle("Etikettendrucker").setMessage(text)
+            .setPositiveButton("Bluetooth öffnen", (x, w) -> oeffnen(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)))
+            .setNegativeButton("Schließen", null).show();
     }
 
     private void druckStarten() {

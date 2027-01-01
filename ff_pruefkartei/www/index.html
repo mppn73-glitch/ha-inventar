@@ -2502,8 +2502,14 @@ function bandBild(b){
   g.textBaseline='alphabetic'; L.forEach(function(l){ g.font=l[0]; g.fillText(l[1],x0,l[2]*H/250); });
   return c;
 }
+window.ffDruck=function(art,text){ toast((art==='fertig'?'✓ ':'')+text, art==='fehler'); if(art!=='stand'){ $('qr-band').disabled=false; $('qr-band').textContent='🏷 Am Brother drucken'; } };
 function bandSpeichern(){
   var l=[].slice.call($('qr-body').querySelectorAll('[data-band]')).map(function(e){ return JSON.parse(e.dataset.band); }), i=0;
+  if(window.ffEtikett){   /* Handy-App ab 1.1 druckt selbst per Bluetooth */
+    if(l.length>1&&!confirm(l.length+' Etiketten jetzt am Brother drucken?')) return;
+    $('qr-band').disabled=true; $('qr-band').textContent='⏳ Druckt …';
+    window.ffEtikett(JSON.stringify(l.map(function(b){ return bandBild(b).toDataURL('image/png').split(',')[1]; }))); return;
+  }
   if(l.length>1&&!confirm(l.length+' Etiketten als Bilder speichern? Fragt der Browser nach mehreren Downloads, bitte „Zulassen“ antippen.')) return;
   (function weiter(){
     if(i>=l.length) return toast(l.length===1?'Etikett gespeichert – jetzt in der Brother-App als Bild einfügen':l.length+' Etiketten gespeichert – jetzt in der Brother-App als Bild einfügen');
@@ -2519,7 +2525,7 @@ function openModal(id,title,bodyHtml,meta){
   closeModal();
   $('qr-id').textContent=id||''; $('qr-title').textContent=title||''; $('qr-body').innerHTML=bodyHtml||''; $('qr-meta').textContent=meta||'';
   $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN)$/.test(id||''));
-  $('qr-band').classList.toggle('hidden', !$('qr-body').querySelector('[data-band]'));
+  $('qr-band').classList.toggle('hidden', !$('qr-body').querySelector('[data-band]')); $('qr-band').textContent=window.ffEtikett?'🏷 Am Brother drucken':'🏷 Für Brother-Drucker speichern'; $('qr-print').textContent=window.ffEtikett&&$('qr-body').querySelector('[data-band]')?'Auf A4 drucken':'Drucken';
   $('qr-modal').classList.remove('hidden');
 }
 function closeModal(){

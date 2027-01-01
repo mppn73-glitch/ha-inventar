@@ -4,6 +4,7 @@ set -x
 O=$PWD/aus; P=at.ffneukirchen.pruefkartei
 adb install -r "$O/test.apk"
 adb shell pm grant $P android.permission.CAMERA
+adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
 adb logcat -c
 adb shell am start -W -n $P/.MainActivity
 sleep 15
