@@ -43,6 +43,6 @@ adb("cmd uimode night no"); adb("settings put system accelerometer_rotation 0");
 print("Nach dem Drehen noch angemeldet:", js("!document.getElementById('app-screen').classList.contains('hidden')")); bild("7-quer.png")
 adb("settings put system user_rotation 0")
 
-adb("am start -n at.ffneukirchen.pruefkartei/.MainActivity"); time.sleep(3)
+adb("am start -n at.ffneukirchen.app/at.ffneukirchen.pruefkartei.MainActivity"); time.sleep(3)
 js("window.ffDruckTest=[];window.ffDruck=function(a,t){ffDruckTest.push(a+': '+t)};var c=document.createElement('canvas');c.width=400;c.height=100;ffEtikett(JSON.stringify([c.toDataURL('image/png').split(',')[1]]))")
 time.sleep(4); bild("9-etikett.png"); print("Etikettendruck ohne Drucker:", js("ffDruckTest.join(' | ')"))
