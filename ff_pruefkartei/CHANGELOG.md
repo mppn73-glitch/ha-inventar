@@ -1,5 +1,8 @@
 # Änderungen
 
+## 2.1.8
+- Helme: Jeder Besitzer kann freiwillig eine eigene Telefonnummer aufs Etikett geben, beim Aufnehmen oder später über „✎ 📞“
+
 ## 2.1.7
 - QR-Code auf neuen Etiketten öffnet mit jeder Handykamera die Google-Suche „FF Neukirchen an der Wild“ mit Facebook-Seite und Kontakt. Google Maps ist unter Verwaltung → Einstellungen wählbar
 
