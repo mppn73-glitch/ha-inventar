@@ -26,7 +26,7 @@ import online
 import schank
 import wastl
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -387,6 +387,24 @@ def gemini_recognize(image_data_url, categories):
              "inventarnummer", "sicherheit", "hinweis")}
 
 
+def schild_lesen(image_data_url, art="name"):
+    """Liest am Helm den Namen (Pickerl oder Namensschild) oder das Typenschild innen."""
+    if art == "typ":
+        out = ki_fragen(image_data_url, (
+            "Auf dem Foto ist das Typenschild innen in einem Feuerwehrhelm. Lies nur ab, was wirklich dort steht: "
+            "hersteller (Markenname), type (Modellbezeichnung, z. B. F 210) und jahr (Herstellungsjahr, vierstellig). "
+            "Die Nummer einer Norm wie EN 443, die Kopfgröße und die Nummer neben dem CE-Zeichen sind weder Type noch Jahr. "
+            "jahr nur angeben, wenn es eindeutig als Jahr oder Datum erkennbar ist, sonst leer lassen. Nichts erfinden. "
+            "Antworte nur mit JSON: {\"hersteller\":\"\",\"type\":\"\",\"jahr\":\"\"}"))
+        return {k: _kurz(out.get(k), 60) for k in ("hersteller", "type", "jahr")}
+    out = ki_fragen(image_data_url, (
+        "Auf dem Foto ist ein Feuerwehrhelm mit einem Namenspickerl oder ein Namensschild an einem Garderobenplatz. "
+        "Schreib den Namen der Person genau so ab, wie er dort steht (z. B. Muster M.), ohne Dienstgrad. "
+        "Herstellernamen und der Name der Feuerwehr zählen nicht. Nichts erfinden oder ergänzen. "
+        "Ist kein Name sicher lesbar, bleibt das Feld leer. Antworte nur mit JSON: {\"name\":\"\"}"))
+    return {"name": " ".join(_kurz(out.get("name"), 60).split())}
+
+
 BLATT_KOPF = ("blatt_nr", "bezeichnung", "hersteller", "lieferant", "lagerungsort", "herstellungsjahr", "lfd_nr",
               "inventarnummer", "seriennummer", "ausscheiden", "jahr")
 SPALTEN = 7
@@ -705,7 +723,7 @@ class Handler(BaseHTTPRequestHandler):
             if not user or user.get("rolle") == "bestellen":
                 return self._send(403, {"ok": False, "error": "Bitte neu anmelden", "login": not user})
             return self._send(200, qr_lesen(body.get("bild") or ""))
-        if path in ("/api/erkennen", "/api/blattlesen"):
+        if path in ("/api/erkennen", "/api/blattlesen", "/api/helmschild"):
             with LOCK:
                 uid, user = self._wer()
             if not user or user.get("rolle") in ("lesen", "bestellen"):
@@ -714,6 +732,8 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/blattlesen":
                     res = blatt_lesen(body.get("image"), body.get("kategorie"), body.get("punkte"), body.get("felder"), body.get("namen"))
                     return self._send(200, {"ok": True, "result": res})
+                if path == "/api/helmschild":
+                    return self._send(200, {"ok": True, "result": schild_lesen(body.get("image"), body.get("art"))})
                 res = gemini_recognize(body.get("image"), [str(c) for c in body.get("categories") or []])
                 return self._send(200, {"ok": True, "result": res})
             except Exception as e:

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.1.1
+- Neu unter Inventar: „⛑️ Helme“. Pro Platz Spinnenhelm, Einsatzhelm und Typenschild fotografieren. Name, Hersteller und Type werden gelesen, jeder Helm bekommt Inventarnummer und QR-Code
+- Helm-Etikett 60 × 25 mm: neben dem QR-Code stehen Feuerwehr, Name und Helm. Alle Etiketten auf einmal druckbar
+- Spinnenhelme kommen nur ins Inventar. Einsatzhelme bekommen gleich ein Prüfkarteiblatt
+- Neue Vorlage „Feuerwehrhelm“ nach dem Blatt aus dem Papierordner, mit allen Prüfpunkten und Maßnahmen
+- QR-Code am Helm scannen: zeigt Foto, Name, Standort und öffnet das Prüfkarteiblatt
+
 ## 2.1.0
 - Sicherheit: Daten werden erst nach der Anmeldung geladen und beim Abmelden wieder vom Schirm genommen
 - Neue PINs brauchen 6 bis 12 Ziffern. Die Start-PIN 000 muss beim ersten Anmelden geändert werden. Bestehende PINs gelten im eigenen Netz weiter

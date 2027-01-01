@@ -89,6 +89,7 @@ def gekuerzt(state, namen):
             if isinstance(s2.get("meta"), dict):
                 s2["meta"] = {k: v for k, v in s2["meta"].items() if "photo" not in k.lower() and "foto" not in k.lower()}
             if not namen:
+                (s2.get("meta") or {}).pop("traeger", None)
                 s2["names"] = ["" for _ in (s.get("names") or [])]
                 s2["mfix"] = {k: dict(v, von="") for k, v in (s.get("mfix") or {}).items() if isinstance(v, dict)}
             sheets[cat].append(s2)
