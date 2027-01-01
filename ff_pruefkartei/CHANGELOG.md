@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.1.5
+- Verlorene Geräte: Unter Verwaltung → Einstellungen gibt es „Telefon für Finder“. Danach zeigt der QR-Code auf neuen Etiketten mit jeder Handykamera die Feuerwehr samt Nummer zum Anrufen, ohne App. Namen und Gerätedaten stehen nicht im Code
+- Alte Etiketten funktionieren in der App weiter
+
 ## 2.1.4
 - Helme: Beim Einsatzhelm sind Hersteller „Schuberth“ und Type „F 210“ schon eingetragen, das Foto vom Typenschild ist nicht mehr nötig
 

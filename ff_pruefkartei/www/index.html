@@ -1881,7 +1881,7 @@ QRCode.createBytes = function(buffer, rsBlocks) {
 module.exports = QRCode;
 
 }};
-var Q=R("index"),L=R("QRErrorCorrectLevel");window.FFQR=function(text){var s=unescape(encodeURIComponent(String(text)));var q=new Q(-1,L.M);q.addData(s);q.make();return q;};})();
+var Q=R("index"),L=R("QRErrorCorrectLevel");window.FFQR=function(text){var s=unescape(encodeURIComponent(String(text)));var q=new Q(-1,/^MECARD:/.test(s)?L.L:L.M);q.addData(s);q.make();return q;};})();
 </script>
 <script>
 (function(){
@@ -2493,12 +2493,12 @@ function labelCard(code,title,loc,payload){
 /* ---- Etikett als Bild für den Etikettendrucker (Brother-App), passt für jede Bandbreite ---- */
 function bandAttr(payload,zeilen){ return ' data-band="'+esc(JSON.stringify({p:payload,z:zeilen}))+'"'; }
 function bandBild(b){
-  var q=window.FFQR(b.p), n=q.getModuleCount(), m=10, H=n*m, x0=4*m+H+4*m, F='Arial, Helvetica, sans-serif';
-  var c=document.createElement('canvas'), g=c.getContext('2d'), L=[['bold 42px '+F,b.z[0],46],['bold 88px '+F,b.z[1],140],['bold 50px '+F,b.z[2],224]];
-  if(!b.z[1]){ L[2][0]='bold 66px '+F; L[2][2]=160; }
-  var w=0; L.forEach(function(l){ g.font=l[0]; l[1]=String(l[1]||''); while(l[1].length>4&&g.measureText(l[1]).width>1100) l[1]=l[1].slice(0,-2).trim()+'…'; w=Math.max(w,g.measureText(l[1]).width); });
+  var q=window.FFQR(b.p), n=q.getModuleCount(), m=10, r=n===33?1:0, H=(n+2*r)*m, k=H/250, x0=(n+8)*m, F='Arial, Helvetica, sans-serif';
+  var c=document.createElement('canvas'), g=c.getContext('2d'), L=[['bold '+42*k+'px '+F,b.z[0],46],['bold '+88*k+'px '+F,b.z[1],140],['bold '+50*k+'px '+F,b.z[2],224]];   /* 33+2 Punkte Höhe: am 12-mm-Band (70 Druckpunkte) genau 2 Punkte je Kästchen */
+  if(!b.z[1]){ L[2][0]='bold '+66*k+'px '+F; L[2][2]=160; }
+  var w=0; L.forEach(function(l){ g.font=l[0]; l[1]=String(l[1]||''); while(l[1].length>4&&g.measureText(l[1]).width>1100*k) l[1]=l[1].slice(0,-2).trim()+'…'; w=Math.max(w,g.measureText(l[1]).width); });
   c.width=Math.ceil(x0+w+4*m); c.height=H; g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,H); g.fillStyle='#000';
-  for(var i=0;i<n;i++) for(var j=0;j<n;j++) if(q.isDark(i,j)) g.fillRect(4*m+j*m,i*m,m,m);
+  for(var i=0;i<n;i++) for(var j=0;j<n;j++) if(q.isDark(i,j)) g.fillRect(4*m+j*m,(i+r)*m,m,m);
   g.textBaseline='alphabetic'; L.forEach(function(l){ g.font=l[0]; g.fillText(l[1],x0,l[2]*H/250); });
   return c;
 }
@@ -2818,7 +2818,8 @@ function renderSettings(panel){
   var s=state.settings;
   var kRows=state.kontroll.map(function(e,i){ return '<tr><td>'+esc(e.year)+'</td><td>'+(e.sig?'<img src="'+e.sig+'" style="height:34px;background:#fff;border-radius:4px;">':'<span style="color:var(--muted)">nicht unterschrieben</span>')+'</td><td><div class="row" style="gap:6px;"><button type="button" class="btn-blue" data-ksig="'+i+'" style="padding:5px 10px;">Unterschreiben</button><button type="button" class="btn-red" data-kdel="'+i+'" style="padding:5px 10px;">Entfernen</button></div></td></tr>'; }).join('');
   panel.innerHTML='<h2 style="margin-top:0;">Einstellungen</h2>'+
-    '<div class="edit-grid"><label class="field-grp">Name der Feuerwehr<input id="st-ff" value="'+esc(s.ffName)+'" /></label><label class="field-grp">Adresse (für QR-Etiketten)<input id="st-addr" value="'+esc(s.ffAddr)+'" /></label></div>'+
+    '<div class="edit-grid"><label class="field-grp">Name der Feuerwehr<input id="st-ff" value="'+esc(s.ffName)+'" /></label><label class="field-grp">Adresse (für QR-Etiketten)<input id="st-addr" value="'+esc(s.ffAddr)+'" /></label><label class="field-grp">Telefon für Finder (im QR-Code)<input id="st-tel" type="tel" value="'+esc(s.fundTel||'')+'" placeholder="z. B. 0664 1234567" /></label></div>'+
+    '<p style="color:var(--muted);font-size:13px;margin-top:-4px;">Wer ein verlorenes Gerät findet und den QR-Code scannt, sieht „'+esc(('FF '+ffShort()).replace(/ an der /i,'/'))+'“ und diese Nummer. Jeder, der das Etikett sieht, kann sie lesen. Gilt für neu gedruckte Etiketten, alte bleiben in der App lesbar.</p>'+
     '<p style="color:var(--muted);font-size:13px;margin-top:-4px;">Auf den Prüfkarteiblättern steht: <strong style="color:var(--text)">Feuerwehr: '+esc(ffShort())+'</strong></p>'+
     '<p style="color:var(--muted);font-size:13px;">PINs und Berechtigungen stellst du unter „👥 Benutzer“ ein.</p>'+
     '<div class="row" style="margin-bottom:18px;"><button type="button" id="st-save" class="btn-green">Speichern</button><button type="button" id="st-bg" class="btn-blue">📷 Foto für Kopfzeile &amp; Startseite</button><button type="button" id="st-bg-rm" class="btn-ghost">Hintergrund entfernen</button></div>'+
@@ -2826,6 +2827,7 @@ function renderSettings(panel){
     '<div class="row"><input id="k-year" placeholder="Jahr" value="'+new Date().getFullYear()+'" style="width:110px;" /><button type="button" id="k-add" class="btn-green">+ Jahr</button><button type="button" id="k-prev" class="btn-blue">👁 Vorschau / Drucken</button></div>'+
     '<table class="inv-table"><thead><tr><th>Für das Jahr</th><th>Unterschrift</th><th>Aktion</th></tr></thead><tbody>'+kRows+'</tbody></table>';
   $('st-save').onclick=function(){
+    var tl=$('st-tel').value.trim(); if(tl&&!fundTel(tl)) return toast('Diese Telefonnummer ist nicht gültig', true); s.fundTel=tl;
     s.ffName=$('st-ff').value.trim()||DEFAULT_FF; s.ffAddr=$('st-addr').value.trim();
     saveState('Einstellungen gespeichert'); renderApp();
   };
@@ -3226,9 +3228,16 @@ function qrFromFile(f){
   }
   viaServer();
 }
-function qrPayload(kind,id){ return 'FFPK:'+QR_KENN+':'+kind+':'+String(id).replace(/-/g,'.'); }
+/* Mit Telefonnummer wird der QR-Code eine Kontaktkarte: Ein Finder sieht mit jeder Handykamera die Feuerwehr und kann anrufen. Keine Namen und keine Gerätedaten. */
+function fundTel(v){ var t=String(v==null?state.settings.fundTel||'':v).replace(/\(0\)/,'').replace(/[^\d+]/g,''); if(t.indexOf('00')===0) t='+'+t.slice(2); else if(t.charAt(0)==='0') t='+43'+t.slice(1); return /^\+\d{7,15}$/.test(t)?t:''; }
+function qrPayload(kind,id){
+  var nr=String(id).replace(/-/g,'.'), tel=fundTel();
+  if(!tel) return 'FFPK:'+QR_KENN+':'+kind+':'+nr;
+  return 'MECARD:N:'+('FF '+ffShort()).replace(/ an der /i,'/').replace(/[;:,\\"]/g,' ').slice(0,24)+';TEL:'+tel+';NOTE:'+QR_KENN+'-'+kind+'-'+nr+';;';
+}
 function handleScan(text){
   text=String(text||'').trim(); if(!text) return;
+  var mc=text.match(/^MECARD:.*?NOTE:([A-Z0-9]+)-([SI])-([^;]+);/i); if(mc) text='FFPK:'+mc[1]+':'+mc[2]+':'+mc[3];
   var m=text.match(/^FFPK:([A-Z0-9]+):([SI]):(.+)$/i);
   if(m){
     if(m[1].toUpperCase()!==QR_KENN) return toast('Dieses Etikett gehört zu einer anderen Feuerwehr ('+m[1]+').', true);
@@ -3284,7 +3293,7 @@ function helmBlattAnlegen(it){
 function helmEtikett(it){
   return '<div class="helm-et"'+bandAttr(qrPayload('I',it.id),[ffName(),it.traeger||'',HELM_ART[it.helm]+' · '+it.id])+'><div class="helm-qr">'+qrSvg(qrPayload('I',it.id))+'</div><div class="helm-tx"><span>Feuerwehr</span><strong>'+esc(ffShort())+'</strong><b>'+esc(it.traeger||'')+'</b><span>'+esc(HELM_ART[it.helm])+'</span><code>'+esc(it.id)+'</code></div></div>';
 }
-function helmEtiketten(list,titel){ openModal('HELM-ETIKETTEN',titel,'<div class="helm-bogen">'+list.map(helmEtikett).join('')+'</div>','Zum Scannen: in der App auf „📷 QR-Etikett scannen“ tippen'); }
+function helmEtiketten(list,titel){ openModal('HELM-ETIKETTEN',titel,'<div class="helm-bogen">'+list.map(helmEtikett).join('')+'</div>',fundTel()?'Finder sehen beim Scannen: Feuerwehr und '+fundTel():'Noch ohne Telefonnummer für Finder: Verwaltung → Einstellungen'); }
 function helmUmbenennen(name){
   openModal('TERMIN','Name ändern','<div class="ki-grid"><label style="grid-column:1/-1">Name auf dem Platz<input id="hu-n" value="'+esc(name)+'"></label></div><p style="font-size:13px">Gilt für alle Helme von „'+esc(name)+'“. Schon gedruckte Etiketten bitte neu drucken.</p><div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="btn-green" id="hu-ok">✓ Speichern</button></div>','');
   $('hu-ok').onclick=function(){ var n=$('hu-n').value.trim(); if(!n) return toast('Bitte einen Namen eintragen', true);
@@ -3312,6 +3321,7 @@ function renderHelme(panel){
     '<div class="row">'+(list.length?'<button type="button" class="btn-ghost" id="hl-alle">🏷 Alle Etiketten ('+list.length+')</button>':'')+(ed&&!H?'<button type="button" class="btn-green" id="hl-neu">📷 Platz aufnehmen</button>':'')+'</div></div>'+
     (offen.length||(!cat&&list.length===0)?'<div class="helm-info">'+(!cat?'Für Einsatzhelme gibt es noch keine Prüfkartei-Vorlage. Die Helme kannst du trotzdem schon aufnehmen, das Blatt wird später ergänzt.':
       esc(offen.length+(offen.length===1?' Einsatzhelm hat':' Einsatzhelme haben')+' noch kein Prüfkarteiblatt.')+(ed&&canEdit(cat)?' <button type="button" class="btn-blue" id="hl-blatt">📋 Jetzt anlegen</button>':''))+'</div>':'')+
+    (ed&&isCmd()&&!fundTel()?'<div class="helm-info">Für verlorene Helme: Trag zuerst die Telefonnummer ein, die ein Finder beim Scannen sehen soll, und druck danach die Etiketten. <button type="button" class="btn-blue" id="hl-tel">📞 Nummer eintragen</button></div>':'')+
     form+
     (!H&&letzte.length?'<div class="bulk-box"><h3 style="margin:0 0 8px">✓ Gespeichert: '+esc(letzte[0].traeger)+'</h3><div class="helm-bogen">'+letzte.map(helmEtikett).join('')+'</div><div class="row" style="margin-top:10px">'+(ed?'<button type="button" class="btn-green" id="hl-next">📷 Nächster Platz</button>':'')+'<button type="button" class="btn-ghost" id="hl-druck">🏷 Diese Etiketten drucken</button></div></div>':'')+
     (namen.length?namen.map(function(n){ return '<div class="helm-pl"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><strong>'+esc(n||'ohne Namen')+'</strong>'+(ed?'<button type="button" class="btn-ghost" data-hn="'+esc(n)+'" aria-label="Name ändern">✎</button>':'')+'</div>'+
@@ -3319,6 +3329,7 @@ function renderHelme(panel){
         (b?'<button type="button" class="btn-ghost" data-hb="'+esc(it.id)+'">Blatt '+esc(b.sheet.sheetNo)+'</button>':'')+'<button type="button" class="btn-blue" data-hq="'+esc(it.id)+'">QR</button></div>'; }).join('')+'</div>'; }).join(''):(H?'':'<p style="color:var(--muted)">Noch keine Helme aufgenommen.</p>'));
   function byId(id){ return state.inventory.filter(function(it){ return it.id===id; })[0]; }
   function neu(){ HELM=helmNeu(); renderHelme(panel); window.scrollTo(0,0); }
+  if($('hl-tel')) $('hl-tel').onclick=function(){ state.vwTab='settings'; go('verwaltung'); setTimeout(function(){ if($('st-tel')) $('st-tel').focus(); },100); };
   $('hl-zur').onclick=function(){ go('inventory'); };
   if($('hl-neu')) $('hl-neu').onclick=neu; if($('hl-next')) $('hl-next').onclick=neu;
   if($('hl-alle')) $('hl-alle').onclick=function(){ var l=[]; namen.forEach(function(n){ l=l.concat(gr[n]); }); helmEtiketten(l,'Alle Helm-Etiketten ('+l.length+')'); };
