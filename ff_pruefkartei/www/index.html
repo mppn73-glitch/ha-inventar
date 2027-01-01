@@ -163,7 +163,7 @@ table.inv-table tr.click:hover td{background:rgba(255,255,255,.04)}
 .thumb-preview{width:64px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
 .helm-slots{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
 .helm-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:132px;padding:8px 4px;border:2px dashed var(--border);border-radius:12px;background:rgba(148,163,184,.08);color:var(--text);font-size:13px;text-align:center;overflow:hidden}
-.helm-slot strong{font-size:11.5px;letter-spacing:-.02em}.helm-slot.da{border:2px solid #16a34a}.helm-slot i{font-size:28px;font-style:normal}.helm-slot img{width:100%;height:84px;object-fit:cover;border-radius:8px}.helm-slot small{color:var(--muted);font-size:11px;font-weight:400}
+.helm-slot strong{font-size:11.5px;letter-spacing:-.02em}.helm-slot.da{border:2px solid #16a34a}.helm-slot i{font-size:28px;font-style:normal}.helm-slot img{width:100%;height:clamp(84px,24vw,230px);object-fit:contain;border-radius:8px}.helm-slot small{color:var(--muted);font-size:11px;font-weight:400}
 .helm-ok{width:100%;font-size:16px;padding:14px;margin-top:12px}.helm-hin{color:#fcd34d;font-size:13px;margin:8px 0 0}
 .helm-info{border:1px solid #f59e0b;background:rgba(245,158,11,.12);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .helm-pl{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:10px}
@@ -2155,6 +2155,14 @@ function rerenderSafe(){
   SRV.renderLater=false; renderApp();
 }
 document.addEventListener('focusout',function(){ if(SRV.renderLater) setTimeout(rerenderSafe,300); });
+/* Läuft am Server schon eine neuere Version, zeigt ein Knopf das Neuladen an (die Handy-App bleibt oft tagelang offen) */
+function neueVersion(v){
+  if(!v||!SRV.ver||v===SRV.ver||TVMODE||$('neu-ver')) return;
+  var b=document.createElement('button'); b.type='button'; b.id='neu-ver'; b.className='btn-green'; b.textContent='🔄 Neue Version '+v+' – hier tippen zum Laden';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:10px;z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.5);font-size:16px;padding:12px 18px;max-width:94vw';
+  b.onclick=function(){ if(HELM&&!confirm('Der gerade begonnene Helm ist noch nicht gespeichert und geht dabei verloren. Trotzdem neu laden?')) return; if(SRV.inflight||(CUR&&SRV.voll&&diffUnits(SRV.base||{},pendingUnits()).length)){ srvFlush(); return toast('Änderungen werden noch gespeichert – bitte gleich nochmal tippen'); } location.reload(); };
+  document.body.appendChild(b);
+}
 function setNet(ok, msg){
   SRV.online=ok;
   var ind=$('save-indicator'); ind.style.color = ok ? '#86efac' : '#f87171';
@@ -2198,7 +2206,7 @@ function srvPoll(){
   if(CUR && SRV.voll && diffUnits(SRV.base||{}, pendingUnits()).length){ srvFlush(); }
   api(TVMODE?'rev?tv=1':'rev',null,8000).then(function(r){
     if(SRV.inflight) { showOnline(r.online); return; }
-    setNet(true); showOnline(r.online);
+    setNet(true); showOnline(r.online); neueVersion(r.v);
     if(r.rev!==SRV.rev){ if(!CUR&&!TVMODE){ return SRV.voll?null:anmeldeListe(); } return api(TVMODE?'state?tv=1':'state').then(function(d){ if(!d.state){ if(CUR) needRelogin(); return; } SRV.rev=d.rev; SRV.voll=!d.klein; SRV.base=units(d.state); adoptServerState(d.state, diffUnits(SRV.base, SRV.base)); setNet(true); }); }
   }).catch(function(e){ if(e&&e.code===401) askKey(); setNet(false); });
 }
@@ -2288,7 +2296,7 @@ function srvLoad(){
 function loadState(){
   var probe = (location.protocol==='http:'||location.protocol==='https:') ? api('info',null,5000).then(function(i){ return i&&i.server ? i : null; }).catch(function(){ return null; }) : Promise.resolve(null);
   return probe.then(function(info){
-    if(info){ SRV.on=true; SRV.ai=!!info.ai; SRV.kiosk=!!info.kiosk; SRV.netz=!!info.netz; return srvLoad().catch(function(){ setNet(false,'Server nicht erreichbar'); state=normalizeState(null); state.users={}; SRV.rev=-1; setInterval(srvPoll,10000); }); }
+    if(info){ SRV.on=true; SRV.ver=info.version||''; SRV.ai=!!info.ai; SRV.kiosk=!!info.kiosk; SRV.netz=!!info.netz; return srvLoad().catch(function(){ setNet(false,'Server nicht erreichbar'); state=normalizeState(null); state.users={}; SRV.rev=-1; setInterval(srvPoll,10000); }); }
     return loadLocalState();
   });
 }
@@ -3278,7 +3286,7 @@ function invShow(it, unit){
 /* Artikel im Inventar mit helm:'spinne'|'kunst', traeger, schild (Foto vom Namensschild), sheetId (Prüfkarteiblatt) */
 var HELM_ART={spinne:'Spinnenhelm',kunst:'Einsatzhelm'};
 var HELM=null, HELM_LETZTE=[], HELM_VOR={loc:''}, HELM_STD={herst:'Schuberth',type:'F 210'};   /* die Feuerwehr hat nur diesen Einsatzhelm */
-function helmNeu(){ return {schild:'',spinne:'',kunst:'',typ:'',type:HELM_STD.type,name:'',tel:'',loc:HELM_VOR.loc,herst:HELM_STD.herst,jahr:'',liest:false,hinweis:''}; }
+function helmNeu(){ return {schild:'',spinne:'',kunst:'',typ:'',type:HELM_STD.type,name:'',tel:'',sherst:'',sjahr:'',loc:HELM_VOR.loc,herst:HELM_STD.herst,jahr:'',liest:false,hinweis:''}; }
 /* Telefonnummer am Etikett: die eigene vom Besitzer, sonst die allgemeine aus den Einstellungen (falls eingetragen) */
 function helmTel(it){ return String(it.tel||'').trim()||(fundTel()?String(state.settings.fundTel).trim():''); }
 function telVon(name){ var x=helmListe().filter(function(it){ return it.traeger===name&&it.tel; })[0]; return x?x.tel:''; }
@@ -3319,9 +3327,11 @@ function renderHelme(panel){
     '<div class="edit-grid" style="margin-top:12px"><label class="field-grp">Name'+(H.liest?' (wird gelesen …)':'')+'<input id="hf-name" value="'+esc(H.name)+'" placeholder="z. B. Max Muster oder Reserve 1" autocomplete="off"></label>'+
     '<label class="field-grp">Telefon am Etikett (freiwillig)<input id="hf-tel" type="tel" value="'+esc(H.tel)+'" placeholder="nur wenn der Besitzer möchte" autocomplete="off"></label>'+
     '<label class="field-grp">Standort<select id="hf-loc">'+standortOptions(H.loc,'– Standort wählen –')+'</select></label>'+
-    '<label class="field-grp">Hersteller Einsatzhelm<input id="hf-herst" value="'+esc(H.herst)+'" placeholder="falls bekannt"></label>'+
-    '<label class="field-grp">Type Einsatzhelm<input id="hf-type" value="'+esc(H.type)+'" placeholder="falls bekannt"></label>'+
-    '<label class="field-grp">Herstellungsjahr Einsatzhelm<input id="hf-jahr" value="'+esc(H.jahr)+'" inputmode="numeric" placeholder="steht meist innen"></label></div>'+
+    (H.spinne?'<label class="field-grp">Hersteller Spinnenhelm<input id="hf-sherst" value="'+esc(H.sherst)+'" placeholder="falls bekannt"></label>'+
+      '<label class="field-grp">Herstellungsjahr Spinnenhelm<input id="hf-sjahr" value="'+esc(H.sjahr)+'" inputmode="numeric" placeholder="falls bekannt"></label>':'')+
+    (H.kunst?'<label class="field-grp">Hersteller Einsatzhelm<input id="hf-herst" value="'+esc(H.herst)+'" placeholder="falls bekannt"></label>'+
+      '<label class="field-grp">Type Einsatzhelm<input id="hf-type" value="'+esc(H.type)+'" placeholder="falls bekannt"></label>'+
+      '<label class="field-grp">Herstellungsjahr Einsatzhelm<input id="hf-jahr" value="'+esc(H.jahr)+'" inputmode="numeric" placeholder="steht meist innen"></label>':'')+'</div>'+
     (H.hinweis?'<p class="helm-hin">'+esc(H.hinweis)+'</p>':'')+
     '<button type="button" class="btn-green helm-ok" id="hf-ok">✓ Speichern und QR-Code erstellen</button></div>';
   var letzte=HELM_LETZTE.map(function(id){ return state.inventory.filter(function(it){ return it.id===id; })[0]; }).filter(Boolean);
@@ -3347,7 +3357,7 @@ function renderHelme(panel){
   panel.querySelectorAll('[data-hq]').forEach(function(b){ b.onclick=function(){ var it=byId(b.dataset.hq); if(it) helmEtiketten([it],helmName(it)); }; });
   panel.querySelectorAll('[data-hb]').forEach(function(b){ b.onclick=function(){ var x=helmBlatt(byId(b.dataset.hb)||{}); if(x) go('category',x.cat,x.sheet.id); }; });
   if(!H) return;
-  [['hf-name','name'],['hf-tel','tel'],['hf-loc','loc'],['hf-herst','herst'],['hf-type','type'],['hf-jahr','jahr']].forEach(function(f){ $(f[0]).oninput=$(f[0]).onchange=function(){ H[f[1]]=this.value; }; });
+  [['hf-name','name'],['hf-tel','tel'],['hf-loc','loc'],['hf-sherst','sherst'],['hf-sjahr','sjahr'],['hf-herst','herst'],['hf-type','type'],['hf-jahr','jahr']].forEach(function(f){ if($(f[0])) $(f[0]).oninput=$(f[0]).onchange=function(){ H[f[1]]=this.value; }; });
   $('hf-weg').onclick=function(){ if((H.schild||H.spinne||H.kunst)&&!confirm('Diese Aufnahme verwerfen?')) return; HELM=null; renderHelme(panel); };
   panel.querySelectorAll('[data-hx]').forEach(function(b){ b.onclick=function(){ H[b.dataset.hx]=''; renderHelme(panel); }; });
   function da(){ return HELM===H&&state.activeView==='helme'&&$('hf-name'); }
@@ -3374,7 +3384,7 @@ function renderHelme(panel){
     HELM_LETZTE=arten.map(function(k){
       state.invCounter=Math.max(state.invCounter,maxInvNo(state.inventory))+1;
       var it={ id:'FF-INV-'+String(state.invCounter).padStart(3,'0'), name:'', qty:1, unit:'Stück', location:H.loc, warrantyEnd:'', receiptImage:'', itemPhoto:H[k], verlauf:[], helm:k, traeger:n, schild:H.schild, tel:tl };
-      if(k==='kunst'){ it.herst=H.herst.trim(); it.type=H.type.trim(); it.typschild=H.typ; it.jahr=H.jahr.trim(); }
+      if(k==='kunst'){ it.herst=H.herst.trim(); it.type=H.type.trim(); it.typschild=H.typ; it.jahr=H.jahr.trim(); } else { it.herst=H.sherst.trim(); it.jahr=H.sjahr.trim(); }
       it.name=helmName(it); state.inventory.push(it); if(k==='kunst') helmBlattAnlegen(it); return it.id; });
     HELM_VOR={loc:H.loc}; HELM=null;
     saveState(n+' gespeichert'); renderApp(); window.scrollTo(0,0);

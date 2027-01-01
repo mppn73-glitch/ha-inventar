@@ -1,5 +1,9 @@
 # Änderungen
 
+## 2.1.9
+- Helme: eigene Felder für Hersteller und Herstellungsjahr vom Spinnenhelm. Es werden nur die Felder der fotografierten Helme gezeigt, Fotos am Tablet sind ganz zu sehen
+- Nach einem Update zeigt die App oben „🔄 Neue Version“ zum Antippen, damit keine alte Seite offen bleibt
+
 ## 2.1.8
 - Helme: Jeder Besitzer kann freiwillig eine eigene Telefonnummer aufs Etikett geben, beim Aufnehmen oder später über „✎ 📞“
 

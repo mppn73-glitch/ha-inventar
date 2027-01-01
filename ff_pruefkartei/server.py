@@ -26,7 +26,7 @@ import online
 import schank
 import wastl
 
-VERSION = "2.1.8"
+VERSION = "2.1.9"
 DATA_DIR = os.environ.get("FF_DATA_DIR", "/data")
 WWW_DIR = os.environ.get("FF_WWW_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "www"))
 SHARE_DIR = os.environ.get("FF_SHARE_DIR", "/share/ff_pruefkartei")
@@ -546,6 +546,7 @@ class Handler(BaseHTTPRequestHandler):
                     r = {"rev": DB["rev"]}
                     if user and "tv" not in q:  # nur Angemeldete sehen, wer da ist; Fernseher zählen nicht
                         online.melden(self.headers.get("X-FF-Token"), uid)
+                        r["v"] = VERSION
                         if user.get("rolle") != "bestellen":
                             r["online"] = online.liste(DB["state"].get("users"))
                     return self._send(200, r)
