@@ -1,5 +1,8 @@
 # Änderungen
 
+## 2.1.4
+- Helme: Beim Einsatzhelm sind Hersteller „Schuberth“ und Type „F 210“ schon eingetragen, das Foto vom Typenschild ist nicht mehr nötig
+
 ## 2.1.3
 - Etiketten direkt drucken: In der Handy-App ab Version 1.1 druckt „🏷 Am Brother drucken“ per Bluetooth am PT-P710BT, ohne Brother-App. Im Browser wird wie bisher ein Bild gespeichert
 

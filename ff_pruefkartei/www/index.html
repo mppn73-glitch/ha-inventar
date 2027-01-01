@@ -3263,8 +3263,8 @@ function invShow(it, unit){
 /* ======================= HELME AUFNEHMEN (Inventar + Prüfkartei + QR in einem) ======================= */
 /* Artikel im Inventar mit helm:'spinne'|'kunst', traeger, schild (Foto vom Namensschild), sheetId (Prüfkarteiblatt) */
 var HELM_ART={spinne:'Spinnenhelm',kunst:'Einsatzhelm'};
-var HELM=null, HELM_LETZTE=[], HELM_VOR={loc:'',herst:'',type:''};
-function helmNeu(){ return {schild:'',spinne:'',kunst:'',typ:'',type:HELM_VOR.type,name:'',loc:HELM_VOR.loc,herst:HELM_VOR.herst,jahr:'',liest:false,hinweis:''}; }
+var HELM=null, HELM_LETZTE=[], HELM_VOR={loc:''}, HELM_STD={herst:'Schuberth',type:'F 210'};   /* die Feuerwehr hat nur diesen Einsatzhelm */
+function helmNeu(){ return {schild:'',spinne:'',kunst:'',typ:'',type:HELM_STD.type,name:'',loc:HELM_VOR.loc,herst:HELM_STD.herst,jahr:'',liest:false,hinweis:''}; }
 function helmName(it){ return HELM_ART[it.helm]+(it.traeger?' – '+it.traeger:''); }
 function helmListe(){ return state.inventory.filter(function(it){ return HELM_ART[it.helm]; }); }
 /* eigenes Prüfkarteiblatt für Helme, sobald es eine Vorlage gibt (Helmlampen zählen nicht) */
@@ -3297,7 +3297,7 @@ function renderHelme(panel){
   var namen=Object.keys(gr).sort(function(a,b){ return a.localeCompare(b,'de'); });
   function slot(k,nr,titel,txt){ return '<button type="button" class="helm-slot'+(H[k]?' da':'')+'" data-hs="'+k+'">'+(H[k]?'<img src="'+H[k]+'" alt="">':'<i>📷</i>')+'<strong>'+nr+'. '+titel+'</strong><small>'+(H[k]?'✓ Antippen für neues Foto':txt)+'</small></button>'; }
   var form=!H?'':'<div class="bulk-box helm-form"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Neuer Platz</h3><button type="button" class="btn-ghost" id="hf-weg">✕ Abbrechen</button></div>'+
-    '<div class="helm-slots">'+slot('spinne',1,'Spinnenhelm','nur Inventar')+slot('kunst',2,'Einsatzhelm',SRV.ai?'Namenspickerl mit aufs Bild':'mit Prüfkartei')+slot('typ',3,'Typenschild',SRV.ai?'innen im Helm, wird gelesen':'innen im Helm')+slot('schild',4,'Namensschild','nur wenn der Name am Helm fehlt')+'</div>'+
+    '<div class="helm-slots">'+slot('spinne',1,'Spinnenhelm','nur Inventar')+slot('kunst',2,'Einsatzhelm',SRV.ai?'Namenspickerl mit aufs Bild':'mit Prüfkartei')+slot('typ',3,'Typenschild','nicht nötig, nur für das Herstellungsjahr')+slot('schild',4,'Namensschild','nur wenn der Name am Helm fehlt')+'</div>'+
     ((H.spinne||H.kunst)?'<div class="row" style="gap:6px;margin-top:8px">'+['spinne','kunst'].map(function(k){ return H[k]?'<button type="button" class="btn-ghost" data-hx="'+k+'">✕ '+HELM_ART[k]+' entfernen</button>':''; }).join('')+'</div>':'')+
     '<div class="edit-grid" style="margin-top:12px"><label class="field-grp">Name'+(H.liest?' (wird gelesen …)':'')+'<input id="hf-name" value="'+esc(H.name)+'" placeholder="z. B. Max Muster oder Reserve 1" autocomplete="off"></label>'+
     '<label class="field-grp">Standort<select id="hf-loc">'+standortOptions(H.loc,'– Standort wählen –')+'</select></label>'+
@@ -3357,7 +3357,7 @@ function renderHelme(panel){
       var it={ id:'FF-INV-'+String(state.invCounter).padStart(3,'0'), name:'', qty:1, unit:'Stück', location:H.loc, warrantyEnd:'', receiptImage:'', itemPhoto:H[k], verlauf:[], helm:k, traeger:n, schild:H.schild };
       if(k==='kunst'){ it.herst=H.herst.trim(); it.type=H.type.trim(); it.typschild=H.typ; it.jahr=H.jahr.trim(); }
       it.name=helmName(it); state.inventory.push(it); if(k==='kunst') helmBlattAnlegen(it); return it.id; });
-    HELM_VOR={loc:H.loc,herst:H.herst.trim(),type:H.type.trim()}; HELM=null;
+    HELM_VOR={loc:H.loc}; HELM=null;
     saveState(n+' gespeichert'); renderApp(); window.scrollTo(0,0);
   };
 }
