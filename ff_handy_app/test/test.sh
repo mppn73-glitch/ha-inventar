@@ -6,6 +6,9 @@ adb install -r "$O/test.apk"
 adb shell pm grant $P android.permission.CAMERA
 adb shell pm grant $P android.permission.BLUETOOTH_CONNECT
 adb logcat -c
+curl -sS -m 5 http://localhost:8098/api/info > "$O/server.txt" 2>&1; tail -5 /tmp/ff/log >> "$O/server.txt"
+# Netz im Emulator ist manchmal erst später da
+for i in $(seq 1 20); do adb shell "echo | nc -w 2 10.0.2.2 8098" && break; sleep 3; done; echo "Netz nach Versuch $i" >> "$O/server.txt"
 adb shell am start -W -n $P/at.ffneukirchen.pruefkartei.MainActivity
 sleep 15
 adb exec-out screencap -p > "$O/1-start.png"
