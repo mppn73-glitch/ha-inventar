@@ -82,6 +82,12 @@ button.ro,input.ro,select.ro,textarea.ro{opacity:.45;cursor:not-allowed}
 #lcam .blitz{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .inv-bereich{margin:18px 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .inv-grp{border:1px solid var(--border);border-radius:12px;padding:6px 12px;margin-bottom:8px;background:rgba(148,163,184,.04)}
+.inv-fehlt{background:rgba(220,38,38,.1);border:1px solid rgba(248,113,113,.4);border-radius:12px;padding:10px 12px;margin:12px 0 14px}
+.inv-fz{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-top:8px;padding:10px 12px;font-weight:400;line-height:1.5;white-space:normal}
+.soll-d{text-align:left;color:#0f172a}.soll-d h4{margin:16px 0 6px}.soll-d label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#334155}
+.soll-d input[type=number]{width:92px}.soll-r{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:8px}.soll-d label.soll-c{flex-direction:row;align-items:center;gap:8px;margin:12px 0}.soll-c input{width:auto}#sd-leih{margin-top:12px}
+.soll-z{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-size:12px;color:#475569}.soll-z>div{background:#f1f5f9;border-radius:10px;padding:8px 2px}.soll-z b{display:block;font-size:22px;color:#0f172a}.soll-z .rot,.soll-z .rot b{background:#fee2e2;color:#b91c1c}
+.soll-l{border:1px solid #cbd5e1;border-radius:10px;padding:10px;margin-bottom:8px}.soll-l.rot{border-color:#ef4444;background:#fef2f2}.soll-d details{margin-top:14px}
 .inv-grp summary{cursor:pointer;padding:6px 0;font-size:15px}
 .inv-so{font-size:13px;padding:4px 6px;max-width:190px}
 .bl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
@@ -2442,7 +2448,7 @@ function updateCounts(){
   $('stat-sheets').textContent=String(total); $('stat-due').textContent=String(due); $('stat-defects').textContent=String(def);
   $('nav-due-count').textContent=String(due); $('nav-due-count').className='count-tag'+(dueList(-1).length?' err':(due?' warn':''));
   $('nav-defect-count').textContent=String(def); $('nav-defect-count').className='count-tag'+(def?' err':'');
-  $('nav-inv-count').textContent=String(state.inventory.length);
+  $('nav-inv-count').textContent=String(state.inventory.length); var fl=fehltListe(); $('nav-inv-count').className='count-tag'+(fl.some(function(x){ return x.b.fehlt||x.b.spaet; })?' err':(fl.length?' warn':''));
   $('nav-lage-tag').classList.toggle('hidden', !(state.einsatz&&state.einsatz.aktiv)); $('nav-lage-tag').className='count-tag err'+((state.einsatz&&state.einsatz.aktiv)?'':' hidden');
   $('login-ff-title').textContent=ffName(); document.querySelector('#login-screen .hero-stats').style.display=SRV.on&&!SRV.voll?'none':'';
   $('login-kicker').textContent = SRV.on ? 'FF Neukirchen • Server-System' : 'FF Neukirchen • Offline-System';
@@ -2533,7 +2539,7 @@ var activeBlobUrl='';
 function openModal(id,title,bodyHtml,meta){
   closeModal();
   $('qr-id').textContent=id||''; $('qr-title').textContent=title||''; $('qr-body').innerHTML=bodyHtml||''; $('qr-meta').textContent=meta||'';
-  $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN)$/.test(id||''));
+  $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN|SOLL \/ VERLEIH)$/.test(id||''));
   $('qr-band').classList.toggle('hidden', !$('qr-body').querySelector('[data-band]')); $('qr-band').textContent=window.ffEtikett?'🏷 Am Brother drucken':'🏷 Für Brother-Drucker speichern'; $('qr-print').textContent=window.ffEtikett&&$('qr-body').querySelector('[data-band]')?'Auf A4 drucken':'Drucken';
   $('qr-modal').classList.remove('hidden');
 }
@@ -2859,7 +2865,7 @@ function renderInventory(panel){
     if(wEnd){ var dd=daysBetween(startOfToday(),wEnd); wTag=' <span class="badge '+(dd<0?'badge-gray':(dd<=60?'badge-warn':''))+'">'+(dd<0?'abgelaufen':(dd+' Tage'))+'</span>'; }
     var vl=(it.verlauf||[])[0];
     return '<tr><td><code>'+esc(it.id)+'</code></td><td><strong>'+esc(it.name)+'</strong><div class="row" style="gap:6px;margin-top:4px;flex-wrap:nowrap"><select class="inv-so" data-move="'+i+'" title="Standort ändern">'+standortOptions(it.location,'– ohne Standort –')+'</select>'+(vl?'<button type="button" class="btn-ghost" data-hist="'+i+'" title="Verlauf" style="padding:3px 8px">🕘</button>':'')+'</div></td>'+
-      '<td><div class="row" style="gap:6px;flex-wrap:nowrap;"><button type="button" data-dec="'+i+'" style="padding:3px 9px;">-</button><strong>'+esc(it.qty)+'</strong> '+esc(it.unit)+'<button type="button" data-inc="'+i+'" style="padding:3px 9px;">+</button></div></td>'+
+      '<td><div class="row" style="gap:6px;flex-wrap:nowrap;"><button type="button" data-dec="'+i+'" style="padding:3px 9px;">-</button><strong>'+esc(it.qty)+'</strong> '+esc(it.unit)+'<button type="button" data-inc="'+i+'" style="padding:3px 9px;">+</button></div><div class="row" style="gap:5px;margin-top:5px;max-width:190px">'+bestandBadges(it)+(HELM_ART[it.helm]?'':'<button type="button" class="btn-ghost" data-soll="'+i+'" style="padding:3px 8px;font-size:12px">Soll / Verleih</button>')+'</div></td>'+
       '<td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'-')+wTag+'</td>'+
       '<td><div class="row" style="gap:6px;">'+rc+'<button type="button" class="btn-ghost" data-pick-rcpt="'+i+'" style="padding:4px 8px;">📷'+(rc?'':' Rechnung')+'</button>'+(rc?'<button type="button" class="btn-ghost" data-rm-rcpt="'+i+'" style="padding:4px 8px;">✕</button>':'')+'</div></td>'+
       '<td><div class="row" style="gap:6px;">'+ph+'<button type="button" class="btn-ghost" data-pick-photo="'+i+'" style="padding:4px 8px;">📷'+(ph?'':' Foto')+'</button>'+(ph?'<button type="button" class="btn-ghost" data-rm-photo="'+i+'" style="padding:4px 8px;">✕</button>':'')+'</div></td>'+
@@ -2878,11 +2884,13 @@ function renderInventory(panel){
       (g.items.length?'<div style="overflow:auto"><table class="inv-table"><thead><tr><th>Nr.</th><th>Artikel / Standort</th><th>Menge</th><th>Garantie bis</th><th>Rechnung</th><th>Foto</th><th>Aktion</th></tr></thead><tbody>'+g.items.map(function(i){ return row(inv[i],i); }).join('')+'</tbody></table></div>':'<p style="color:var(--muted);margin:6px 0 10px">Hier steht noch nichts.</p>')+'</details>';
   });
   panel.innerHTML='<div class="row" style="justify-content:space-between;"><h2 style="margin:0;">Inventar &amp; Garantie</h2><div class="row"><select id="inv-filt" title="Nur einen Standort zeigen"><option value="">Alle Standorte</option>'+bereiche().map(function(b){ return '<option value="B:'+esc(b)+'"'+(filt==='B:'+b?' selected':'')+'>Ganzer Bereich: '+esc(b)+'</option>'; }).join('')+standortOptions(filt.indexOf('B:')===0?'':filt,'')+'</select><button id="btn-helme" class="btn-green" type="button">⛑️ Helme</button><button id="btn-inv-scan" class="btn-blue" type="button">📷 Scannen</button><button id="btn-lookup" class="btn-ghost" type="button">🔍 Suchen</button><button id="btn-all-lbl" class="btn-ghost" type="button">🏷 Alle QR-Etiketten</button></div></div>'+
-    '<div class="bulk-box"><strong>Neuen Artikel anlegen</strong> <small style="color:var(--muted)">(nächste Nummer: FF-INV-'+String(state.invCounter+1).padStart(3,'0')+')</small><div class="row" style="margin-top:8px;">'+
+    fehltBox()+'<div class="bulk-box"><strong>Neuen Artikel anlegen</strong> <small style="color:var(--muted)">(nächste Nummer: FF-INV-'+String(state.invCounter+1).padStart(3,'0')+')</small><div class="row" style="margin-top:8px;">'+
       '<input id="inv-name" placeholder="Bezeichnung" style="flex:1;min-width:190px;" /><input id="inv-qty" type="number" min="1" value="1" style="width:78px;" /><input id="inv-unit" value="Stück" style="width:105px;" />'+
       '<select id="inv-loc" style="width:180px;">'+standortOptions(filt&&filt.indexOf('B:')!==0?filt:'','– Standort wählen –')+'</select><label class="field-grp" style="flex-direction:row;align-items:center;gap:6px;">Garantie bis<input id="inv-warr" type="date" /></label>'+
       '<button id="inv-add-btn" class="btn-green" type="button">+ Anlegen</button></div></div>'+
     (inv.length?body:'<p style="color:var(--muted)">Noch keine Artikel angelegt.</p>');
+  panel.querySelectorAll('[data-soll]').forEach(function(b){ b.onclick=function(){ sollDialog(inv[+b.dataset.soll].id); }; });
+  panel.querySelectorAll('[data-soll-id]').forEach(function(b){ b.onclick=function(){ sollDialog(b.dataset.sollId); }; });
   $('btn-inv-scan').onclick=scanQR; $('btn-helme').onclick=function(){ go('helme'); };
   $('inv-filt').onchange=function(){ state.invFilter=$('inv-filt').value; renderInventory(panel); };
   panel.querySelectorAll('[data-move]').forEach(function(sl){ sl.onchange=function(){ var it=inv[+sl.dataset.move]; if(moveItem(it, sl.value)){ saveState('„'+it.name+'“ ist jetzt: '+(sl.value||'ohne Standort')); renderInventory(panel); } }; });
@@ -2907,6 +2915,73 @@ function renderInventory(panel){
   panel.querySelectorAll('[data-inc]').forEach(function(b){ b.onclick=function(){ I(b,'inc').qty++; saveState(); renderInventory(panel); }; });
   panel.querySelectorAll('[data-dec]').forEach(function(b){ b.onclick=function(){ var it=I(b,'dec'); it.qty=Math.max(0,Number(it.qty)-1); saveState(); renderInventory(panel); }; });
   panel.querySelectorAll('[data-del]').forEach(function(b){ b.onclick=function(){ var it=I(b,'del'); if(!confirm('„'+it.name+'“ ('+it.id+') wirklich löschen? Die Nummer wird nicht wieder vergeben.')) return; inv.splice(+b.dataset.del,1); saveState('Gelöscht'); renderInventory(panel); }; });
+}
+/* ---------- Soll / Ist / Verleih: it.soll = so viele sollen es sein, it.qty = jetzt da, it.leih = Ausleihen ----------
+   Fehlt ungeklärt = Soll - da - verliehen */
+function leihOffen(it){ return (it.leih||[]).map(function(l){ return {l:l, rest:Math.max(0,(Number(l.n)||0)-(Number(l.zur)||0))}; }).filter(function(x){ return x.rest>0; }); }
+function leihZuSpaet(l){ return !!l.bis && String(l.bis)<todayIso(); }
+function bestand(it){
+  var off=leihOffen(it), weg=off.reduce(function(a,x){ return a+x.rest; },0), da=Number(it.qty)||0, hat=Number(it.soll)>0;
+  return {soll:hat?Number(it.soll):null, da:da, weg:weg, fehlt:hat?Math.max(0,Number(it.soll)-da-weg):0, mehr:hat?Math.max(0,da+weg-Number(it.soll)):0, spaet:off.some(function(x){ return leihZuSpaet(x.l); }), off:off};
+}
+function bestandBadges(it){
+  var b=bestand(it), h='';
+  if(b.soll!==null) h+='<span class="badge badge-gray">Soll '+b.soll+'</span>';
+  if(b.weg) h+='<span class="badge '+(b.spaet?'badge-err':'badge-warn')+'">'+b.weg+' verliehen</span>';
+  if(b.fehlt) h+='<span class="badge badge-err">'+b.fehlt+' fehlt</span>';
+  if(b.mehr) h+='<span class="badge badge-gray">'+b.mehr+' mehr als Soll</span>';
+  return h;
+}
+function fehltListe(){ return state.inventory.map(function(it){ return {it:it,b:bestand(it)}; }).filter(function(x){ return x.b.fehlt||x.b.weg; }); }
+function fehltBox(){
+  var L=fehltListe(); if(!L.length) return '';
+  return '<div class="inv-fehlt"><strong>⚠️ Fehlt oder ist verliehen</strong>'+L.map(function(x){
+    var z=x.b.off.map(function(o){ return o.rest+' bei <strong>'+esc(o.l.wer)+'</strong> seit '+esc(fmtDate2(o.l.d))+(o.l.bis?' · '+(leihZuSpaet(o.l)?'<span style="color:#fca5a5">überfällig, zurück bis ':'zurück bis ')+esc(fmtDate2(o.l.bis))+(leihZuSpaet(o.l)?'</span>':''):''); });
+    if(x.b.fehlt) z.push('<span style="color:#fca5a5">'+x.b.fehlt+' '+(x.b.fehlt===1?'fehlt':'fehlen')+', niemand eingetragen</span>');
+    return '<button type="button" class="btn-ghost inv-fz" data-soll-id="'+esc(x.it.id)+'"><span><strong>'+esc(x.it.name)+'</strong> · '+x.b.da+(x.b.soll!==null?' von '+x.b.soll:'')+' da<br><small>'+z.join('<br>')+'</small></span><span>›</span></button>';
+  }).join('')+'</div>';
+}
+function sollDialog(id){
+  function hol(){ return state.inventory.filter(function(x){ return x.id===id; })[0]; }   /* immer frisch: der Server kann den Stand inzwischen ausgetauscht haben */
+  var it=hol(); if(!it) return toast('Artikel nicht gefunden', true);
+  var b=bestand(it), ed=canWrite(), alt=(it.leih||[]).filter(function(l){ return (Number(l.zur)||0)>=(Number(l.n)||0); });
+  function fertig(msg){ saveState(msg); renderApp(); sollDialog(id); }
+  openModal('SOLL / VERLEIH',it.name,'<div class="soll-d">'+
+    '<div class="soll-z"><div><b>'+(b.soll===null?'–':b.soll)+'</b>Soll</div><div><b>'+b.da+'</b>jetzt da</div><div><b>'+b.weg+'</b>verliehen</div><div class="'+(b.fehlt?'rot':'')+'"><b>'+b.fehlt+'</b>fehlt</div></div>'+
+    (ed?'<div class="soll-r"><label>So viele sollen es sein<input id="sd-soll" type="number" min="0" inputmode="numeric" value="'+(b.soll===null?'':b.soll)+'" placeholder="z. B. '+(b.da||1)+'"></label><button type="button" class="btn-blue" id="sd-soll-ok">Soll speichern</button></div>':'')+
+    (b.off.length?'<h4>Verliehen</h4>'+b.off.map(function(x){ var l=x.l; return '<div class="soll-l'+(leihZuSpaet(l)?' rot':'')+'"><div><strong>'+x.rest+' × '+esc(l.wer)+'</strong><br><small>seit '+esc(fmtDate2(l.d))+(l.bis?' · zurück bis '+esc(fmtDate2(l.bis))+(leihZuSpaet(l)?' – überfällig':''):'')+(l.von?' · eingetragen von '+esc(l.von):'')+'</small></div>'+
+      (ed?'<div class="soll-r"><label>Anzahl<input type="number" min="1" max="'+x.rest+'" inputmode="numeric" value="'+x.rest+'" data-zn="'+esc(l.id)+'"></label><button type="button" class="btn-green" data-zur="'+esc(l.id)+'">✓ Zurück</button><button type="button" class="btn-red" data-strich="'+esc(l.id)+'">Streichen</button></div>':'')+'</div>'; }).join(''):'')+
+    (ed?'<h4>Neu verleihen</h4><div class="soll-r"><label>Anzahl<input id="sd-n" type="number" min="1" inputmode="numeric" value="'+(b.fehlt||1)+'"></label><label style="flex:1;min-width:170px">An wen (Name, Telefon)<input id="sd-wer" type="text" autocomplete="off"></label></div><div class="soll-r"><label>Ausgeliehen am<input id="sd-d" type="date" value="'+todayIso()+'"></label><label>Zurück bis (freiwillig)<input id="sd-bis" type="date"></label></div>'+
+      (b.fehlt?'<label class="soll-c"><input id="sd-schon" type="checkbox" checked> <span>'+(b.fehlt===1?'Das ist das fehlende Stück':'Das sind die fehlenden Stück')+' (Menge „jetzt da“ bleibt bei '+b.da+')</span></label>':'')+
+      '<button type="button" class="btn-green" id="sd-leih" style="width:100%;padding:12px">Verleih eintragen</button>':'')+
+    (alt.length?'<details><summary>Schon zurück ('+alt.length+')</summary>'+alt.map(function(l){ return '<p>'+esc(l.n)+' × '+esc(l.wer)+', '+esc(fmtDate2(l.d))+' bis '+esc(fmtDate2(l.zurD||''))+'</p>'; }).join('')+'</details>':'')+
+    '</div>',it.id+(it.location?' · '+it.location:''));
+  if(!ed) return;
+  function zahl(v){ return Math.floor(Number(v)||0); }
+  $('sd-soll-ok').onclick=function(){ var it=hol(); if(!it) return closeModal(); var n=zahl($('sd-soll').value); if(n>0) it.soll=n; else it.soll=0; fertig(n>0?'Soll ist jetzt '+n:'Soll entfernt'); };
+  $('sd-leih').onclick=function(){
+    var it=hol(); if(!it) return closeModal();
+    var b=bestand(it), n=zahl($('sd-n').value), wer=$('sd-wer').value.trim(), schon=!!($('sd-schon')&&$('sd-schon').checked);
+    if(n<1) return toast('Bitte eine Anzahl eingeben', true);
+    if(!wer) return toast('Bitte eintragen, wer es hat', true);
+    if(schon&&n>b.fehlt) return toast('Es '+(b.fehlt===1?'fehlt':'fehlen')+' nur '+b.fehlt+'. Häkchen wegnehmen, wenn mehr verliehen wird.', true);
+    if(!schon&&n>b.da) return toast('Es '+(b.da===1?'ist':'sind')+' nur '+b.da+' da', true);
+    if(b.soll===null) it.soll=b.da+b.weg;
+    if(!schon) it.qty=b.da-n;
+    it.leih=[{id:'L'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), n:n, wer:wer, d:$('sd-d').value||todayIso(), bis:$('sd-bis').value||'', zur:0, zurD:'', von:userName()}].concat(it.leih||[]);
+    var zu=0; it.leih=it.leih.filter(function(l){ return (Number(l.zur)||0)<(Number(l.n)||0) || ++zu<=30; });
+    fertig(n+' × „'+it.name+'“ verliehen an '+wer);
+  };
+  function leihe(it,lid){ return (it.leih||[]).filter(function(l){ return l.id===lid; })[0]; }
+  $('qr-body').querySelectorAll('[data-zur]').forEach(function(k){ k.onclick=function(){
+    var it=hol(), l=it&&leihe(it,k.dataset.zur); if(!l) return sollDialog(id);
+    var rest=(Number(l.n)||0)-(Number(l.zur)||0), n=zahl($('qr-body').querySelector('[data-zn="'+l.id+'"]').value);
+    if(n<1||n>rest) return toast('Bitte 1 bis '+rest+' eingeben', true);
+    l.zur=(Number(l.zur)||0)+n; l.zurD=todayIso(); it.qty=(Number(it.qty)||0)+n; fertig(n+' × „'+it.name+'“ ist zurück'); }; });
+  $('qr-body').querySelectorAll('[data-strich]').forEach(function(k){ k.onclick=function(){
+    var it=hol(), l=it&&leihe(it,k.dataset.strich); if(!l) return sollDialog(id);
+    if(!confirm('Verleih an '+l.wer+' streichen? Was nicht zurück ist, gilt dann als fehlend.')) return;
+    it.leih=it.leih.filter(function(x){ return x!==l; }); fertig('Verleih gestrichen'); }; });
 }
 function openLookup(){
   openModal('SUCHE','Inventar & Prüfblätter durchsuchen','<div style="text-align:left;background:#f1f5f9;padding:12px;border-radius:10px;"><div style="display:flex;gap:6px;flex-wrap:wrap;"><input id="lk-in" type="text" placeholder="Inventarnummer, Ser. Nr., Name oder QR-Text" style="flex:1;min-width:180px;" /><button id="lk-btn" type="button" style="background:#16a34a;color:#fff;border:none;">Suchen</button></div><div id="lk-res" style="margin-top:10px;font-size:13px;color:#0f172a;"></div></div>',ffName());
@@ -3272,13 +3347,15 @@ function invShow(it, unit){
   var vl=(it.verlauf||[])[0];
   openModal(it.id,(unit?unit+' · ':'')+it.name,
     (it.itemPhoto?'<img class="photo-view" src="'+it.itemPhoto+'" style="max-height:220px">':'')+
-    '<table class="inv-table" style="text-align:left"><tbody>'+(HELM_ART[it.helm]?'<tr><td>Gehört</td><td><strong>'+esc(it.traeger||'–')+'</strong></td></tr>'+(it.herst||it.type||it.jahr?'<tr><td>Hersteller / Type / Jahr</td><td>'+esc([it.herst,it.type,it.jahr].filter(Boolean).join(' · '))+'</td></tr>':''):'')+'<tr><td>Standort</td><td><strong>'+esc(it.location||'ohne Standort')+'</strong></td></tr><tr><td>Menge</td><td>'+esc(it.qty)+' '+esc(it.unit)+'</td></tr><tr><td>Garantie bis</td><td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'–')+'</td></tr>'+(vl?'<tr><td>Zuletzt verschoben</td><td>'+esc(fmtDate2(String(vl.d).slice(0,10)))+': '+esc(vl.von||'–')+' → '+esc(vl.nach||'–')+'</td></tr>':'')+'</tbody></table>'+
+    '<table class="inv-table" style="text-align:left"><tbody>'+(HELM_ART[it.helm]?'<tr><td>Gehört</td><td><strong>'+esc(it.traeger||'–')+'</strong></td></tr>'+(it.herst||it.type||it.jahr?'<tr><td>Hersteller / Type / Jahr</td><td>'+esc([it.herst,it.type,it.jahr].filter(Boolean).join(' · '))+'</td></tr>':''):'')+'<tr><td>Standort</td><td><strong>'+esc(it.location||'ohne Standort')+'</strong></td></tr><tr><td>Menge</td><td>'+esc(it.qty)+' '+esc(it.unit)+' '+bestandBadges(it)+'</td></tr><tr><td>Garantie bis</td><td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'–')+'</td></tr>'+(vl?'<tr><td>Zuletzt verschoben</td><td>'+esc(fmtDate2(String(vl.d).slice(0,10)))+': '+esc(vl.von||'–')+' → '+esc(vl.nach||'–')+'</td></tr>':'')+'</tbody></table>'+
+    (HELM_ART[it.helm]?'':'<button type="button" class="btn-blue" id="is-soll" style="width:100%;margin-top:12px;padding:12px">Soll / Verleih</button>')+
     (helmBlatt(it)?'<button type="button" class="btn-blue" id="is-blatt" style="width:100%;margin-top:12px;padding:12px">📋 Prüfkarteiblatt öffnen</button>':'')+
     (it.typschild?'<details style="margin-top:10px;text-align:left"><summary>Foto vom Typenschild</summary><img class="photo-view" src="'+it.typschild+'" alt="Typenschild"></details>':'')+
     (it.schild?'<details style="margin-top:10px;text-align:left"><summary>Foto vom Namensschild</summary><img class="photo-view" src="'+it.schild+'" alt="Namensschild"></details>':'')+
     (canWrite()?'<div class="row" style="justify-content:center;margin-top:12px;gap:8px;flex-wrap:wrap"><select id="is-so">'+standortOptions(it.location,'– ohne Standort –')+'</select><button type="button" class="btn-green" id="is-mv">📍 Hierher verschieben</button></div>':''),
     ffName());
   if($('is-blatt')) $('is-blatt').onclick=function(){ var x=helmBlatt(it); closeModal(); if(x) go('category',x.cat,x.sheet.id); };
+  if($('is-soll')) $('is-soll').onclick=function(){ sollDialog(it.id); };
   if($('is-mv')) $('is-mv').onclick=function(){ if(moveItem(it,$('is-so').value)){ saveState('„'+it.name+'“ ist jetzt: '+(it.location||'ohne Standort')); } closeModal(); renderApp(); };
 }
 
@@ -3725,7 +3802,7 @@ function wrapViews(){
     var b=document.createElement('button'); b.type='button'; b.className='back-link'; b.textContent='← Alle Prüfkarteiblätter'; b.onclick=function(){ go('blaetter'); }; panel.insertBefore(b,panel.firstChild);
     var lg=$('e-lager'); if(lg){ lg.setAttribute('list','dl-standorte'); var dl=document.createElement('datalist'); dl.id='dl-standorte'; dl.innerHTML=(state.standorte||[]).map(function(o){ return '<option value="'+esc(o.name)+'">'+esc(o.bereich)+'</option>'; }).join(''); panel.appendChild(dl); }
     if(!canEdit(state.activeCategory)) lockPanel(panel, canWrite()?'Nur ansehen – dieses Prüfkarteiblatt darfst du nicht bearbeiten.':'Nur ansehen – du darfst hier nichts ändern.'); };
-  renderInventory=function(panel){ _renderInventory(panel); if(!canWrite()) lockPanel(panel,null,['#btn-helme','#btn-inv-scan','[data-lbl]','[data-unit-lbl]','#btn-lookup','#btn-all-lbl','#inv-filt','[data-hist]','[data-view-photo]','[data-view-rcpt]']); };
+  renderInventory=function(panel){ _renderInventory(panel); if(!canWrite()) lockPanel(panel,null,['#btn-helme','#btn-inv-scan','[data-lbl]','[data-unit-lbl]','#btn-lookup','#btn-all-lbl','#inv-filt','[data-hist]','[data-soll]','[data-soll-id]','[data-view-photo]','[data-view-rcpt]']); };
 }
 /* ======================= KALENDER · LAGE · EINSATZ · FERNSEHER ======================= */
 var LAGE=null, LAGE_T=0, LAGE_BUSY=false;

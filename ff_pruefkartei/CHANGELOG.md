@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.1.10
+- Inventar: Bei jedem Artikel gibt es „Soll / Verleih“. Soll-Menge eintragen, dann zeigt die App, wie viel fehlt
+- Verleihen mit Name, Datum und „zurück bis“. Bei der Rückgabe auf „✓ Zurück“ tippen, die Menge stimmt dann wieder
+- Ganz oben im Inventar steht, was fehlt oder verliehen ist. Die Zahl beim Inventar wird dann gelb, bei Fehlendem oder Überfälligem rot
+
 ## 2.1.9
 - Helme: eigene Felder für Hersteller und Herstellungsjahr vom Spinnenhelm. Es werden nur die Felder der fotografierten Helme gezeigt, Fotos am Tablet sind ganz zu sehen
 - Nach einem Update zeigt die App oben „🔄 Neue Version“ zum Antippen, damit keine alte Seite offen bleibt
