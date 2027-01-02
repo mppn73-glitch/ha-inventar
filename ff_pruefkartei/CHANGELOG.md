@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.1.11
+- Inventar: Jeder Standort ist in Gruppen zum Aufklappen unterteilt, z. B. Paradehelme, Einsatzbekleidung, Gummistiefel, Schläuche & Armaturen, Fest & Ausschank, Alte Geräte, Reserve
+- Bekannte Artikel werden nach der Bezeichnung zugeordnet. Bei jedem Artikel kann die Gruppe geändert werden
+- „🗂 Gruppen“ (Administrator und Kommandant): Gruppen umbenennen, anlegen, reihen und löschen
+
 ## 2.1.10
 - Inventar: Bei jedem Artikel gibt es „Soll / Verleih“. Soll-Menge eintragen, dann zeigt die App, wie viel fehlt
 - Verleihen mit Name, Datum und „zurück bis“. Bei der Rückgabe auf „✓ Zurück“ tippen, die Menge stimmt dann wieder

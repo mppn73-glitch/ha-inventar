@@ -79,7 +79,7 @@ def gekuerzt(state, namen):
         "version": st.get("version"), "categories": st.get("categories"), "hidden": st.get("hidden"),
         "custom": st.get("custom"), "seedVersion": st.get("seedVersion"),
         "settings": {k: v for k, v in (st.get("settings") or {}).items() if k in SETTINGS_OK},
-        "inventory": [], "kontroll": [], "users": {}, "standorte": [],
+        "inventory": [], "kontroll": [], "users": {}, "standorte": [], "gruppen": [],
     }
     sheets = {}
     for cat, lst in (st.get("sheets") or {}).items():

@@ -82,6 +82,7 @@ button.ro,input.ro,select.ro,textarea.ro{opacity:.45;cursor:not-allowed}
 #lcam .blitz{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .inv-bereich{margin:18px 0 6px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .inv-grp{border:1px solid var(--border);border-radius:12px;padding:6px 12px;margin-bottom:8px;background:rgba(148,163,184,.04)}
+.inv-sub{border-top:1px solid var(--border);padding:4px 0}.inv-sub summary{padding:11px 4px;font-size:15px}
 .inv-fehlt{background:rgba(220,38,38,.1);border:1px solid rgba(248,113,113,.4);border-radius:12px;padding:10px 12px;margin:12px 0 14px}
 .inv-fz{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;margin-top:8px;padding:10px 12px;font-weight:400;line-height:1.5;white-space:normal}
 .soll-d{text-align:left;color:#0f172a}.soll-d h4{margin:16px 0 6px}.soll-d label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#334155}
@@ -2086,7 +2087,7 @@ var useLs = false, saveTimer = null;
 /* ======================= SERVER-BETRIEB (Home-Assistant-Add-on) ======================= */
 var SRV = { tok:(function(){ try{ return localStorage.getItem('ff_tok')||''; }catch(_){ return ''; } })(), needLogin:false, on:false, ai:false, key:'', rev:0, base:null, inflight:false, again:false, online:true, needInit:false, renderLater:false, voll:false, netz:false };
 var UI_KEYS = ['sigFilter','activeCategory','activeView','activeSheet','lastSaved','vwTab','blFilter','invFilter'];
-var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz','users','standorte'];
+var TOP_KEYS = ['version','settings','categories','hidden','custom','kontroll','lastBackup','seedVersion','termine','einsatz','users','standorte','gruppen'];
 var URLQ = new URLSearchParams(location.search);
 var TVMODE = URLQ.has('tv') || /\/tv\/?$/.test(location.pathname);
 function srvKey(){ if(SRV.key) return SRV.key; var k=URLQ.get('key'); if(!k){ try{ k=localStorage.getItem('ff_key')||''; }catch(_){ k=''; } } SRV.key=k||''; return SRV.key; }
@@ -2539,7 +2540,7 @@ var activeBlobUrl='';
 function openModal(id,title,bodyHtml,meta){
   closeModal();
   $('qr-id').textContent=id||''; $('qr-title').textContent=title||''; $('qr-body').innerHTML=bodyHtml||''; $('qr-meta').textContent=meta||'';
-  $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN|SOLL \/ VERLEIH)$/.test(id||''));
+  $('qr-print').classList.toggle('hidden', /^(KI-ERKENNUNG|TERMIN|GRUPPEN|SOLL \/ VERLEIH)$/.test(id||''));
   $('qr-band').classList.toggle('hidden', !$('qr-body').querySelector('[data-band]')); $('qr-band').textContent=window.ffEtikett?'🏷 Am Brother drucken':'🏷 Für Brother-Drucker speichern'; $('qr-print').textContent=window.ffEtikett&&$('qr-body').querySelector('[data-band]')?'Auf A4 drucken':'Drucken';
   $('qr-modal').classList.remove('hidden');
 }
@@ -2856,6 +2857,41 @@ function renderSettings(panel){
 $('bg-file-input').onchange=function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=''; readImageFile(f,2000,0.82,function(u){ state.settings.bgImage=u; saveState('Hintergrundbild gespeichert'); applyBackground(); }); };
 
 /* ---------- Inventar ---------- */
+/* Gruppen = Untertitel innerhalb eines Standorts. it.gruppe = id; leer = nach der Bezeichnung geraten.
+   state.gruppen gibt es erst, wenn jemand die Liste ändert */
+var GRUPPEN_START=[['parade','Paradehelme'],['einsatz','Einsatzbekleidung'],['gummi','Gummistiefel'],['schlauch','Schläuche & Armaturen'],['atem','Atemschutz'],['bewerb','Bewerb & Übung'],['fest','Fest & Ausschank'],['werk','Werkstatt & Betriebsmittel'],['alt','Alte Geräte'],['reserve','Reserve']];
+var GRUPPE_RAT=[['gummi',/gummistiefel/],['alt',/^alte?[rsn]?\s/],['schlauch',/schl(a|ä)uch|saugkorb|strahlrohr|standrohr|verteiler|kupplung|hydrant/],['atem',/atemschutz|pressluft|dräger|atemluft/],['bewerb',/bewerb|wettkampf|startnummer|brustlatz/],['fest',/heurigen|warmhalte|thermobox|pavillon|festzelt|bierbank|biertisch|kühlschrank|griller/],['einsatz',/einsatzhelm|jacke|hose|handschuh|stiefel|bekleidung|overall|flammschutz/],['werk',/kanister|schaummittel|werkzeug|zange|hammer|besen|schaufel|zündkerze|öl\b/]];
+var INV_AUF={};
+function gruppen(){ return Array.isArray(state.gruppen)?state.gruppen:GRUPPEN_START.map(function(g){ return {id:g[0],name:g[1]}; }); }
+function gruppeVon(it){
+  var L=gruppen(), id=it.gruppe||'';
+  if(!id){
+    var n=String(it.name||'').toLowerCase(), so=standortByName(it.location);
+    if(it.helm==='spinne') id='parade'; else if(it.helm==='kunst') id='einsatz';
+    else if(/feuerpatsche/.test(n)) id=so&&so.bereich==='Fahrzeuge'?'':'reserve';
+    else { var h=GRUPPE_RAT.filter(function(x){ return x[1].test(n); })[0]; id=h?h[0]:''; }
+  }
+  return L.some(function(g){ return g.id===id; })?id:'sonst';
+}
+function gruppeName(id){ var g=gruppen().filter(function(x){ return x.id===id; })[0]; return g?g.name:'Sonstiges'; }
+function gruppenOptions(sel,leer){ return (leer?'<option value="">'+esc(leer)+'</option>':'')+gruppen().concat([{id:'sonst',name:'Sonstiges'}]).map(function(g){ return '<option value="'+esc(g.id)+'"'+(g.id===sel?' selected':'')+'>'+esc(g.name)+'</option>'; }).join(''); }
+function gruppenDialog(){
+  var L=gruppen();
+  openModal('GRUPPEN','Gruppen im Inventar','<div class="soll-d">'+L.map(function(g,i){ var n=state.inventory.filter(function(it){ return gruppeVon(it)===g.id; }).length;
+    return '<div class="soll-r" style="align-items:center;flex-wrap:nowrap"><input type="text" data-gn="'+esc(g.id)+'" value="'+esc(g.name)+'" maxlength="40" style="flex:1;min-width:0"><small style="width:22px;text-align:right">'+n+'</small><button type="button" class="btn-blue" data-gup="'+i+'" style="padding:6px 9px"'+(i?'':' disabled')+' title="Nach oben">▲</button><button type="button" class="btn-red" data-gdel="'+esc(g.id)+'" style="padding:6px 9px" title="Löschen">✕</button></div>'; }).join('')+
+    '<h4>Neue Gruppe</h4><div class="soll-r" style="flex-wrap:nowrap"><input type="text" id="gr-neu" maxlength="40" placeholder="z. B. Beleuchtung" style="flex:1;min-width:0"><button type="button" class="btn-green" id="gr-add">+ Dazu</button></div></div>','Namen antippen zum Ändern. Was keine Gruppe hat, steht unter „Sonstiges“.');
+  function weiter(l,msg){ state.gruppen=l; saveState(msg); renderApp(); gruppenDialog(); }
+  function doppelt(n,id){ return norm(n)==='sonstiges'||gruppen().some(function(g){ return g.id!==id&&norm(g.name)===norm(n); }); }
+  var B=$('qr-body');
+  B.querySelectorAll('[data-gn]').forEach(function(f){ f.onchange=function(){ var n=f.value.trim(), id=f.dataset.gn, l=clone(gruppen()), g=l.filter(function(x){ return x.id===id; })[0]; if(!g) return;
+    if(!n||doppelt(n,id)){ f.value=g.name; return toast(n?'Diese Gruppe gibt es schon':'Bitte einen Namen eintragen', true); }
+    g.name=n; state.gruppen=l; saveState('Gruppe umbenannt'); renderApp(); }; });
+  B.querySelectorAll('[data-gup]').forEach(function(b){ b.onclick=function(){ var i=+b.dataset.gup, l=clone(gruppen()); if(i<1||i>=l.length) return; var x=l[i]; l[i]=l[i-1]; l[i-1]=x; weiter(l); }; });
+  B.querySelectorAll('[data-gdel]').forEach(function(b){ b.onclick=function(){ var id=b.dataset.gdel, n=state.inventory.filter(function(it){ return gruppeVon(it)===id; }).length;
+    if(!confirm('Gruppe „'+gruppeName(id)+'“ löschen?'+(n?' '+n+' Artikel kommen dann zu „Sonstiges“, gelöscht wird kein Artikel.':''))) return;
+    weiter(gruppen().filter(function(g){ return g.id!==id; }),'Gruppe gelöscht'); }; });
+  $('gr-add').onclick=function(){ var n=$('gr-neu').value.trim(); if(!n) return toast('Bitte einen Namen eintragen', true); if(doppelt(n,'')) return toast('Diese Gruppe gibt es schon', true); weiter(clone(gruppen()).concat([{id:uid('g'),name:n}]),'Gruppe angelegt'); };
+}
 function renderInventory(panel){
   var inv=state.inventory, filt=state.invFilter||'';
   function row(it,i){
@@ -2864,7 +2900,7 @@ function renderInventory(panel){
     var wEnd=parseDate(it.warrantyEnd), wTag='';
     if(wEnd){ var dd=daysBetween(startOfToday(),wEnd); wTag=' <span class="badge '+(dd<0?'badge-gray':(dd<=60?'badge-warn':''))+'">'+(dd<0?'abgelaufen':(dd+' Tage'))+'</span>'; }
     var vl=(it.verlauf||[])[0];
-    return '<tr><td><code>'+esc(it.id)+'</code></td><td><strong>'+esc(it.name)+'</strong><div class="row" style="gap:6px;margin-top:4px;flex-wrap:nowrap"><select class="inv-so" data-move="'+i+'" title="Standort ändern">'+standortOptions(it.location,'– ohne Standort –')+'</select>'+(vl?'<button type="button" class="btn-ghost" data-hist="'+i+'" title="Verlauf" style="padding:3px 8px">🕘</button>':'')+'</div></td>'+
+    return '<tr><td><code>'+esc(it.id)+'</code></td><td><strong>'+esc(it.name)+'</strong><div class="row" style="gap:6px;margin-top:4px;flex-wrap:nowrap"><select class="inv-so" data-move="'+i+'" title="Standort ändern">'+standortOptions(it.location,'– ohne Standort –')+'</select>'+(vl?'<button type="button" class="btn-ghost" data-hist="'+i+'" title="Verlauf" style="padding:3px 8px">🕘</button>':'')+'</div><select class="inv-so" data-gr="'+i+'" title="Gruppe ändern" style="margin-top:5px">'+gruppenOptions(gruppeVon(it))+'</select></td>'+
       '<td><div class="row" style="gap:6px;flex-wrap:nowrap;"><button type="button" data-dec="'+i+'" style="padding:3px 9px;">-</button><strong>'+esc(it.qty)+'</strong> '+esc(it.unit)+'<button type="button" data-inc="'+i+'" style="padding:3px 9px;">+</button></div><div class="row" style="gap:5px;margin-top:5px;max-width:190px">'+bestandBadges(it)+(HELM_ART[it.helm]?'':'<button type="button" class="btn-ghost" data-soll="'+i+'" style="padding:3px 8px;font-size:12px">Soll / Verleih</button>')+'</div></td>'+
       '<td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'-')+wTag+'</td>'+
       '<td><div class="row" style="gap:6px;">'+rc+'<button type="button" class="btn-ghost" data-pick-rcpt="'+i+'" style="padding:4px 8px;">📷'+(rc?'':' Rechnung')+'</button>'+(rc?'<button type="button" class="btn-ghost" data-rm-rcpt="'+i+'" style="padding:4px 8px;">✕</button>':'')+'</div></td>'+
@@ -2880,17 +2916,24 @@ function renderInventory(panel){
   var lastB=null, body='';
   shown.forEach(function(g){
     if(g.b!==lastB){ lastB=g.b; body+='<h3 class="inv-bereich">'+esc(g.b||'Sonstige')+'</h3>'; }
-    body+='<details class="inv-grp"'+(g.items.length?' open':'')+'><summary><strong>'+esc(g.n)+'</strong> <span class="badge'+(g.items.length?'':' badge-gray')+'">'+g.items.length+'</span>'+(g===ohne?' <small style="color:var(--muted)">– bitte einem Standort zuordnen</small>':'')+'</summary>'+
-      (g.items.length?'<div style="overflow:auto"><table class="inv-table"><thead><tr><th>Nr.</th><th>Artikel / Standort</th><th>Menge</th><th>Garantie bis</th><th>Rechnung</th><th>Foto</th><th>Aktion</th></tr></thead><tbody>'+g.items.map(function(i){ return row(inv[i],i); }).join('')+'</tbody></table></div>':'<p style="color:var(--muted);margin:6px 0 10px">Hier steht noch nichts.</p>')+'</details>';
+    var sk='s|'+g.n, subs=gruppen().map(function(x){ return x.id; }).concat(['sonst']).map(function(id){ return {id:id,items:g.items.filter(function(i){ return gruppeVon(inv[i])===id; })}; }).filter(function(x){ return x.items.length; });
+    function tab(l){ return '<div style="overflow:auto"><table class="inv-table"><thead><tr><th>Nr.</th><th>Artikel / Standort / Gruppe</th><th>Menge</th><th>Garantie bis</th><th>Rechnung</th><th>Foto</th><th>Aktion</th></tr></thead><tbody>'+l.map(function(i){ return row(inv[i],i); }).join('')+'</tbody></table></div>'; }
+    body+='<details class="inv-grp" data-auf="'+esc(sk)+'"'+((sk in INV_AUF?INV_AUF[sk]:g.items.length)?' open':'')+'><summary><strong>'+esc(g.n)+'</strong> <span class="badge'+(g.items.length?'':' badge-gray')+'">'+g.items.length+'</span>'+(g===ohne?' <small style="color:var(--muted)">– bitte einem Standort zuordnen</small>':'')+'</summary>'+
+      (!g.items.length?'<p style="color:var(--muted);margin:6px 0 10px">Hier steht noch nichts.</p>':subs.length===1&&subs[0].id==='sonst'?tab(g.items):subs.map(function(x){
+        var gk='g|'+g.n+'|'+x.id, f=0, w=0; x.items.forEach(function(i){ var b=bestand(inv[i]); f+=b.fehlt; w+=b.weg; });
+        return '<details class="inv-sub" data-auf="'+esc(gk)+'"'+(INV_AUF[gk]?' open':'')+'><summary><strong>'+esc(gruppeName(x.id))+'</strong> <span class="badge">'+x.items.length+'</span>'+(w?' <span class="badge badge-warn">'+w+' verliehen</span>':'')+(f?' <span class="badge badge-err">'+f+' fehlt</span>':'')+'</summary>'+tab(x.items)+'</details>'; }).join(''))+'</details>';
   });
-  panel.innerHTML='<div class="row" style="justify-content:space-between;"><h2 style="margin:0;">Inventar &amp; Garantie</h2><div class="row"><select id="inv-filt" title="Nur einen Standort zeigen"><option value="">Alle Standorte</option>'+bereiche().map(function(b){ return '<option value="B:'+esc(b)+'"'+(filt==='B:'+b?' selected':'')+'>Ganzer Bereich: '+esc(b)+'</option>'; }).join('')+standortOptions(filt.indexOf('B:')===0?'':filt,'')+'</select><button id="btn-helme" class="btn-green" type="button">⛑️ Helme</button><button id="btn-inv-scan" class="btn-blue" type="button">📷 Scannen</button><button id="btn-lookup" class="btn-ghost" type="button">🔍 Suchen</button><button id="btn-all-lbl" class="btn-ghost" type="button">🏷 Alle QR-Etiketten</button></div></div>'+
+  panel.innerHTML='<div class="row" style="justify-content:space-between;"><h2 style="margin:0;">Inventar &amp; Garantie</h2><div class="row"><select id="inv-filt" title="Nur einen Standort zeigen"><option value="">Alle Standorte</option>'+bereiche().map(function(b){ return '<option value="B:'+esc(b)+'"'+(filt==='B:'+b?' selected':'')+'>Ganzer Bereich: '+esc(b)+'</option>'; }).join('')+standortOptions(filt.indexOf('B:')===0?'':filt,'')+'</select><button id="btn-helme" class="btn-green" type="button">⛑️ Helme</button><button id="btn-inv-scan" class="btn-blue" type="button">📷 Scannen</button><button id="btn-lookup" class="btn-ghost" type="button">🔍 Suchen</button><button id="btn-all-lbl" class="btn-ghost" type="button">🏷 Alle QR-Etiketten</button>'+(isCmd()?'<button id="btn-gruppen" class="btn-ghost" type="button">🗂 Gruppen</button>':'')+'</div></div>'+
     fehltBox()+'<div class="bulk-box"><strong>Neuen Artikel anlegen</strong> <small style="color:var(--muted)">(nächste Nummer: FF-INV-'+String(state.invCounter+1).padStart(3,'0')+')</small><div class="row" style="margin-top:8px;">'+
       '<input id="inv-name" placeholder="Bezeichnung" style="flex:1;min-width:190px;" /><input id="inv-qty" type="number" min="1" value="1" style="width:78px;" /><input id="inv-unit" value="Stück" style="width:105px;" />'+
-      '<select id="inv-loc" style="width:180px;">'+standortOptions(filt&&filt.indexOf('B:')!==0?filt:'','– Standort wählen –')+'</select><label class="field-grp" style="flex-direction:row;align-items:center;gap:6px;">Garantie bis<input id="inv-warr" type="date" /></label>'+
+      '<select id="inv-loc" style="width:180px;">'+standortOptions(filt&&filt.indexOf('B:')!==0?filt:'','– Standort wählen –')+'</select><select id="inv-gr" style="width:180px;">'+gruppenOptions('','– Gruppe automatisch –')+'</select><label class="field-grp" style="flex-direction:row;align-items:center;gap:6px;">Garantie bis<input id="inv-warr" type="date" /></label>'+
       '<button id="inv-add-btn" class="btn-green" type="button">+ Anlegen</button></div></div>'+
     (inv.length?body:'<p style="color:var(--muted)">Noch keine Artikel angelegt.</p>');
   panel.querySelectorAll('[data-soll]').forEach(function(b){ b.onclick=function(){ sollDialog(inv[+b.dataset.soll].id); }; });
   panel.querySelectorAll('[data-soll-id]').forEach(function(b){ b.onclick=function(){ sollDialog(b.dataset.sollId); }; });
+  panel.querySelectorAll('[data-auf]').forEach(function(d){ d.ontoggle=function(){ INV_AUF[d.dataset.auf]=d.open; }; });
+  if($('btn-gruppen')) $('btn-gruppen').onclick=gruppenDialog;
+  panel.querySelectorAll('[data-gr]').forEach(function(sl){ sl.onchange=function(){ var it=inv[+sl.dataset.gr]; it.gruppe=sl.value; saveState('„'+it.name+'“ ist jetzt bei: '+gruppeName(sl.value)); renderInventory(panel); }; });
   $('btn-inv-scan').onclick=scanQR; $('btn-helme').onclick=function(){ go('helme'); };
   $('inv-filt').onchange=function(){ state.invFilter=$('inv-filt').value; renderInventory(panel); };
   panel.querySelectorAll('[data-move]').forEach(function(sl){ sl.onchange=function(){ var it=inv[+sl.dataset.move]; if(moveItem(it, sl.value)){ saveState('„'+it.name+'“ ist jetzt: '+(sl.value||'ohne Standort')); renderInventory(panel); } }; });
@@ -2900,7 +2943,8 @@ function renderInventory(panel){
   $('inv-add-btn').onclick=function(){
     var name=$('inv-name').value.trim(); if(!name) return toast('Bitte Bezeichnung eingeben', true);
     state.invCounter=Math.max(state.invCounter,maxInvNo(inv))+1;
-    inv.push({ id:'FF-INV-'+String(state.invCounter).padStart(3,'0'), name:name, qty:Math.max(1,Number($('inv-qty').value)||1), unit:$('inv-unit').value.trim()||'Stück', location:$('inv-loc').value, warrantyEnd:$('inv-warr').value, receiptImage:'', itemPhoto:'', verlauf:[] });
+    inv.push({ id:'FF-INV-'+String(state.invCounter).padStart(3,'0'), name:name, qty:Math.max(1,Number($('inv-qty').value)||1), unit:$('inv-unit').value.trim()||'Stück', location:$('inv-loc').value, gruppe:$('inv-gr').value, warrantyEnd:$('inv-warr').value, receiptImage:'', itemPhoto:'', verlauf:[] });
+    var neu=inv[inv.length-1]; INV_AUF['s|'+(neu.location||'Ohne Standort')]=true; INV_AUF['g|'+(neu.location||'Ohne Standort')+'|'+gruppeVon(neu)]=true;
     saveState('Artikel gespeichert'); renderInventory(panel);
   };
   function I(b,k){ return inv[+b.dataset[k]]; }
@@ -3347,7 +3391,7 @@ function invShow(it, unit){
   var vl=(it.verlauf||[])[0];
   openModal(it.id,(unit?unit+' · ':'')+it.name,
     (it.itemPhoto?'<img class="photo-view" src="'+it.itemPhoto+'" style="max-height:220px">':'')+
-    '<table class="inv-table" style="text-align:left"><tbody>'+(HELM_ART[it.helm]?'<tr><td>Gehört</td><td><strong>'+esc(it.traeger||'–')+'</strong></td></tr>'+(it.herst||it.type||it.jahr?'<tr><td>Hersteller / Type / Jahr</td><td>'+esc([it.herst,it.type,it.jahr].filter(Boolean).join(' · '))+'</td></tr>':''):'')+'<tr><td>Standort</td><td><strong>'+esc(it.location||'ohne Standort')+'</strong></td></tr><tr><td>Menge</td><td>'+esc(it.qty)+' '+esc(it.unit)+' '+bestandBadges(it)+'</td></tr><tr><td>Garantie bis</td><td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'–')+'</td></tr>'+(vl?'<tr><td>Zuletzt verschoben</td><td>'+esc(fmtDate2(String(vl.d).slice(0,10)))+': '+esc(vl.von||'–')+' → '+esc(vl.nach||'–')+'</td></tr>':'')+'</tbody></table>'+
+    '<table class="inv-table" style="text-align:left"><tbody>'+(HELM_ART[it.helm]?'<tr><td>Gehört</td><td><strong>'+esc(it.traeger||'–')+'</strong></td></tr>'+(it.herst||it.type||it.jahr?'<tr><td>Hersteller / Type / Jahr</td><td>'+esc([it.herst,it.type,it.jahr].filter(Boolean).join(' · '))+'</td></tr>':''):'')+'<tr><td>Standort</td><td><strong>'+esc(it.location||'ohne Standort')+'</strong></td></tr><tr><td>Gruppe</td><td>'+esc(gruppeName(gruppeVon(it)))+'</td></tr><tr><td>Menge</td><td>'+esc(it.qty)+' '+esc(it.unit)+' '+bestandBadges(it)+'</td></tr><tr><td>Garantie bis</td><td>'+esc(it.warrantyEnd?fmtDate2(it.warrantyEnd):'–')+'</td></tr>'+(vl?'<tr><td>Zuletzt verschoben</td><td>'+esc(fmtDate2(String(vl.d).slice(0,10)))+': '+esc(vl.von||'–')+' → '+esc(vl.nach||'–')+'</td></tr>':'')+'</tbody></table>'+
     (HELM_ART[it.helm]?'':'<button type="button" class="btn-blue" id="is-soll" style="width:100%;margin-top:12px;padding:12px">Soll / Verleih</button>')+
     (helmBlatt(it)?'<button type="button" class="btn-blue" id="is-blatt" style="width:100%;margin-top:12px;padding:12px">📋 Prüfkarteiblatt öffnen</button>':'')+
     (it.typschild?'<details style="margin-top:10px;text-align:left"><summary>Foto vom Typenschild</summary><img class="photo-view" src="'+it.typschild+'" alt="Typenschild"></details>':'')+
